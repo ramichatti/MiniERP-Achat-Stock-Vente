@@ -1,0 +1,152 @@
+<div class="bc-page">
+  <div class="bc-head">
+    <div class="bc-crumb"><a routerLink="/achats">Commandes d’achat</a></div>
+    <div class="bc-title">
+      <h1>{{ numero() ?? 'Nouvelle commande achat' }}</h1>
+      <span class="bc-subtitle">{{ fournisseurChoisi()?.raisonSociale ?? 'Fournisseur non renseigné' }} · Brouillon</span>
+    </div>
+  </div>
+
+  <div class="cmdbar">
+    <button class="cmd strong" [disabled]="enregistrement()" (click)="enregistrer()"><i class="bi bi-save"></i> Enregistrer</button>
+    <span class="cmd-sep"></span>
+    <button class="cmd" (click)="selectOuvert.set(true)"><i class="bi bi-list-check"></i> Sélectionner des articles</button>
+    <button class="cmd" (click)="ajouterLigne()"><i class="bi bi-plus-lg"></i> Nouvelle ligne</button>
+    <span class="cmd-sep"></span>
+    <a class="cmd" routerLink="/achats"><i class="bi bi-x-lg"></i> Fermer</a>
+  </div>
+
+  <div class="bc-body">
+    <div class="bc-main">
+      <div class="alert alert-info mt-3">
+        <i class="bi bi-info-circle-fill"></i>
+        <span>La commande est enregistrée en brouillon. Un administrateur la valide, puis la marchandise est réceptionnée en stock.</span>
+      </div>
+
+      <dc-fasttab titre="Général" [resume]="fournisseurChoisi()?.raisonSociale ?? ''">
+        <div class="bc-fields">
+          <div class="bc-field"><span class="lbl">N°</span><span class="val ro mono">{{ numero() ?? 'Automatique (BCA-…)' }}</span></div>
+          <div class="bc-field">
+            <span class="lbl">Date de commande</span>
+            <div class="val"><input class="input" type="date" [value]="dateCommande()" (change)="dateCommande.set($any($event.target).value)" /></div>
+          </div>
+          <div class="bc-field">
+            <span class="lbl">Fournisseur <span class="req">*</span></span>
+            <div class="val">
+              <select class="input" [class.ng-invalid]="soumis() && !fournisseurId()" [class.ng-touched]="soumis()"
+                (change)="fournisseurId.set(+$any($event.target).value || null)">
+                <option value=""></option>
+                @for (f of fournisseurs(); track f.id) {
+                  <option [value]="f.id" [selected]="f.id === fournisseurId()">{{ f.code }} — {{ f.raisonSociale }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="bc-field">
+            <span class="lbl">Date de réception prévue</span>
+            <div class="val"><input class="input" type="date" [value]="dateLivraisonPrevue()" (change)="dateLivraisonPrevue.set($any($event.target).value)" /></div>
+          </div>
+          <div class="bc-field full">
+            <span class="lbl" style="flex-basis: 21%; max-width: 21%">Remarques</span>
+            <div class="val"><input class="input" [value]="notes()" (input)="notes.set($any($event.target).value)" placeholder="Conditions de livraison, remarques…" /></div>
+          </div>
+        </div>
+      </dc-fasttab>
+
+      <dc-fasttab titre="Lignes" [resume]="quantiteTotale() + ' unité(s) · ' + (totaux().ttc | tnd)">
+        <div class="lignes-cmd">
+          <button class="cmd" (click)="ajouterLigne()"><i class="bi bi-plus-lg"></i> Nouvelle ligne</button>
+          <button class="cmd" (click)="selectOuvert.set(true)"><i class="bi bi-list-check"></i> Sélectionner des articles</button>
+          <button class="cmd danger" [disabled]="ligneActive() === null" (click)="supprimerLigne(ligneActive())"><i class="bi bi-trash"></i> Supprimer la ligne</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table lignes">
+            <thead>
+              <tr>
+                <th style="width: 130px">N°</th>
+                <th>Description</th>
+                <th class="num" style="width: 90px">Quantité</th>
+                <th style="width: 70px">Unité</th>
+                <th class="num" style="width: 130px">Coût unit. HT</th>
+                <th style="width: 90px">TVA %</th>
+                <th class="num" style="width: 120px">Montant HT</th>
+                <th class="num" style="width: 120px">Montant TTC</th>
+                <th style="width: 36px"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of lignes(); track l.cle; let i = $index) {
+                <tr [class.selected]="ligneActive() === l.cle" [class.vide]="!l.produit" (click)="ligneActive.set(l.cle)">
+                  <td><dc-item-lookup [produits]="produitsTries()" [produit]="l.produit" mode="achat" (choix)="choisirProduit(l.cle, $event)" /></td>
+                  @if (l.produit; as p) {
+                    <td>
+                      {{ p.designation }}
+                      @if (fournisseurId() && p.fournisseurId && p.fournisseurId !== fournisseurId()) {
+                        <div class="cell-sub">Fournisseur habituel : {{ p.fournisseurNom }}</div>
+                      }
+                    </td>
+                    <td>
+                      <input class="cell-input num" type="number" min="1" [value]="l.quantite" aria-label="Quantité"
+                        (input)="majLigne(l.cle, { quantite: Math.max(1, +$any($event.target).value || 1) })" />
+                    </td>
+                    <td class="text-muted">{{ p.unite }}</td>
+                    <td>
+                      <input class="cell-input num" type="number" min="0" step="0.001" [value]="l.prixUnitaireHT" aria-label="Coût unitaire HT"
+                        (input)="majLigne(l.cle, { prixUnitaireHT: Math.max(0, +$any($event.target).value || 0) })" />
+                    </td>
+                    <td>
+                      <select class="cell-input" aria-label="Taux de TVA" (change)="majLigne(l.cle, { tauxTva: +$any($event.target).value })">
+                        @for (t of tauxTva; track t) { <option [value]="t" [selected]="t === l.tauxTva">{{ t }}</option> }
+                      </select>
+                    </td>
+                    <td class="num">{{ calculs()[i] ? (calculs()[i]!.ht | tnd: false) : '' }}</td>
+                    <td class="num fw-600">{{ calculs()[i] ? (calculs()[i]!.ttc | tnd: false) : '' }}</td>
+                    <td><button class="btn-icon danger" (click)="$event.stopPropagation(); supprimerLigne(l.cle)" aria-label="Supprimer la ligne"><i class="bi bi-x-lg"></i></button></td>
+                  } @else {
+                    <td colspan="8" class="text-muted small">Saisissez le n° ou le nom d’un article pour ajouter une ligne.</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="doc-totaux">
+          <div class="totaux" style="margin-left: 0">
+            <div class="ligne"><span>Nombre de lignes</span><span>{{ lignesValides().length }}</span></div>
+            <div class="ligne"><span>Quantité totale</span><span>{{ quantiteTotale() }}</span></div>
+          </div>
+          <div class="totaux">
+            <div class="ligne"><span>Total HT</span><span>{{ totaux().ht | tnd }}</span></div>
+            <div class="ligne"><span>Total TVA</span><span>{{ totaux().tva | tnd }}</span></div>
+            <div class="ligne total"><span>Total TTC</span><span>{{ totaux().ttc | tnd }}</span></div>
+          </div>
+        </div>
+      </dc-fasttab>
+    </div>
+
+    <aside class="factbox-pane">
+      <dc-factbox titre="Détails fournisseur">
+        @if (fournisseurChoisi(); as f) {
+          <div class="fb-row"><span>N°</span><span class="mono">{{ f.code }}</span></div>
+          <div class="fb-row"><span>Nom</span><span>{{ f.raisonSociale }}</span></div>
+          @if (f.matriculeFiscal) { <div class="fb-row"><span>Matricule fiscal</span><span class="mono">{{ f.matriculeFiscal }}</span></div> }
+          <div class="fb-row"><span>Contact</span><span>{{ f.contact ?? '—' }}</span></div>
+          <div class="fb-row"><span>Téléphone</span><span>{{ f.telephone ?? '—' }}</span></div>
+          <div class="fb-row"><span>Ville</span><span>{{ f.ville ?? '—' }}</span></div>
+        } @else {
+          <div class="fb-empty">Choisissez un fournisseur.</div>
+        }
+      </dc-factbox>
+      <dc-produit-factbox [produit]="produitActif()" />
+    </aside>
+  </div>
+</div>
+
+<dc-select-articles
+  [ouvert]="selectOuvert()"
+  [produits]="produitsTries()"
+  [categories]="categories()"
+  mode="achat"
+  (fermer)="selectOuvert.set(false)"
+  (ajouter)="ajouterArticles($event)"
+/>

@@ -1,0 +1,184 @@
+<!-- ================= Barre d'application ================= -->
+<header class="appbar no-print">
+  <button class="ab-btn waffle" (click)="navMobile.set(!navMobile())" aria-label="Menu">
+    <i class="bi bi-grid-3x3-gap-fill"></i>
+  </button>
+  <a class="ab-brand" routerLink="/tableau-de-bord">
+    <dc-logo [taille]="34" />
+    <span class="ab-name">{{ app.nom() }}</span>
+    <span class="ab-sep"></span>
+    <span class="ab-product">ERP Artisanat</span>
+  </a>
+
+  <div class="ab-right">
+    <button class="ab-search" (click)="ouvrirRecherche()" title="Rechercher (Alt+Q)">
+      <i class="bi bi-search"></i>
+      <span>Rechercher (Alt+Q)</span>
+    </button>
+
+    <div class="ab-item">
+      <button class="ab-btn" [class.on]="panneau() === 'alertes'" (click)="basculerPanneau('alertes')" title="Notifications">
+        <i class="bi bi-bell"></i>
+        @if (alertes().length) { <span class="ab-badge">{{ alertes().length }}</span> }
+      </button>
+      @if (panneau() === 'alertes') {
+        <div class="ab-panel">
+          <div class="ab-panel-head">Notifications</div>
+          @for (p of alertes().slice(0, 6); track p.id) {
+            <a class="notif" routerLink="/stock" [queryParams]="{ vue: 'alertes' }">
+              <i class="bi" [class.bi-x-octagon]="p.statutStock === 'RUPTURE'" [class.bi-exclamation-triangle]="p.statutStock !== 'RUPTURE'"
+                [class.text-danger]="p.statutStock === 'RUPTURE'" [class.text-warning]="p.statutStock !== 'RUPTURE'"></i>
+              <span>
+                <strong>{{ p.designation }}</strong><br />
+                <span class="small text-muted">
+                  {{ p.statutStock === 'RUPTURE' ? 'Rupture de stock' : 'Stock faible' }} : {{ p.quantiteStock }} (min. {{ p.stockMinimum }})
+                </span>
+              </span>
+            </a>
+          } @empty {
+            <div class="notif text-muted"><i class="bi bi-check-circle text-success"></i> Aucune notification.</div>
+          }
+          @if (alertes().length) {
+            <a class="ab-panel-foot" routerLink="/stock" [queryParams]="{ vue: 'alertes' }">Afficher les {{ alertes().length }} articles à réapprovisionner</a>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="ab-item opt">
+      <button class="ab-btn" [class.on]="panneau() === 'reglages'" (click)="basculerPanneau('reglages')" title="Paramètres">
+        <i class="bi bi-gear"></i>
+      </button>
+      @if (panneau() === 'reglages') {
+        <div class="ab-panel menu">
+          <a routerLink="/profil"><i class="bi bi-person-circle"></i> Mes paramètres</a>
+          @if (auth.estAdmin()) {
+            <a routerLink="/administration/application"><i class="bi bi-sliders"></i> Paramètres de l’application</a>
+            <a routerLink="/utilisateurs"><i class="bi bi-shield-lock"></i> Utilisateurs</a>
+            <a routerLink="/categories"><i class="bi bi-tags"></i> Catégories d’articles</a>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="ab-item opt">
+      <button class="ab-btn" [class.on]="panneau() === 'aide'" (click)="basculerPanneau('aide')" title="Aide">
+        <i class="bi bi-question-lg"></i>
+      </button>
+      @if (panneau() === 'aide') {
+        <div class="ab-panel">
+          <div class="ab-panel-head">Aide et raccourcis</div>
+          <div class="raccourci"><kbd>Alt</kbd> + <kbd>Q</kbd><span>Rechercher une page, une tâche ou un article</span></div>
+          <div class="raccourci"><kbd>Ctrl</kbd> + <kbd>K</kbd><span>Rechercher (alternative)</span></div>
+          <div class="raccourci"><kbd>Échap</kbd><span>Fermer une fenêtre ou un menu</span></div>
+          <div class="raccourci"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Entrée</kbd><span>Naviguer dans les listes de recherche</span></div>
+        </div>
+      }
+    </div>
+
+    @if (auth.utilisateur(); as u) {
+      <div class="ab-item">
+        <button class="ab-avatar" (click)="basculerPanneau('profil')" [title]="u.nomComplet">{{ initiales(u.nomComplet) }}</button>
+        @if (panneau() === 'profil') {
+          <div class="ab-panel profil">
+            <div class="profil-head">
+              <span class="avatar big">{{ initiales(u.nomComplet) }}</span>
+              <div>
+                <div class="fw-600">{{ u.nomComplet }}</div>
+                <div class="small text-muted">{{ u.email }}</div>
+                <div class="small">{{ u.role === 'ADMIN' ? 'Administrateur' : 'Employé' }}</div>
+              </div>
+            </div>
+            <a routerLink="/profil"><i class="bi bi-person"></i> Mon profil</a>
+            <button (click)="deconnecter()"><i class="bi bi-box-arrow-right"></i> Se déconnecter</button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</header>
+
+<!-- ================= Barre de navigation ================= -->
+<nav class="navbar no-print" [class.mobile-ouvert]="navMobile()">
+  <span class="nb-societe">Boutique {{ app.nom() }}</span>
+  <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">Tableau de bord</a>
+  @for (m of menusVisibles(); track m.id) {
+    <div class="nb-menu">
+      <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)">
+        {{ m.libelle }} <i class="bi bi-chevron-down"></i>
+      </button>
+      @if (menuOuvert() === m.id) {
+        <div class="nb-dropdown">
+          @for (g of m.groupes; track g.titre) {
+            <div class="nb-groupe">
+              <div class="nb-groupe-titre">{{ g.titre }}</div>
+              @for (l of g.liens; track l.libelle) {
+                <a [routerLink]="l.lien" [queryParams]="l.params ?? {}">
+                  <i class="bi" [class]="'bi ' + l.icone"></i>
+                  <span>
+                    <span class="nb-lien">{{ l.libelle }}</span>
+                    <span class="nb-desc">{{ l.description }}</span>
+                  </span>
+                </a>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+  <a class="nb-quick" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> Nouvelle vente</a>
+</nav>
+
+@if (menuOuvert() || panneau()) {
+  <div class="menu-overlay" (click)="fermerTout()"></div>
+}
+
+<main>
+  <router-outlet />
+</main>
+
+<!-- ================= Recherche « Tell Me » ================= -->
+@if (rechercheOuverte()) {
+  <div class="tellme-backdrop" (mousedown)="rechercheOuverte.set(false)">
+    <div class="tellme" (mousedown)="$event.stopPropagation()">
+      <div class="tellme-input">
+        <i class="bi bi-search"></i>
+        <input
+          id="tell-me"
+          placeholder="Que voulez-vous faire ?"
+          autocomplete="off"
+          [value]="requete()"
+          (input)="requete.set($any($event.target).value); selection.set(0)"
+          (keydown)="clavierRecherche($event)"
+        />
+      </div>
+      <div class="tellme-results">
+        @if (resultats().documents.length) {
+          <div class="tm-groupe">Documents</div>
+          @for (r of resultats().documents; track r.detail) {
+            <button class="tm-item" [class.sel]="index(r) === selection()" (click)="aller(r)">
+              <i class="bi" [class]="'bi ' + r.icone"></i><span class="grow">{{ r.libelle }}</span><span class="tm-detail">{{ r.detail }}</span>
+            </button>
+          }
+        }
+        <div class="tm-groupe">Aller aux pages et tâches</div>
+        @for (r of resultats().pages; track r.libelle + r.lien) {
+          <button class="tm-item" [class.sel]="index(r) === selection()" (click)="aller(r)">
+            <i class="bi" [class]="'bi ' + r.icone"></i><span class="grow">{{ r.libelle }}</span><span class="tm-detail">{{ r.detail }}</span>
+          </button>
+        } @empty {
+          <div class="tm-vide">Aucune page ne correspond.</div>
+        }
+        @if (resultats().articles.length) {
+          <div class="tm-groupe">Articles</div>
+          @for (r of resultats().articles; track r.params?.['q']) {
+            <button class="tm-item" [class.sel]="index(r) === selection()" (click)="aller(r)">
+              <i class="bi" [class]="'bi ' + r.icone"></i><span class="grow">{{ r.libelle }}</span><span class="tm-detail">{{ r.detail }}</span>
+            </button>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

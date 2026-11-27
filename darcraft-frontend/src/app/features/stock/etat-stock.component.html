@@ -1,0 +1,127 @@
+<div class="bc-page">
+  <div class="bc-head">
+    <div class="bc-crumb">Stock</div>
+    <div class="bc-title">
+      <h1>État du stock</h1>
+      <span class="bc-count">{{ resultat()?.totalElements ?? 0 }} articles</span>
+    </div>
+  </div>
+
+  <div class="cmdbar">
+    @if (auth.estAdmin()) {
+      <button class="cmd" [disabled]="!selection()" (click)="ouvrirAjustement(selection()!)"><i class="bi bi-sliders"></i> Ajuster l’inventaire</button>
+    }
+    <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> Écritures de stock</button>
+    <a class="cmd" routerLink="/achats/nouvelle"><i class="bi bi-cart-plus"></i> Réapprovisionner</a>
+    <span class="cmd-sep"></span>
+    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+    <div class="cmd-search">
+      <i class="bi bi-search"></i>
+      <input placeholder="Rechercher un article" [value]="q()" (input)="rechercher($any($event.target).value)" />
+    </div>
+  </div>
+
+  <div class="views">
+    <button [class.active]="!enAlerte()" (click)="filtrer(() => enAlerte.set(false))">Tous les articles</button>
+    <button [class.active]="enAlerte()" (click)="filtrer(() => enAlerte.set(true))">À réapprovisionner</button>
+  </div>
+
+  <div class="filters">
+    <span class="lbl">Catégorie :</span>
+    <select class="input" (change)="filtrer(() => categorieId.set(+$any($event.target).value || null))">
+      <option value="">Toutes</option>
+      @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
+    </select>
+    @if (resume(); as r) {
+      <span class="ms-auto lbl">
+        Valeur au coût : <strong style="color: var(--bc-text)">{{ r.valeurStockAchat | tnd }}</strong>
+        · au prix de vente : <strong style="color: var(--bc-text)">{{ r.valeurStockVente | tnd }}</strong>
+        · {{ r.totalArticles }} pièces
+      </span>
+    }
+  </div>
+
+  @if (chargement()) { <div class="loading-bar"></div> }
+
+  <div class="bc-body">
+    <div class="bc-main">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Description</th>
+              <th>Fournisseur</th>
+              <th class="num">Stock</th>
+              <th class="num">Stock de sécurité</th>
+              <th class="num">Coût unitaire</th>
+              <th class="num">Valeur stock</th>
+              <th>État</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of resultat()?.content ?? []; track p.id) {
+              <tr [class.selected]="selection()?.id === p.id" (click)="selection.set(p)" (dblclick)="auth.estAdmin() && ouvrirAjustement(p)">
+                <td class="mono">{{ p.reference }}</td>
+                <td>{{ p.designation }}</td>
+                <td class="text-muted">{{ p.fournisseurNom ?? '' }}</td>
+                <td class="num"><span class="stock-pill" [class]="'stock-pill stock-' + p.statutStock">{{ p.quantiteStock }}</span></td>
+                <td class="num">{{ p.stockMinimum }}</td>
+                <td class="num">{{ p.prixAchatHT | tnd: false }}</td>
+                <td class="num">{{ p.valeurStock | tnd: false }}</td>
+                <td><dc-badge domaine="stock" [valeur]="p.statutStock" /></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8"><div class="empty"><i class="bi bi-clipboard-check"></i>Aucun article à afficher</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <dc-paginator [page]="page()" [pages]="resultat()?.totalPages ?? 0" [total]="resultat()?.totalElements ?? 0" [taille]="taille" libelle="articles" (pageChange)="allerPage($event)" />
+    </div>
+
+    <aside class="factbox-pane">
+      @if (resume(); as r) {
+        <dc-factbox titre="Synthèse du stock">
+          <div class="fb-row"><span>Références actives</span><span>{{ r.nombreProduits }}</span></div>
+          <div class="fb-row"><span>Sous le seuil</span><span class="text-warning">{{ r.produitsEnAlerte }}</span></div>
+          <div class="fb-row"><span>En rupture</span><span class="text-danger">{{ r.produitsEnRupture }}</span></div>
+          <div class="fb-row"><span>Marge potentielle</span><span>{{ r.valeurStockVente - r.valeurStockAchat | tnd }}</span></div>
+        </dc-factbox>
+      }
+      <dc-produit-factbox [produit]="selection()" />
+    </aside>
+  </div>
+</div>
+
+<dc-modal [ouvert]="!!cible()" titre="Ajustement d’inventaire" (fermer)="cible.set(null)">
+  @if (cible(); as p) {
+    <div class="alert alert-info mb-3">
+      <i class="bi bi-info-circle-fill"></i>
+      <span>Saisissez la quantité réellement comptée. L’écart est enregistré comme écriture d’ajustement.</span>
+    </div>
+    <div class="bc-fields col-1">
+      <div class="bc-field"><span class="lbl">N° article</span><span class="val ro mono">{{ p.reference }}</span></div>
+      <div class="bc-field"><span class="lbl">Description</span><span class="val ro">{{ p.designation }}</span></div>
+      <div class="bc-field"><span class="lbl">Quantité calculée</span><span class="val ro">{{ p.quantiteStock }}</span></div>
+      <div class="bc-field">
+        <span class="lbl">Quantité (physique) <span class="req">*</span></span>
+        <div class="val"><input class="input num" type="number" min="0" [value]="quantiteConstatee()" (input)="quantiteConstatee.set(+$any($event.target).value || 0)" /></div>
+      </div>
+      <div class="bc-field">
+        <span class="lbl">Écart</span>
+        <span class="val ro fw-600" [class.text-success]="ecart() > 0" [class.text-danger]="ecart() < 0">
+          {{ ecart() === 0 ? 'Aucun écart' : (ecart() > 0 ? '+' : '') + ecart() }}
+        </span>
+      </div>
+      <div class="bc-field">
+        <span class="lbl">Motif <span class="req">*</span></span>
+        <div class="val"><input class="input" [value]="motif()" (input)="motif.set($any($event.target).value)" placeholder="Inventaire, casse, perte…" /></div>
+      </div>
+    </div>
+  }
+  <div modal-footer>
+    <button class="btn btn-primary" [disabled]="ecart() === 0 || !motif().trim() || quantiteConstatee() < 0 || enregistrement()" (click)="ajuster()">Valider</button>
+    <button class="btn" (click)="cible.set(null)">Annuler</button>
+  </div>
+</dc-modal>

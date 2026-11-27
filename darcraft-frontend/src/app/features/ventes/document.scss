@@ -1,0 +1,247 @@
+/* Document imprimable A4 (facture de vente, bon de commande) — visible uniquement à l'impression. */
+
+.doc-print {
+  font-size: 12.5px;
+  color: #000;
+}
+
+.doc-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #000;
+}
+
+.emetteur {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.doc-societe {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.doc-titre {
+  text-align: right;
+}
+
+.doc-type {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.doc-numero {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 2px 0 6px;
+}
+
+.doc-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.partie-titre {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.doc-table th {
+  text-align: left;
+  font-weight: 700;
+  border-bottom: 1px solid #000;
+  padding: 6px 4px;
+}
+
+.doc-table td {
+  padding: 5px 4px;
+  border-bottom: 1px solid #ccc;
+}
+
+.doc-table .num {
+  text-align: right;
+}
+
+.doc-bas {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  margin-top: 16px;
+}
+
+.lettres {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #000;
+}
+
+.doc-totaux-print {
+  width: 300px;
+}
+
+.doc-totaux-print div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+
+.doc-totaux-print .total {
+  border-top: 2px solid #000;
+  margin-top: 4px;
+  padding-top: 6px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.signatures > div {
+  height: 80px;
+  border: 1px dashed #999;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.doc-pied {
+  margin-top: 24px;
+  padding-top: 8px;
+  border-top: 1px solid #999;
+  text-align: center;
+  font-size: 11px;
+}
+
+/* Frise d'avancement (FactBox du bon de commande) */
+.etapes {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.etapes li {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 0 0 14px 0;
+  font-size: 13px;
+  color: var(--bc-muted);
+}
+
+.etapes li::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 18px;
+  bottom: 0;
+  width: 2px;
+  background: var(--bc-border);
+}
+
+.etapes li:last-child::before {
+  display: none;
+}
+
+.etapes li.fait {
+  color: var(--bc-text);
+}
+
+.etapes li.fait::before {
+  background: var(--bc-green);
+}
+
+.puce {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--bc-border);
+  background: #fff;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  z-index: 1;
+}
+
+.etapes li.fait .puce {
+  border-color: var(--bc-green);
+  background: var(--bc-green);
+  color: #fff;
+}
+
+.en-lettres {
+  font-size: 13px;
+  font-style: italic;
+  padding: 4px 0;
+}
+
+/* Grille de lignes de document */
+.lignes-cmd {
+  display: flex;
+  gap: 2px;
+  padding: 0 0 6px;
+}
+
+table.lignes td {
+  padding: 2px 4px;
+}
+
+table.lignes th {
+  padding: 8px 6px;
+}
+
+table.lignes tbody tr.selected td {
+  background: var(--bc-accent-soft);
+}
+
+/* Lignes de saisie : largeur minimale réduite pour tenir sur les écrans moyens
+   (au-delà, la grille défile dans son cadre sans élargir la page). */
+table.lignes {
+  min-width: 640px;
+}
+
+table.lignes tr.vide td {
+  height: 40px;
+}
+
+/* Montant total (seul total affiché pour une vente) */
+.montant-total {
+  margin-left: auto;
+  max-width: 360px;
+  padding: 10px 0 4px;
+}
+
+.montant-total > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.montant-total .ligne-total {
+  border-top: 1px solid var(--bc-text);
+  margin-top: 4px;
+  padding-top: 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.alerte-stock {
+  color: var(--bc-red-bar);
+  font-size: 12px;
+}

@@ -1,0 +1,52 @@
+<div class="login">
+  <div class="fond"></div>
+  <form class="carte" [formGroup]="form" (ngSubmit)="connecter()" novalidate>
+    <div class="marque">
+      <dc-logo [taille]="128" />
+    </div>
+
+    <h1>Se connecter</h1>
+    <p class="text-muted sous-titre">{{ app.nom() }} — Achats, Stock et Ventes</p>
+
+    @if (erreur()) {
+      <div class="alert alert-danger mb-3"><i class="bi bi-x-circle-fill"></i><span>{{ erreur() }}</span></div>
+    }
+
+    <input
+      class="champ"
+      [class.invalide]="form.controls.username.touched && form.controls.username.invalid"
+      formControlName="username"
+      autocomplete="username"
+      placeholder="Nom d’utilisateur"
+      aria-label="Nom d’utilisateur"
+    />
+    @if (form.controls.username.touched && form.controls.username.invalid) {
+      <div class="field-error">Entrez votre nom d’utilisateur.</div>
+    }
+
+    <div class="mdp">
+      <input
+        class="champ"
+        [class.invalide]="form.controls.password.touched && form.controls.password.invalid"
+        [type]="afficherMotDePasse() ? 'text' : 'password'"
+        formControlName="password"
+        autocomplete="current-password"
+        placeholder="Mot de passe"
+        aria-label="Mot de passe"
+      />
+      <button type="button" class="oeil" (click)="afficherMotDePasse.set(!afficherMotDePasse())" aria-label="Afficher le mot de passe">
+        <i class="bi" [class.bi-eye]="!afficherMotDePasse()" [class.bi-eye-slash]="afficherMotDePasse()"></i>
+      </button>
+    </div>
+    @if (form.controls.password.touched && form.controls.password.invalid) {
+      <div class="field-error">Entrez votre mot de passe.</div>
+    }
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit" [disabled]="chargement()">
+        {{ chargement() ? 'Connexion…' : 'Se connecter' }}
+      </button>
+    </div>
+  </form>
+  <p class="copyright">© {{ annee }} {{ app.nom() }}{{ app.config().slogan ? ' · ' + app.config().slogan : '' }}</p>
+</div>
