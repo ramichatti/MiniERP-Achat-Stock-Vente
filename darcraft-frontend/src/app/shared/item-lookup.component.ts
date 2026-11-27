@@ -1,0 +1,148 @@
+import { Component, ElementRef, HostListener, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { Produit } from '../core/models';
+import { TndPipe } from './tnd.pipe';
+
+const LARGEUR_PANNEAU = 520;
+
+/**
+ * Champ de recherche d'article (lookup Business Central) :
+ * on tape une référence ou un nom, une mini-grille propose les articles correspondants.
+ * La liste est positionnée en « fixed » pour ne pas être coupée par une grille qui défile.
+ */
+@Component({
+  selector: 'dc-item-lookup',
+  imports: [TndPipe],
+  template: `
+    <div class="lookup">
+      <input
+        #champ
+        class="cell-input"
+        [class.invalide]="invalide()"
+        [value]="ouvert() ? texte() : libelle()"
+        placeholder="N° ou nom de l'article…"
+        aria-label="Article"
+        (focus)="ouvrir()"
+        (input)="texte.set($any($event.target).value); ouvert.set(true); actif.set(0)"
+        (keydown)="clavier($event)"
+      />
+      @if (ouvert() && position(); as pos) {
+        <div class="lookup-panel" [style.top.px]="pos.top" [style.left.px]="pos.left" [style.width.px]="pos.largeur">
+          <table>
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Description</th>
+                <th class="num">Stock</th>
+                <th class="num">{{ mode() === 'achat' ? 'Coût HT' : 'Prix unitaire' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of resultats(); track p.id; let i = $index) {
+                <tr [class.actif]="i === actif()" (mousedown)="$event.preventDefault(); choisir(p)">
+                  <td class="mono">{{ p.reference }}</td>
+                  <td>{{ p.designation }}</td>
+                  <td class="num" [class.text-danger]="p.quantiteStock <= 0">{{ p.quantiteStock }}</td>
+                  <td class="num">{{ (mode() === 'achat' ? p.prixAchatHT : p.prixVenteTTC) | tnd: false }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="text-muted">Aucun article trouvé</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  `,
+  styles: `
+    .lookup { position: relative; }
+    .cell-input.invalide { border-color: var(--bc-red-bar); }
+    .lookup-panel {
+      position: fixed;
+      max-height: 280px;
+      overflow-y: auto;
+      background: #fff;
+      box-shadow: var(--bc-shadow-16);
+      border: 1px solid var(--bc-border);
+      z-index: 900;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { position: sticky; top: 0; background: var(--bc-bg-2); text-align: left; padding: 6px 8px; font-weight: 600; }
+    td { padding: 6px 8px; border-top: 1px solid var(--bc-border-2); cursor: pointer; }
+    tr.actif td, tbody tr:hover td { background: var(--bc-select); }
+    .num { text-align: right; }
+  `,
+})
+export class ItemLookupComponent {
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly champ = viewChild.required<ElementRef<HTMLInputElement>>('champ');
+
+  readonly produits = input.required<Produit[]>();
+  readonly produit = input<Produit | null | undefined>(null);
+  readonly mode = input<'vente' | 'achat'>('vente');
+  readonly invalide = input(false);
+  readonly choix = output<Produit>();
+
+  readonly ouvert = signal(false);
+  readonly texte = signal('');
+  readonly actif = signal(0);
+  readonly position = signal<{ top: number; left: number; largeur: number } | null>(null);
+
+  readonly libelle = computed(() => this.produit()?.reference ?? '');
+
+  readonly resultats = computed(() => {
+    const q = this.texte().trim().toLowerCase();
+    return this.produits()
+      .filter((p) => !q || p.reference.toLowerCase().includes(q) || p.designation.toLowerCase().includes(q))
+      .slice(0, 30);
+  });
+
+  ouvrir(): void {
+    this.texte.set('');
+    this.actif.set(0);
+    this.placer();
+    this.ouvert.set(true);
+  }
+
+  choisir(p: Produit): void {
+    this.ouvert.set(false);
+    this.choix.emit(p);
+  }
+
+  clavier(e: KeyboardEvent): void {
+    const n = this.resultats().length;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!this.ouvert()) this.ouvrir();
+      this.actif.set(Math.min(this.actif() + 1, n - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      this.actif.set(Math.max(this.actif() - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const p = this.resultats()[this.actif()];
+      if (p) this.choisir(p);
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      this.ouvert.set(false);
+    }
+  }
+
+  /** Calcule la position de la liste sous le champ, sans dépasser de l'écran. */
+  private placer(): void {
+    const r = this.champ().nativeElement.getBoundingClientRect();
+    const largeur = Math.min(LARGEUR_PANNEAU, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - largeur - 8));
+    this.position.set({ top: r.bottom + 2, left, largeur });
+  }
+
+  @HostListener('document:mousedown', ['$event'])
+  clicExterieur(e: MouseEvent): void {
+    if (this.ouvert() && !this.hote.nativeElement.contains(e.target as Node)) this.ouvert.set(false);
+  }
+
+  /** La liste étant fixe, on la recale sous le champ si la page défile ou change de taille. */
+  @HostListener('window:scroll')
+  @HostListener('window:resize')
+  recaler(): void {
+    if (this.ouvert()) this.placer();
+  }
+}

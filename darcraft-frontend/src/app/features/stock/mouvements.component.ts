@@ -1,0 +1,104 @@
+import { DatePipe } from '@angular/common';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MouvementStock, Page, TypeMouvement } from '../../core/models';
+import { TYPES_MOUVEMENT } from '../../core/referentiels';
+import { StockService } from '../../core/services/api.services';
+import { debounce } from '../../core/utils';
+import { BadgeComponent } from '../../shared/badge.component';
+import { PaginatorComponent } from '../../shared/paginator.component';
+
+@Component({
+  selector: 'dc-mouvements',
+  imports: [DatePipe, RouterLink, BadgeComponent, PaginatorComponent],
+  templateUrl: './mouvements.component.html',
+})
+export class MouvementsComponent implements OnInit {
+  private readonly service = inject(StockService);
+
+  /** Paramètres d'URL optionnels : ?produit=ID&ref=REF (depuis l'état du stock). */
+  readonly produit = input<string>();
+  readonly ref = input<string>();
+
+  readonly types = Object.entries(TYPES_MOUVEMENT).map(([valeur, e]) => ({ valeur: valeur as TypeMouvement, label: e.label }));
+  readonly resultat = signal<Page<MouvementStock> | null>(null);
+  readonly chargement = signal(false);
+
+  readonly q = signal('');
+  readonly produitId = signal<number | null>(null);
+  readonly produitRef = signal<string | null>(null);
+  readonly type = signal<TypeMouvement | null>(null);
+  readonly du = signal<string | null>(null);
+  readonly au = signal<string | null>(null);
+  readonly page = signal(0);
+  readonly taille = 15;
+
+  private readonly rechercheDifferee = debounce(() => {
+    this.page.set(0);
+    this.charger();
+  });
+
+  ngOnInit(): void {
+    const id = Number(this.produit());
+    if (id) {
+      this.produitId.set(id);
+      this.produitRef.set(this.ref() ?? `#${id}`);
+    }
+    this.charger();
+  }
+
+  charger(): void {
+    this.chargement.set(true);
+    this.service
+      .mouvements({
+        q: this.q(),
+        produitId: this.produitId(),
+        type: this.type(),
+        du: this.du(),
+        au: this.au(),
+        page: this.page(),
+        size: this.taille,
+      })
+      .subscribe({
+        next: (r) => {
+          this.resultat.set(r);
+          this.chargement.set(false);
+        },
+        error: () => this.chargement.set(false),
+      });
+  }
+
+  rechercher(v: string): void {
+    this.q.set(v);
+    this.rechercheDifferee();
+  }
+
+  filtrer(action: () => void): void {
+    action();
+    this.page.set(0);
+    this.charger();
+  }
+
+  retirerProduit(): void {
+    this.filtrer(() => {
+      this.produitId.set(null);
+      this.produitRef.set(null);
+    });
+  }
+
+  reinitialiser(): void {
+    this.filtrer(() => {
+      this.q.set('');
+      this.type.set(null);
+      this.du.set(null);
+      this.au.set(null);
+      this.produitId.set(null);
+      this.produitRef.set(null);
+    });
+  }
+
+  allerPage(p: number): void {
+    this.page.set(p);
+    this.charger();
+  }
+}

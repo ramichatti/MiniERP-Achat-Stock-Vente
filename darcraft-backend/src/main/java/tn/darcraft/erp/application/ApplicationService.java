@@ -1,0 +1,120 @@
+package tn.darcraft.erp.application;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import tn.darcraft.erp.application.dto.ApplicationRequest;
+import tn.darcraft.erp.application.dto.ApplicationResponse;
+import tn.darcraft.erp.common.Textes;
+import tn.darcraft.erp.common.exception.BusinessException;
+import tn.darcraft.erp.common.exception.NotFoundException;
+import tn.darcraft.erp.config.SocieteProperties;
+
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.ZoneId;
+
+/** Gestion de l'identité de l'application : nom, slogan et logo (Administration). */
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ApplicationService {
+
+    /** Taille maximale (côté le plus long) du logo stocké. */
+    private static final int TAILLE_LOGO = 384;
+
+    private final ParametreApplicationRepository repository;
+    private final SocieteProperties societe;
+
+    public ApplicationResponse lire() {
+        return versReponse(parametres());
+    }
+
+    public ApplicationResponse modifier(ApplicationRequest request) {
+        ParametreApplication p = parametres();
+        p.setNom(request.nom().trim());
+        p.setSlogan(Textes.normaliser(request.slogan()));
+        return versReponse(repository.saveAndFlush(p));
+    }
+
+    /** Importe un logo (PNG, JPEG, GIF) : il est redimensionné et stocké en PNG (transparence conservée). */
+    public ApplicationResponse changerLogo(MultipartFile fichier) {
+        if (fichier == null || fichier.isEmpty()) {
+            throw new BusinessException("Aucun fichier reçu");
+        }
+        BufferedImage source;
+        try {
+            source = ImageIO.read(fichier.getInputStream());
+        } catch (IOException e) {
+            source = null;
+        }
+        if (source == null) {
+            throw new BusinessException("Format d'image non pris en charge : utilisez un fichier PNG, JPEG ou GIF");
+        }
+        ParametreApplication p = parametres();
+        p.setLogo(redimensionner(source));
+        p.setLogoType("image/png");
+        return versReponse(repository.saveAndFlush(p));
+    }
+
+    public ApplicationResponse supprimerLogo() {
+        ParametreApplication p = parametres();
+        p.setLogo(null);
+        p.setLogoType(null);
+        return versReponse(repository.saveAndFlush(p));
+    }
+
+    @Transactional(readOnly = true)
+    public ParametreApplication logo() {
+        ParametreApplication p = repository.findFirstByOrderByIdAsc()
+                .orElseThrow(() -> new NotFoundException("Aucun logo personnalisé"));
+        if (p.getLogo() == null) {
+            throw new NotFoundException("Aucun logo personnalisé");
+        }
+        return p;
+    }
+
+    /** Ligne unique des paramètres, créée avec les valeurs de application.properties au premier accès. */
+    public ParametreApplication parametres() {
+        return repository.findFirstByOrderByIdAsc().orElseGet(() -> {
+            ParametreApplication p = new ParametreApplication();
+            p.setNom(societe.nom() != null ? societe.nom() : "DarCraft");
+            p.setSlogan(societe.slogan());
+            return repository.saveAndFlush(p);
+        });
+    }
+
+    private ApplicationResponse versReponse(ParametreApplication p) {
+        long version = p.getUpdatedAt() == null ? 0
+                : p.getUpdatedAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return new ApplicationResponse(p.getNom(), p.getSlogan(), p.getLogo() != null, version);
+    }
+
+    private static byte[] redimensionner(BufferedImage source) {
+        int w = source.getWidth();
+        int h = source.getHeight();
+        double ratio = Math.min(1.0, (double) TAILLE_LOGO / Math.max(w, h));
+        int nw = Math.max(1, (int) Math.round(w * ratio));
+        int nh = Math.max(1, (int) Math.round(h * ratio));
+        BufferedImage cible = new BufferedImage(nw, nh, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = cible.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Image lisse = ratio < 1.0 ? source.getScaledInstance(nw, nh, Image.SCALE_SMOOTH) : source;
+        g.drawImage(lisse, 0, 0, nw, nh, null);
+        g.dispose();
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            ImageIO.write(cible, "png", out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new BusinessException("Impossible de traiter l'image");
+        }
+    }
+}

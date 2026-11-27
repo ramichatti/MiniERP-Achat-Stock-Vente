@@ -1,0 +1,79 @@
+<div class="bc-page">
+  <div class="bc-head">
+    <div class="bc-crumb">Stock</div>
+    <div class="bc-title">
+      <h1>Écritures de stock</h1>
+      <span class="bc-count">{{ resultat()?.totalElements ?? 0 }} écritures</span>
+    </div>
+  </div>
+
+  <div class="cmdbar">
+    <a class="cmd" routerLink="/stock"><i class="bi bi-clipboard-data"></i> État du stock</a>
+    <button class="cmd" (click)="reinitialiser()"><i class="bi bi-funnel"></i> Effacer les filtres</button>
+    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+    <div class="cmd-search">
+      <i class="bi bi-search"></i>
+      <input placeholder="Article, n° ou n° de document" [value]="q()" (input)="rechercher($any($event.target).value)" />
+    </div>
+  </div>
+
+  <div class="filters">
+    <span class="lbl">Type d’écriture :</span>
+    <select class="input" (change)="filtrer(() => type.set($any($event.target).value || null))">
+      <option value="" [selected]="!type()">Tous</option>
+      @for (t of types; track t.valeur) { <option [value]="t.valeur" [selected]="type() === t.valeur">{{ t.label }}</option> }
+    </select>
+    <span class="lbl">Date comptabilisation du</span>
+    <input class="input" type="date" style="min-width: 0; width: 150px" [value]="du() ?? ''" (change)="filtrer(() => du.set($any($event.target).value || null))" />
+    <span class="lbl">au</span>
+    <input class="input" type="date" style="min-width: 0; width: 150px" [value]="au() ?? ''" (change)="filtrer(() => au.set($any($event.target).value || null))" />
+    @if (produitRef()) {
+      <span class="badge badge-primary">
+        N° article : {{ produitRef() }}
+        <button class="btn-icon" style="width: 18px; height: 18px" (click)="retirerProduit()" aria-label="Retirer le filtre"><i class="bi bi-x"></i></button>
+      </span>
+    }
+  </div>
+
+  @if (chargement()) { <div class="loading-bar"></div> }
+
+  <div class="bc-main">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date compta.</th>
+            <th>Type d’écriture</th>
+            <th>N° document</th>
+            <th>N° article</th>
+            <th>Description</th>
+            <th class="num">Quantité</th>
+            <th class="num">Stock avant</th>
+            <th class="num">Stock après</th>
+            <th>Motif</th>
+            <th>Utilisateur</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of resultat()?.content ?? []; track m.id) {
+            <tr>
+              <td class="nowrap">{{ m.dateMouvement | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td><dc-badge domaine="mouvement" [valeur]="m.type" /></td>
+              <td class="mono">{{ m.referenceDocument ?? '' }}</td>
+              <td class="mono">{{ m.produitReference }}</td>
+              <td>{{ m.produitDesignation }}</td>
+              <td class="num fw-600" [class.text-success]="m.sens > 0" [class.text-danger]="m.sens < 0">{{ m.sens > 0 ? '' : '−' }}{{ m.quantite }}</td>
+              <td class="num">{{ m.stockAvant }}</td>
+              <td class="num">{{ m.stockApres }}</td>
+              <td class="text-muted">{{ m.motif ?? '' }}</td>
+              <td>{{ m.utilisateur }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="10"><div class="empty"><i class="bi bi-arrow-left-right"></i>Aucune écriture à afficher</div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <dc-paginator [page]="page()" [pages]="resultat()?.totalPages ?? 0" [total]="resultat()?.totalElements ?? 0" [taille]="taille" libelle="écritures" (pageChange)="allerPage($event)" />
+  </div>
+</div>

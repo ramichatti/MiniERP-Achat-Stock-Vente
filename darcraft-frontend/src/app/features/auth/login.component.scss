@@ -1,0 +1,119 @@
+.login {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow: hidden;
+}
+
+/* Fond inspiré des carreaux de céramique de Nabeul, en teintes Business Central */
+.fond {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(0, 119, 127, 0.35), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(200, 105, 61, 0.3), transparent 45%),
+    linear-gradient(135deg, #0b3d42 0%, #00575d 45%, #1f1f1f 100%);
+}
+
+.fond::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  background-image:
+    linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%);
+  background-size: 44px 44px;
+}
+
+.carte {
+  width: 100%;
+  max-width: 440px;
+  padding: 44px;
+  background: #fff;
+  box-shadow: var(--bc-shadow-64);
+}
+
+.marque {
+  display: flex;
+  justify-content: center;
+  margin: -12px 0 18px;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.sous-titre {
+  margin: 4px 0 20px;
+  font-size: 13.5px;
+}
+
+.champ {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-top: 14px;
+  padding: 6px 2px;
+  border: none;
+  border-bottom: 1px solid #666;
+  font: inherit;
+  font-size: 15px;
+  background: transparent;
+  outline: none;
+}
+
+.champ:focus {
+  border-bottom: 2px solid var(--bc-accent);
+}
+
+.champ.invalide {
+  border-bottom-color: var(--bc-red-bar);
+}
+
+.mdp {
+  position: relative;
+}
+
+.mdp .champ {
+  padding-right: 36px;
+}
+
+.oeil {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  border: none;
+  background: transparent;
+  color: var(--bc-muted);
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 30px;
+}
+
+.actions .btn {
+  min-width: 120px;
+}
+
+.copyright {
+  margin-top: 22px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12.5px;
+}
+
+@media (max-width: 500px) {
+  .carte {
+    padding: 28px 22px;
+  }
+}

@@ -1,0 +1,107 @@
+import { Routes } from '@angular/router';
+import { adminGuard, authGuard, guestGuard } from './core/guards';
+import { ShellComponent } from './layout/shell.component';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    title: 'Connexion · DarCraft',
+    loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: '',
+    component: ShellComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
+      {
+        path: 'tableau-de-bord',
+        title: 'Tableau de bord · DarCraft',
+        loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      },
+      // ---------- Ventes
+      {
+        path: 'ventes',
+        title: 'Ventes · DarCraft',
+        loadComponent: () => import('./features/ventes/ventes-list.component').then((m) => m.VentesListComponent),
+      },
+      {
+        path: 'ventes/nouvelle',
+        title: 'Nouvelle vente · DarCraft',
+        loadComponent: () => import('./features/ventes/vente-document.component').then((m) => m.VenteDocumentComponent),
+      },
+      {
+        path: 'ventes/:id',
+        title: 'Facture · DarCraft',
+        loadComponent: () => import('./features/ventes/vente-detail.component').then((m) => m.VenteDetailComponent),
+      },
+      // ---------- Achats
+      {
+        path: 'achats',
+        title: 'Commandes d’achat · DarCraft',
+        loadComponent: () => import('./features/achats/achats-list.component').then((m) => m.AchatsListComponent),
+      },
+      {
+        path: 'achats/nouvelle',
+        title: 'Nouvelle commande · DarCraft',
+        loadComponent: () => import('./features/achats/achat-form.component').then((m) => m.AchatFormComponent),
+      },
+      {
+        path: 'achats/:id/modifier',
+        title: 'Modifier la commande · DarCraft',
+        loadComponent: () => import('./features/achats/achat-form.component').then((m) => m.AchatFormComponent),
+      },
+      {
+        path: 'achats/:id',
+        title: 'Bon de commande · DarCraft',
+        loadComponent: () => import('./features/achats/achat-detail.component').then((m) => m.AchatDetailComponent),
+      },
+      {
+        path: 'fournisseurs',
+        title: 'Fournisseurs · DarCraft',
+        loadComponent: () => import('./features/fournisseurs/fournisseurs.component').then((m) => m.FournisseursComponent),
+      },
+      // ---------- Stock & catalogue
+      {
+        path: 'produits',
+        title: 'Produits · DarCraft',
+        loadComponent: () => import('./features/produits/produits.component').then((m) => m.ProduitsComponent),
+      },
+      {
+        path: 'categories',
+        title: 'Catégories · DarCraft',
+        loadComponent: () => import('./features/produits/categories.component').then((m) => m.CategoriesComponent),
+      },
+      {
+        path: 'stock',
+        title: 'État du stock · DarCraft',
+        loadComponent: () => import('./features/stock/etat-stock.component').then((m) => m.EtatStockComponent),
+      },
+      {
+        path: 'stock/mouvements',
+        title: 'Mouvements de stock · DarCraft',
+        loadComponent: () => import('./features/stock/mouvements.component').then((m) => m.MouvementsComponent),
+      },
+      // ---------- Administration
+      {
+        path: 'utilisateurs',
+        canActivate: [adminGuard],
+        title: 'Utilisateurs · DarCraft',
+        loadComponent: () => import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
+      },
+      {
+        path: 'administration/application',
+        canActivate: [adminGuard],
+        title: 'Paramètres de l’application · DarCraft',
+        loadComponent: () => import('./features/administration/application.component').then((m) => m.ApplicationComponent),
+      },
+      {
+        path: 'profil',
+        title: 'Mon profil · DarCraft',
+        loadComponent: () => import('./features/profil/profil.component').then((m) => m.ProfilComponent),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

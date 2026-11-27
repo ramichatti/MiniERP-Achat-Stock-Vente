@@ -1,0 +1,467 @@
+<div align="center">
+
+# 🏺 DarCraft — Mini-ERP pour boutique d'artisanat tunisien
+
+**Achats · Stock · Ventes (boutique) · Utilisateurs · Fournisseurs · Produits**
+
+Spring Boot 4 · Angular 21 · MySQL · JWT
+
+</div>
+
+---
+
+## 📌 Présentation
+
+**DarCraft** est un mini-ERP web destiné à une boutique d'artisanat tunisien (poterie de Nabeul et de Sejnane, tapis de Kairouan, cuivre de la Médina, bijoux en argent de Djerba, bois d'olivier de Sfax…).
+
+L'application couvre le cycle complet **fournisseur → stock → vente au comptoir** :
+
+1. **Achats** : l'employé prépare un bon de commande fournisseur, l'administrateur le valide, la marchandise est réceptionnée et entre en stock (avec recalcul du coût moyen pondéré).
+2. **Stock** : chaque entrée/sortie est tracée dans un journal de mouvements ; alertes de seuil minimum, ruptures, valorisation et ajustements d'inventaire.
+3. **Ventes (local)** : vente au comptoir validée immédiatement, prix TTC, réduction en dinars sur la ligne, **montant total = somme des lignes**, **montant en toutes lettres**, impression A4.
+
+L'interface reprend les codes de **Microsoft Dynamics 365 Business Central** (voir la section Interface ci-dessous).
+
+Le projet est réalisé dans le cadre d'un **Projet de Fin d'Études (PFE)**.
+
+---
+
+## 🖥️ Interface (style Business Central)
+
+| Élément Business Central | Dans DarCraft |
+|---|---|
+| **Barre d'application** noire | Logo, recherche « Que voulez-vous faire ? » (**Alt+Q** / Ctrl+K), notifications de stock, paramètres, aide, profil |
+| **Barre de navigation** | « Boutique » + nom de l'application + menus Tableau de bord · Ventes · Achats · Stock · Administration |
+| **Role Center** | Titre d'accueil avec actualités du jour, barre d'actions (« Nouveau »), **cues** (tuiles d'indicateurs colorées : favorable / à surveiller / défavorable), graphiques et listes |
+| **Pages de liste** | Barre de commandes (Nouveau, Modifier, Supprimer…), recherche, **vues** (Aujourd'hui, 7 jours, Sous le seuil…), filtres, grille avec ligne sélectionnée |
+| **FactBox** | Volet de droite contextuel : détails de l'article, du fournisseur, lignes et totaux du document sélectionné |
+| **Fiches / documents** | **FastTabs** repliables (Général, Lignes, Paiement…), champs à **pointillés**, totaux en bas des lignes |
+| **Lignes de document** | Saisie du n° d'article avec **liste de recherche** (lookup), action **« Sélectionner des articles »** (choix multiple avec quantités) |
+| **Boîtes de dialogue** | Boutons **OK / Annuler**, confirmations **Oui / Non** |
+
+Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et téléphone).
+
+**Logo** : `LogoDarCraft.png` (racine du projet) est décliné dans `darcraft-frontend/public/` en `logo.png` (256 px), `logo-128.png`, `favicon.png` et `apple-touch-icon.png`. Il apparaît dans la barre d'application, sur la page de connexion, en favicon et en en-tête des factures et bons de commande imprimés.
+
+---
+
+## ✨ Fonctionnalités
+
+### 🔐 Authentification & utilisateurs
+- Connexion sécurisée par **jeton JWT** (HMAC-SHA256, expiration 8 h), mots de passe chiffrés **BCrypt**.
+- Rôles : **`ADMIN`** et **`EMPLOYE`** (enum `Role`).
+- Gestion des comptes (admin) : création, modification, activation/désactivation, réinitialisation du mot de passe, suppression.
+- Garde-fous : impossible de se désactiver soi-même ou de supprimer le dernier administrateur actif.
+- Page « Mon profil » : changement de son propre mot de passe.
+
+### 🚚 Fournisseurs
+- Fiche complète : code auto (`FRN-0001`), raison sociale, **matricule fiscal tunisien** (format `1234567/A/M/000`), contact, adresse, **gouvernorat** (liste des 24), spécialité artisanale.
+- Recherche, filtres actif/inactif, désactivation au lieu de suppression si le fournisseur a un historique.
+
+### 📦 Produits & catégories
+- Catalogue avec référence, désignation, catégorie, fournisseur principal, **origine** (région artisanale), matière, unité.
+- Prix d'achat HT, prix de vente HT, **TVA (19 %, 13 %, 7 %, 0 %)**, calcul automatique du **prix TTC** et de la **marge**.
+- Stock minimum (seuil d'alerte), stock initial à la création, statut **Disponible / Stock faible / Rupture**.
+- Recherche paginée côté serveur, tri, filtres par catégorie / alerte / actif.
+
+### 🛒 Module Achats
+- Bon de commande fournisseur (`BCA-2026-00001`) multi-lignes avec calcul HT / TVA / TTC.
+- Cycle de vie : **Brouillon → Validée → Réceptionnée** (ou **Annulée**), frise d'avancement.
+- **Réception** : entrée en stock automatique + recalcul du **CMUP** (coût moyen unitaire pondéré).
+- Bon de commande imprimable (en-tête boutique, fournisseur, montant en lettres, zones de signature).
+
+### 📊 Module Stock
+- État du stock : valeur au coût (CMUP) et au prix de vente, nombre d'articles, alertes, ruptures.
+- **Ajustement d'inventaire** (admin) : saisie de la quantité comptée, l'écart génère un mouvement `AJS-2026-00001`.
+- **Journal des mouvements** : date, produit, type (stock initial, réception achat, sortie vente, retour vente, ajustement ±), stock avant → après, document d'origine, motif, utilisateur. Filtres par type, période, produit.
+- Verrou optimiste (`@Version`) sur les produits pour éviter les incohérences en cas d'accès simultanés.
+
+### 💳 Module Ventes (boutique)
+- **Vente au comptoir** : lignes saisies par n° d'article (lookup) ou via « Sélectionner des articles », quantités, **réduction en dinars sur la ligne**, mode de paiement (espèces, carte, chèque, virement), contrôle du stock disponible.
+- **Pas de statut ni de vente en attente** : toute vente enregistrée est validée et le stock est déduit immédiatement.
+- **Lignes simples** : Prix unitaire · Réduction · Montant de ligne = prix unitaire × quantité − réduction (la réduction porte sur le total de la ligne ; ex. 3 × 25 = 75 − 5 = 70).
+- **Prix TTC (TVA incluse)** : comme le prix affiché en boutique ; seul le **Montant total** (= somme des montants de ligne) est affiché. La TVA est calculée en interne pour les statistiques.
+- **Facture** `FAC-2026-00001` imprimable : lignes, réductions, **montant total**, **« Arrêtée la présente facture à la somme de … »**.
+- Suppression (admin) avec motif, pour corriger une erreur : les articles sont **remis en stock** et l'opération reste tracée dans les écritures de stock.
+- Historique des ventes : vues par période (aujourd'hui, 7 j, 30 j), recherche, FactBox avec lignes et totaux.
+
+### 📈 Tableau de bord (Role Center)
+- Cues : CA du jour / du mois, ventes du jour, panier moyen, commandes en brouillon / à réceptionner, achats reçus, articles sous le seuil, ruptures, valeur du stock.
+- Graphiques **Chart.js** : CA des 30 derniers jours, répartition des ventes par catégorie.
+- Top 5 des articles vendus, dernières ventes, articles à réapprovisionner.
+
+### ⚙️ Administration : gestion de l'application
+- Écran **Administration → Paramètres de l'application** (administrateur) : **nom de l'application**, **slogan** et **logo**.
+- Le logo importé (PNG, JPEG ou GIF, 5 Mo max.) est redimensionné automatiquement et stocké en base ; bouton « Logo par défaut » pour revenir au logo DarCraft.
+- Le nom et le logo sont utilisés partout : barre d'application, barre de navigation, page de connexion, titre et icône de l'onglet, en-tête des factures et bons de commande.
+
+---
+
+## 👥 Rôles et permissions
+
+| Fonctionnalité | ADMIN | EMPLOYE |
+|---|:---:|:---:|
+| Tableau de bord | ✅ | ✅ |
+| Ventes : enregistrer (validation immédiate), imprimer | ✅ | ✅ |
+| Ventes : supprimer (retour en stock) | ✅ | ❌ |
+| Commandes d'achat : créer, modifier (brouillon), réceptionner | ✅ | ✅ |
+| Commandes d'achat : valider, annuler, supprimer | ✅ | ❌ |
+| Fournisseurs, produits, catégories : consulter | ✅ | ✅ |
+| Fournisseurs, produits, catégories : créer / modifier / supprimer | ✅ | ❌ |
+| Stock : consulter état et mouvements | ✅ | ✅ |
+| Stock : ajustement d'inventaire | ✅ | ❌ |
+| Gestion des utilisateurs | ✅ | ❌ |
+| Paramètres de l'application (nom, slogan, logo) | ✅ | ❌ |
+
+Les droits sont appliqués **côté serveur** (`@PreAuthorize`, règles d'URL Spring Security) et reflétés **côté client** (menus, boutons, `adminGuard`).
+
+---
+
+## 🧱 Stack technique
+
+| Couche | Technologies |
+|---|---|
+| Backend | Java 17, **Spring Boot 4.1**, Spring Web MVC, Spring Data JPA (Hibernate 7), Spring Security + OAuth2 Resource Server (JWT), Bean Validation, Lombok |
+| Base de données | **MySQL 8** (ou MariaDB / XAMPP) |
+| Frontend | **Angular 21** (standalone components, signals, zoneless, nouveau control flow `@if/@for`), Reactive Forms, RxJS, **Chart.js**, Bootstrap Icons |
+| Outils | Maven Wrapper, Angular CLI, npm |
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    U[Navigateur] -->|HTTP :4200| A[Angular 21<br/>SPA]
+    A -->|REST JSON + Bearer JWT<br/>:8080/api| C[Controllers<br/>Spring MVC]
+    C --> S[Services<br/>règles métier, transactions]
+    S --> R[Repositories<br/>Spring Data JPA]
+    R --> DB[(MySQL<br/>darcraft_erp)]
+    SEC[Spring Security<br/>JWT HS256 + rôles] -.filtre.-> C
+```
+
+Backend organisé **par module métier** (package-by-feature) :
+
+```
+tn.darcraft.erp
+├── common        → BaseEntity, calculs monétaires (Montants), pagination, numérotation, gestion des erreurs
+├── config        → SecurityConfig (JWT, CORS), DataInitializer (données de démo), paramètres boutique
+├── security      → AuthController / AuthService (login), TokenService, utilisateur courant
+├── utilisateur   → Utilisateur, Role (ADMIN, EMPLOYE)
+├── fournisseur   → Fournisseur
+├── produit       → Produit, Categorie
+├── stock         → MouvementStock, TypeMouvement, StockService (point d'entrée unique du stock)
+├── achat         → CommandeAchat, LigneCommandeAchat, AchatService (réception + CMUP)
+├── vente         → Vente, LigneVente, VenteService (sortie de stock, réductions, prix TTC)
+└── dashboard     → indicateurs et statistiques
+```
+
+Chaque module suit le schéma **Entity → Repository → Service → Controller**, avec des **DTO** (`record` Java) pour les requêtes/réponses.
+
+---
+
+## 🗄️ Modèle de données
+
+```mermaid
+erDiagram
+    UTILISATEUR ||--o{ VENTE : "vend"
+    UTILISATEUR ||--o{ COMMANDE_ACHAT : "crée / réceptionne"
+    UTILISATEUR ||--o{ MOUVEMENT_STOCK : "effectue"
+    FOURNISSEUR ||--o{ COMMANDE_ACHAT : "reçoit"
+    FOURNISSEUR ||--o{ PRODUIT : "fournit"
+    CATEGORIE ||--o{ PRODUIT : "classe"
+    COMMANDE_ACHAT ||--|{ LIGNE_COMMANDE_ACHAT : "contient"
+    PRODUIT ||--o{ LIGNE_COMMANDE_ACHAT : "commandé"
+    VENTE ||--|{ LIGNE_VENTE : "contient"
+    PRODUIT ||--o{ LIGNE_VENTE : "vendu"
+    PRODUIT ||--o{ MOUVEMENT_STOCK : "trace"
+
+    UTILISATEUR {
+        string username UK
+        string email UK
+        enum role
+        boolean actif
+    }
+    FOURNISSEUR {
+        string code UK
+        string raisonSociale
+        string matriculeFiscal
+        string gouvernorat
+    }
+    CATEGORIE {
+        string nom UK
+    }
+    PRODUIT {
+        string reference UK
+        decimal prixAchatHT
+        decimal prixVenteHT
+        decimal tauxTva
+        int quantiteStock
+        int stockMinimum
+    }
+    COMMANDE_ACHAT {
+        string numero UK
+        date dateCommande
+        enum statut
+        decimal totalTTC
+    }
+    VENTE {
+        string numero UK
+        datetime dateVente
+        enum modePaiement
+        decimal timbreFiscal
+        decimal totalTTC
+    }
+    MOUVEMENT_STOCK {
+        enum type
+        int quantite
+        int stockAvant
+        int stockApres
+        string referenceDocument
+    }
+```
+
+Les tables sont **générées automatiquement** par Hibernate (`spring.jpa.hibernate.ddl-auto=update`) au premier démarrage.
+
+---
+
+## ⚖️ Règles métier
+
+| Règle | Détail |
+|---|---|
+| Monnaie | Dinar tunisien, **3 décimales (millimes)**, arrondi `HALF_UP` identique côté serveur et client |
+| Ligne de vente | Prix TTC : `Montant de ligne = PU × Qté − réduction` (réduction ≤ PU × Qté) ; part HT = montant / (1 + taux TVA) |
+| Montant total | Somme des montants de ligne. Droit de timbre désactivé par défaut (`darcraft.vente.timbre-fiscal=0.000`, mettre `1.000` pour l'ajouter) |
+| CMUP | À la réception : `(stock × coût actuel + qté reçue × prix d'achat) / (stock + qté reçue)` |
+| Stock | Ne change **que** via un mouvement (stock initial, réception, vente, retour, ajustement) ; jamais négatif |
+| Numérotation | Séquences annuelles sans doublon (verrou `SELECT … FOR UPDATE`) : `FAC-2026-00001`, `BCA-2026-00001`, `AJS-2026-00001` ; codes `FRN-0001`, `CLT-0001`, `PRD-00001` |
+| Historique | Un fournisseur / produit avec historique ne peut pas être supprimé → il est **désactivé** |
+| Facture | La désignation et la référence du produit sont **copiées** dans la ligne (la facture reste fidèle même si le produit change) |
+
+---
+
+## ⚙️ Prérequis
+
+| Outil | Version |
+|---|---|
+| JDK | **17** ou plus |
+| Node.js | 20.19+ / 22+ (testé avec 24) |
+| Angular CLI | 21 (`npm i -g @angular/cli`) — optionnel, `npx ng` suffit |
+| MySQL | 8.x, **ou** MariaDB via **XAMPP**, **ou** Docker |
+
+Maven n'est pas nécessaire : le projet inclut le **Maven Wrapper** (`mvnw` / `mvnw.cmd`).
+
+---
+
+## 🚀 Installation et lancement
+
+### 1. Base de données
+
+**Option A — XAMPP** : ouvrez le panneau XAMPP et démarrez **MySQL** (utilisateur `root`, mot de passe vide par défaut).
+
+**Option B — Docker** (à la racine du projet) :
+
+```powershell
+docker compose up -d
+```
+
+> La base `darcraft_erp` est créée automatiquement (`createDatabaseIfNotExist=true`). Avec Docker, le mot de passe root est `root` : définissez `DB_PASSWORD` (voir étape 2).
+
+### 2. Backend (Spring Boot — port 8080)
+
+```powershell
+cd darcraft-backend
+```
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+Sous Linux / macOS : `./mvnw spring-boot:run`.
+
+Si votre MySQL a un mot de passe (ex. Docker) :
+
+```powershell
+$env:DB_PASSWORD = "root"; .\mvnw.cmd spring-boot:run
+```
+
+Au **premier démarrage**, les tables et les **données de démonstration** sont créées : 3 utilisateurs, 8 catégories, 9 fournisseurs, 25 produits artisanaux, 5 commandes d'achat et ~45 jours d'historique de ventes.
+
+### 3. Frontend (Angular — port 4200)
+
+```powershell
+cd darcraft-frontend
+```
+
+```powershell
+npm install
+```
+
+```powershell
+npm start
+```
+
+Ouvrez **http://localhost:4200**.
+
+### 🔑 Comptes de démonstration
+
+| Rôle | Identifiant | Mot de passe |
+|---|---|---|
+| Administrateur | `admin` | `admin123` |
+| Employé | `employe` | `employe123` |
+| Employé | `yassine` | `employe123` |
+
+> ⚠️ Changez ces mots de passe (page **Mon profil**) avant toute utilisation réelle. Pour démarrer avec une base vide (seul le compte `admin` est créé), mettez `darcraft.demo-data=false` **avant** le premier lancement.
+
+Pour **réinitialiser** les données de démonstration : supprimez la base `darcraft_erp` (phpMyAdmin ou `DROP DATABASE darcraft_erp;`) puis relancez le backend.
+
+---
+
+## 🔧 Configuration
+
+Fichier : `darcraft-backend/src/main/resources/application.properties`
+
+| Propriété | Défaut | Rôle |
+|---|---|---|
+| `spring.datasource.url` | `jdbc:mysql://localhost:3306/darcraft_erp…` | Connexion MySQL |
+| `spring.datasource.username` / `password` | `${DB_USERNAME:root}` / `${DB_PASSWORD:}` | Identifiants (variables d'environnement) |
+| `darcraft.security.jwt-secret` | `${JWT_SECRET:…}` | Clé de signature JWT (≥ 32 caractères) — **à changer en production** |
+| `darcraft.security.jwt-expiration-hours` | `8` | Durée de validité du jeton |
+| `darcraft.security.cors-origins` | `http://localhost:4200` | Origines autorisées (frontend) |
+| `darcraft.demo-data` | `true` | Injection des données de démonstration au 1er démarrage |
+| `darcraft.vente.timbre-fiscal` | `0.000` | Droit de timbre ajouté à chaque vente (TND), 0 = désactivé |
+| `spring.servlet.multipart.max-file-size` | `5MB` | Taille maximale du logo importé |
+| `darcraft.societe.*` | DarCraft, Médina de Tunis… | En-tête des factures : nom, adresse, téléphone, MF, RC |
+
+Frontend : l'URL de l'API se trouve dans `darcraft-frontend/src/environments/environment*.ts`.
+
+---
+
+## 🌐 API REST
+
+Toutes les routes (sauf `/api/auth/login`) exigent l'en-tête `Authorization: Bearer <jeton>`.
+Les erreurs sont renvoyées au format `{ status, error, message, path, errors }` avec des messages en français.
+
+| Méthode | URL | Description | Rôle |
+|---|---|---|---|
+| POST | `/api/auth/login` | Connexion → jeton JWT + profil | public |
+| GET | `/api/auth/me` | Profil de l'utilisateur connecté | tous |
+| PUT | `/api/auth/mot-de-passe` | Changer son mot de passe | tous |
+| GET/POST | `/api/utilisateurs` | Lister / créer | ADMIN |
+| PUT/DELETE | `/api/utilisateurs/{id}` | Modifier / supprimer | ADMIN |
+| PATCH | `/api/utilisateurs/{id}/actif` | Activer / désactiver | ADMIN |
+| PUT | `/api/utilisateurs/{id}/mot-de-passe` | Réinitialiser le mot de passe | ADMIN |
+| GET | `/api/fournisseurs?q=&actif=` | Rechercher | tous |
+| POST/PUT/DELETE/PATCH | `/api/fournisseurs[/{id}[/actif]]` | Gérer | ADMIN |
+| GET | `/api/categories` | Lister (avec nombre de produits) | tous |
+| POST/PUT/DELETE | `/api/categories[/{id}]` | Gérer | ADMIN |
+| GET | `/api/produits?q=&categorieId=&actif=&enAlerte=&page=&size=&tri=&sens=` | Recherche paginée | tous |
+| GET | `/api/produits/selection` | Produits actifs (lignes de vente et d'achat) | tous |
+| POST/PUT/DELETE/PATCH | `/api/produits[/{id}[/actif]]` | Gérer | ADMIN |
+| GET | `/api/stock/resume` | Valorisation et compteurs | tous |
+| GET | `/api/stock/alertes` | Produits sous le seuil | tous |
+| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=` | Journal des mouvements | tous |
+| POST | `/api/stock/ajustements` | Ajustement d'inventaire | ADMIN |
+| GET | `/api/achats?q=&statut=&fournisseurId=&page=` | Commandes paginées | tous |
+| GET/POST/PUT | `/api/achats[/{id}]` | Détail / créer / modifier (brouillon) | tous |
+| POST | `/api/achats/{id}/receptionner` | Réception → entrée en stock + CMUP | tous |
+| POST | `/api/achats/{id}/valider` · `/annuler` | Valider / annuler | ADMIN |
+| DELETE | `/api/achats/{id}` | Supprimer un brouillon | ADMIN |
+| GET | `/api/ventes?q=&du=&au=&page=` | Ventes paginées | tous |
+| GET | `/api/ventes/{id}` | Détail d'une vente | tous |
+| POST | `/api/ventes` | Enregistrer une vente (validée, stock déduit) | tous |
+| DELETE | `/api/ventes/{id}?motif=` | Supprimer → articles remis en stock | ADMIN |
+| GET | `/api/dashboard` | Indicateurs du tableau de bord | tous |
+| GET | `/api/parametres` | Infos boutique (nom et slogan de l'application) | tous |
+| GET | `/api/application` · `/api/application/logo` | Nom, slogan et logo de l'application | public |
+| PUT | `/api/application` | Modifier le nom et le slogan | ADMIN |
+| POST / DELETE | `/api/application/logo` | Importer un logo (PNG, JPEG, GIF) / revenir au logo par défaut | ADMIN |
+
+Exemple :
+
+```powershell
+curl.exe -X POST http://localhost:8080/api/auth/login -H "Content-Type: application/json" -d '{\"username\":\"admin\",\"password\":\"admin123\"}'
+```
+
+---
+
+## 📁 Structure du projet
+
+```
+PFE_WissemChamakhi/
+├── README.md
+├── docker-compose.yml               # MySQL 8 optionnel
+├── darcraft-backend/                # API Spring Boot
+│   ├── pom.xml
+│   ├── mvnw / mvnw.cmd
+│   └── src/
+│       ├── main/java/tn/darcraft/erp/   # modules métier (voir Architecture)
+│       ├── main/resources/application.properties
+│       └── test/java/…                  # tests unitaires (calculs, CMUP)
+└── darcraft-frontend/               # SPA Angular
+    ├── angular.json
+    └── src/
+        ├── environments/            # URL de l'API
+        ├── styles.scss              # design system (couleurs, tableaux, formulaires, impression)
+        └── app/
+            ├── core/                # modèles, services HTTP, intercepteur JWT, guards, utilitaires
+            ├── shared/              # FastTab, FactBox, cues, lookup d'articles, « Sélectionner des articles »,
+            │                        # dialogues, pagination, badges, pipe TND, logo, notifications
+            ├── layout/              # barre d'application + barre de navigation + recherche Alt+Q
+            └── features/            # auth, dashboard (Role Center), ventes, achats, fournisseurs,
+                                     # produits, stock, utilisateurs, profil
+```
+
+---
+
+## 🧪 Tests et build
+
+```powershell
+cd darcraft-backend; .\mvnw.cmd test
+```
+
+Tests unitaires des calculs monétaires (HT, réduction sur la ligne, TVA, TTC, arrondi au millime) et du CMUP.
+
+```powershell
+cd darcraft-frontend; npx ng build
+```
+
+Build de production dans `darcraft-frontend/dist/darcraft-frontend/browser`.
+
+```powershell
+cd darcraft-backend; .\mvnw.cmd clean package
+```
+
+Génère le JAR exécutable `target/darcraft-backend-0.0.1-SNAPSHOT.jar` (`java -jar …`).
+
+---
+
+## 🛠️ Dépannage
+
+| Problème | Solution |
+|---|---|
+| `Communications link failure` au démarrage du backend | MySQL n'est pas démarré (XAMPP / Docker) ou le port 3306 est différent |
+| `Access denied for user 'root'` | Définir `DB_PASSWORD` avec le bon mot de passe |
+| Le frontend affiche « Serveur injoignable » | Démarrer le backend (port 8080) |
+| Erreur CORS dans le navigateur | Le frontend doit tourner sur `http://localhost:4200` ou ajouter l'origine dans `darcraft.security.cors-origins` |
+| Session expirée | Le jeton JWT dure 8 h : se reconnecter |
+
+---
+
+## 🔭 Pistes d'amélioration
+
+- Réception partielle des commandes et retours fournisseurs.
+- Avoirs (notes de crédit) au lieu de la suppression de facture, export comptable.
+- Paiements multiples / échéancier.
+- Codes-barres / QR sur les étiquettes produits et lecture au comptoir.
+- Photos des articles, catalogue multi-boutiques.
+- Export PDF / Excel des états (stock, ventes) et rapports mensuels.
+- Tests d'intégration (Testcontainers) et pipeline CI.
+
+---
+
+<div align="center">
+
+**DarCraft** — *L'artisanat tunisien authentique, géré avec un vrai ERP.* 🇹🇳
+
+</div>

@@ -1,0 +1,120 @@
+import { Component, computed, effect, input, output, signal } from '@angular/core';
+import { Categorie, Produit } from '../core/models';
+import { ModalComponent } from './modal.component';
+import { TndPipe } from './tnd.pipe';
+
+export interface ArticleChoisi {
+  produit: Produit;
+  quantite: number;
+}
+
+/** Action « Sélectionner des articles » : choix multiple dans le catalogue avec quantités. */
+@Component({
+  selector: 'dc-select-articles',
+  imports: [ModalComponent, TndPipe],
+  template: `
+    <dc-modal [ouvert]="ouvert()" titre="Sélectionner des articles" taille="xl" (fermer)="fermer.emit()">
+      <div class="flex gap-2 flex-wrap mb-3">
+        <div class="cmd-search" style="margin-left: 0">
+          <i class="bi bi-search"></i>
+          <input placeholder="Rechercher…" [value]="q()" (input)="q.set($any($event.target).value)" />
+        </div>
+        <select class="input" style="width: 220px" (change)="categorieId.set(+$any($event.target).value || null)">
+          <option value="">Toutes les catégories</option>
+          @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
+        </select>
+        <span class="ms-auto text-muted small">{{ nbChoisis() }} article(s) sélectionné(s)</span>
+      </div>
+      <div class="table-wrap" style="max-height: 52vh; overflow-y: auto">
+        <table class="table">
+          <thead>
+            <tr>
+              <th style="width: 36px"></th>
+              <th>N°</th>
+              <th>Description</th>
+              <th>Catégorie</th>
+              <th class="num">Stock</th>
+              <th class="num">{{ mode() === 'achat' ? 'Coût unitaire HT' : 'Prix unitaire' }}</th>
+              <th class="num" style="width: 110px">Quantité</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of filtres(); track p.id) {
+              <tr [class.selected]="quantites()[p.id]" class="clickable" (click)="basculer(p)">
+                <td><input type="checkbox" [checked]="!!quantites()[p.id]" (click)="$event.stopPropagation(); basculer(p)" /></td>
+                <td class="mono">{{ p.reference }}</td>
+                <td>{{ p.designation }}</td>
+                <td class="text-muted">{{ p.categorieNom }}</td>
+                <td class="num"><span class="stock-pill" [class]="'stock-pill stock-' + p.statutStock">{{ p.quantiteStock }}</span></td>
+                <td class="num">{{ (mode() === 'achat' ? p.prixAchatHT : p.prixVenteTTC) | tnd }}</td>
+                <td (click)="$event.stopPropagation()">
+                  <input class="cell-input num" type="number" min="0" [value]="quantites()[p.id] || ''" placeholder="0"
+                    (input)="definir(p, +$any($event.target).value || 0)" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div modal-footer>
+        <button class="btn btn-primary" [disabled]="!nbChoisis()" (click)="valider()">OK</button>
+        <button class="btn" (click)="fermer.emit()">Annuler</button>
+      </div>
+    </dc-modal>
+  `,
+})
+export class SelectArticlesComponent {
+  readonly ouvert = input(false);
+  readonly produits = input.required<Produit[]>();
+  readonly categories = input<Categorie[]>([]);
+  readonly mode = input<'vente' | 'achat'>('vente');
+  readonly fermer = output<void>();
+  readonly ajouter = output<ArticleChoisi[]>();
+
+  readonly q = signal('');
+  readonly categorieId = signal<number | null>(null);
+  readonly quantites = signal<Record<number, number>>({});
+
+  readonly filtres = computed(() => {
+    const q = this.q().trim().toLowerCase();
+    const cat = this.categorieId();
+    return this.produits().filter(
+      (p) =>
+        (!cat || p.categorieId === cat) &&
+        (!q || p.reference.toLowerCase().includes(q) || p.designation.toLowerCase().includes(q)),
+    );
+  });
+
+  readonly nbChoisis = computed(() => Object.values(this.quantites()).filter((q) => q > 0).length);
+
+  constructor() {
+    effect(() => {
+      if (this.ouvert()) {
+        this.quantites.set({});
+        this.q.set('');
+      }
+    });
+  }
+
+  basculer(p: Produit): void {
+    this.definir(p, this.quantites()[p.id] ? 0 : 1);
+  }
+
+  definir(p: Produit, quantite: number): void {
+    this.quantites.update((m) => {
+      const copie = { ...m };
+      if (quantite > 0) copie[p.id] = quantite;
+      else delete copie[p.id];
+      return copie;
+    });
+  }
+
+  valider(): void {
+    const q = this.quantites();
+    this.ajouter.emit(
+      this.produits()
+        .filter((p) => q[p.id] > 0)
+        .map((p) => ({ produit: p, quantite: q[p.id]! })),
+    );
+  }
+}

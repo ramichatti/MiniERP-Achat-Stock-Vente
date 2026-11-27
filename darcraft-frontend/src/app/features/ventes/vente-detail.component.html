@@ -1,0 +1,163 @@
+@if (vente(); as v) {
+  <div class="bc-page no-print">
+    <div class="bc-head">
+      <div class="bc-crumb"><a routerLink="/ventes">Factures de vente</a></div>
+      <div class="bc-title">
+        <h1>{{ v.numero }}</h1>
+        <span class="bc-subtitle">Vente au comptoir · {{ v.dateVente | date: 'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+    </div>
+
+    <div class="cmdbar">
+      <button class="cmd strong" (click)="imprimer()"><i class="bi bi-printer"></i> Imprimer</button>
+      <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> Nouvelle vente</a>
+      @if (auth.estAdmin()) {
+        <span class="cmd-sep"></span>
+        <button class="cmd danger" (click)="motif.set(''); suppressionOuverte.set(true)"><i class="bi bi-trash"></i> Supprimer la vente</button>
+      }
+      <span class="cmd-sep"></span>
+      <a class="cmd" routerLink="/ventes"><i class="bi bi-x-lg"></i> Fermer</a>
+    </div>
+
+    <div class="bc-body">
+      <div class="bc-main">
+        <dc-fasttab titre="Général" [resume]="modePaiement() + ' · ' + v.vendeur">
+          <div class="bc-fields">
+            <div class="bc-field"><span class="lbl">N°</span><span class="val ro mono">{{ v.numero }}</span></div>
+            <div class="bc-field"><span class="lbl">Date de vente</span><span class="val ro">{{ v.dateVente | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+            <div class="bc-field"><span class="lbl">Mode de paiement</span><span class="val ro">{{ modePaiement() }}</span></div>
+            <div class="bc-field"><span class="lbl">Vendeur</span><span class="val ro">{{ v.vendeur }}</span></div>
+            <div class="bc-field full">
+              <span class="lbl" style="flex-basis: 21%; max-width: 21%">Remarques</span>
+              <span class="val ro">{{ v.notes ?? '' }}</span>
+            </div>
+          </div>
+        </dc-fasttab>
+
+        <dc-fasttab titre="Lignes" [resume]="v.nombreArticles + ' article(s) · ' + (v.totalTTC | tnd)">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Description</th>
+                  <th class="num">Quantité</th>
+                  <th class="num">Prix unitaire</th>
+                  <th class="num">Réduction</th>
+                  <th class="num">Montant de ligne</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of v.lignes; track l.id) {
+                  <tr>
+                    <td class="mono">{{ l.reference }}</td>
+                    <td>{{ l.designation }}</td>
+                    <td class="num">{{ l.quantite }}</td>
+                    <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
+                    <td class="num">{{ l.reduction > 0 ? (l.reduction | tnd: false) : '' }}</td>
+                    <td class="num fw-600">{{ l.montantLigne | tnd: false }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="montant-total">
+            @if (v.timbreFiscal > 0) {
+              <div class="ligne-timbre"><span>Droit de timbre</span><span>{{ v.timbreFiscal | tnd }}</span></div>
+            }
+            <div class="ligne-total"><span>Montant total</span><span>{{ v.totalTTC | tnd }}</span></div>
+          </div>
+        </dc-fasttab>
+      </div>
+
+      <aside class="factbox-pane">
+        <dc-factbox titre="Statistiques">
+          <div class="fb-row"><span>Lignes</span><span>{{ v.nombreLignes }}</span></div>
+          <div class="fb-row"><span>Articles</span><span>{{ v.nombreArticles }}</span></div>
+          <div class="fb-row"><span>Réductions</span><span>{{ v.totalRemise | tnd }}</span></div>
+          <div class="fb-row"><span>Montant total</span><span class="fb-big">{{ v.totalTTC | tnd }}</span></div>
+        </dc-factbox>
+        <dc-factbox titre="Montant en lettres">
+          <div class="en-lettres">{{ enLettres() }}</div>
+        </dc-factbox>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ================= Facture imprimable (A4) ================= -->
+  <div class="print-only doc-print">
+    <div class="doc-head">
+      <div class="emetteur">
+        <dc-logo [taille]="64" />
+        @if (parametres(); as p) {
+          <div>
+            <div class="doc-societe">{{ p.societe.nom }}</div>
+            @if (p.societe.slogan) { <div>{{ p.societe.slogan }}</div> }
+            <div>{{ p.societe.adresse }}, {{ p.societe.ville }}</div>
+            <div>Tél. {{ p.societe.telephone }} · {{ p.societe.email }}</div>
+            <div>MF : {{ p.societe.matriculeFiscal }} · RC : {{ p.societe.registreCommerce }}</div>
+          </div>
+        }
+      </div>
+      <div class="doc-titre">
+        <div class="doc-type">Facture</div>
+        <div class="doc-numero">N° {{ v.numero }}</div>
+        <div>Date : {{ v.dateVente | date: 'dd/MM/yyyy HH:mm' }}</div>
+        <div>Paiement : {{ modePaiement() }}</div>
+        <div>Vendeur : {{ v.vendeur }}</div>
+      </div>
+    </div>
+
+    <table class="doc-table" style="margin-top: 16px">
+      <thead>
+        <tr>
+          <th>Réf.</th><th>Désignation</th><th class="num">Qté</th><th class="num">Prix unitaire</th>
+          <th class="num">Réduction</th><th class="num">Montant de ligne</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (l of v.lignes; track l.id) {
+          <tr>
+            <td>{{ l.reference }}</td>
+            <td>{{ l.designation }}</td>
+            <td class="num">{{ l.quantite }}</td>
+            <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
+            <td class="num">{{ l.reduction > 0 ? '−' + (l.reduction | tnd: false) : '—' }}</td>
+            <td class="num">{{ l.montantLigne | tnd: false }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="doc-bas">
+      <div class="lettres">Arrêtée la présente facture à la somme de :<br /><strong>{{ enLettres() }}</strong></div>
+      <div class="doc-totaux-print">
+        @if (v.timbreFiscal > 0) { <div><span>Droit de timbre</span><span>{{ v.timbreFiscal | tnd }}</span></div> }
+        <div class="total"><span>Montant total</span><span>{{ v.totalTTC | tnd }}</span></div>
+        <div class="small" style="justify-content: flex-end">Prix TTC, TVA incluse</div>
+      </div>
+    </div>
+
+    <div class="doc-pied">
+      Merci pour votre visite ! — {{ parametres()?.societe?.nom }}{{ parametres()?.societe?.slogan ? ' · ' + parametres()?.societe?.slogan : '' }}<br />
+      Les articles artisanaux sont uniques : de légères variations de forme et de couleur font leur authenticité.
+    </div>
+  </div>
+} @else {
+  <div class="bc-page"><div class="loading-bar"></div><div class="empty">Chargement de la facture…</div></div>
+}
+
+<dc-modal [ouvert]="suppressionOuverte()" titre="Supprimer la vente" taille="sm" (fermer)="suppressionOuverte.set(false)">
+  <p class="mt-0">
+    Voulez-vous supprimer la vente <strong>{{ vente()?.numero }}</strong> ?
+    Ses {{ vente()?.nombreArticles }} article(s) seront remis en stock. L’opération reste tracée dans les écritures de stock.
+  </p>
+  <div class="field">
+    <label>Motif</label>
+    <input class="input" [value]="motif()" (input)="motif.set($any($event.target).value)" placeholder="Erreur de saisie, retour d’article…" />
+  </div>
+  <div modal-footer>
+    <button class="btn btn-danger" [disabled]="action()" (click)="supprimer()">Oui, supprimer</button>
+    <button class="btn" (click)="suppressionOuverte.set(false)">Non</button>
+  </div>
+</dc-modal>

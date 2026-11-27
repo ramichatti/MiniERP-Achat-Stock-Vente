@@ -1,0 +1,175 @@
+<div class="rc">
+  <!-- ================= Headline ================= -->
+  <section class="headline">
+    <div class="hl-texte">
+      <h1>{{ salutation }}, {{ auth.utilisateur()?.prenom }} !</h1>
+      @if (insights().length) {
+        <p class="hl-insight">{{ insights()[insight()] }}</p>
+        <div class="hl-dots">
+          @for (i of insights(); track $index) {
+            <button [class.on]="$index === insight()" (click)="insight.set($index)" [attr.aria-label]="'Actualité ' + ($index + 1)"></button>
+          }
+        </div>
+      } @else {
+        <p class="hl-insight text-muted">Chargement des actualités de la boutique…</p>
+      }
+    </div>
+  </section>
+
+  <!-- ================= Barre d'actions du Role Center ================= -->
+  <div class="cmdbar rc-actions">
+    <div class="cmd-menu">
+      <button class="cmd strong" (click)="menuNouveau.set(!menuNouveau())"><i class="bi bi-plus-lg"></i> Nouveau <i class="bi bi-chevron-down"></i></button>
+      @if (menuNouveau()) {
+        <div class="menu-overlay" (click)="menuNouveau.set(false)"></div>
+        <div class="cmd-dropdown">
+          <a routerLink="/ventes/nouvelle"><i class="bi bi-receipt"></i> Vente</a>
+          <a routerLink="/achats/nouvelle"><i class="bi bi-cart-plus"></i> Commande d’achat</a>
+          @if (auth.estAdmin()) {
+            <a routerLink="/produits" [queryParams]="{ nouveau: 1 }"><i class="bi bi-box"></i> Article</a>
+            <a routerLink="/fournisseurs" [queryParams]="{ nouveau: 1 }"><i class="bi bi-building"></i> Fournisseur</a>
+          }
+        </div>
+      }
+    </div>
+    <span class="cmd-sep"></span>
+    <a class="cmd" routerLink="/ventes"><i class="bi bi-receipt"></i> Factures de vente</a>
+    <a class="cmd" routerLink="/achats"><i class="bi bi-cart-check"></i> Commandes d’achat</a>
+    <a class="cmd" routerLink="/produits"><i class="bi bi-box-seam"></i> Articles</a>
+    <a class="cmd" routerLink="/stock"><i class="bi bi-clipboard-data"></i> État du stock</a>
+    <span class="cmd-sep"></span>
+    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+  </div>
+
+  @if (chargement() && !data()) { <div class="loading-bar"></div> }
+
+  @if (data(); as d) {
+    <div class="rc-body">
+      <!-- ================= Activités (cues) ================= -->
+      <section class="part activites">
+        <div class="part-head"><h2>Activités</h2></div>
+        <div class="part-body">
+          <div class="cue-groups">
+            <div class="cue-group">
+              <h3>Ventes</h3>
+              <div class="cues">
+                <dc-cue libelle="CA du jour (DT)" [valeur]="dt(d.chiffreAffairesJour)" lien="/ventes" [params]="{ periode: 'jour' }" />
+                <dc-cue libelle="Ventes du jour" [valeur]="d.ventesJour" lien="/ventes" [params]="{ periode: 'jour' }" />
+                <dc-cue libelle="CA du mois (DT)" [valeur]="dt(d.chiffreAffairesMois)" lien="/ventes"
+                  [style]="evolution() === null ? 'standard' : evolution()! >= 0 ? 'favorable' : 'defavorable'" />
+                <dc-cue libelle="Panier moyen (DT)" [valeur]="dt(d.panierMoyen)" lien="/ventes" [params]="{ periode: '30j' }" />
+              </div>
+            </div>
+            <div class="cue-group">
+              <h3>Achats</h3>
+              <div class="cues">
+                <dc-cue libelle="Commandes en brouillon" [valeur]="d.commandesBrouillon" lien="/achats" [params]="{ statut: 'BROUILLON' }"
+                  [style]="d.commandesBrouillon ? 'ambigu' : 'neutre'" />
+                <dc-cue libelle="Commandes à réceptionner" [valeur]="d.commandesEnAttente" lien="/achats" [params]="{ statut: 'VALIDEE' }"
+                  [style]="d.commandesEnAttente ? 'ambigu' : 'neutre'" />
+                <dc-cue libelle="Achats reçus ce mois (DT)" [valeur]="dt(d.achatsMois)" lien="/achats" [params]="{ statut: 'RECEPTIONNEE' }" />
+              </div>
+            </div>
+            <div class="cue-group">
+              <h3>Stock</h3>
+              <div class="cues">
+                <dc-cue libelle="Articles sous le seuil" [valeur]="d.produitsEnAlerte" lien="/stock" [params]="{ vue: 'alertes' }"
+                  [style]="styleCompteur(d.produitsEnAlerte, 1, 6)" />
+                <dc-cue libelle="Articles en rupture" [valeur]="d.produitsEnRupture" lien="/stock" [params]="{ vue: 'alertes' }"
+                  [style]="d.produitsEnRupture ? 'defavorable' : 'favorable'" />
+                <dc-cue libelle="Valeur du stock (DT)" [valeur]="dt(d.valeurStock)" lien="/stock" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Graphiques ================= -->
+      <div class="rc-grid">
+        <section class="part">
+          <div class="part-head">
+            <h2>Chiffre d’affaires — 30 derniers jours</h2>
+            <span class="text-muted small">Total {{ total30Jours() | tnd }}</span>
+          </div>
+          <div class="part-body chart"><canvas #chartCa></canvas></div>
+        </section>
+        <section class="part">
+          <div class="part-head"><h2>Ventes par catégorie (30 j)</h2></div>
+          <div class="part-body chart">
+            @if (!d.ventesParCategorie.length) { <div class="empty">Aucune vente sur la période</div> }
+            <canvas #chartCategories></canvas>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= Listes ================= -->
+      <div class="rc-grid trois">
+        <section class="part">
+          <div class="part-head"><h2>Meilleures ventes (30 j)</h2></div>
+          <div class="part-body">
+            <table class="mini">
+              <thead><tr><th></th><th>Article</th><th class="num">Qté</th><th class="num">Montant</th></tr></thead>
+              <tbody>
+                @for (p of d.topProduits; track p.produitId; let i = $index) {
+                  <tr>
+                    <td class="rank">{{ i + 1 }}</td>
+                    <td><a routerLink="/produits" [queryParams]="{ q: p.reference }">{{ p.designation }}</a></td>
+                    <td class="num">{{ p.quantite }}</td>
+                    <td class="num">{{ p.montant | tnd: false }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="text-muted">Aucune vente.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="part">
+          <div class="part-head">
+            <h2>Dernières ventes</h2>
+            <a routerLink="/ventes" class="small">Afficher tout</a>
+          </div>
+          <div class="part-body">
+            <table class="mini">
+              <thead><tr><th>N°</th><th>Date</th><th class="num">Articles</th><th class="num">Montant TTC</th></tr></thead>
+              <tbody>
+                @for (v of d.dernieresVentes; track v.id) {
+                  <tr>
+                    <td><a [routerLink]="['/ventes', v.id]">{{ v.numero }}</a></td>
+                    <td class="nowrap">{{ v.dateVente | date: 'dd/MM HH:mm' }}</td>
+                    <td class="num">{{ v.nombreArticles }}</td>
+                    <td class="num">{{ v.totalTTC | tnd: false }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="part">
+          <div class="part-head">
+            <h2>Articles à réapprovisionner</h2>
+            <a routerLink="/stock" [queryParams]="{ vue: 'alertes' }" class="small">Afficher tout</a>
+          </div>
+          <div class="part-body">
+            <table class="mini">
+              <thead><tr><th>Article</th><th class="num">Stock</th><th class="num">Min.</th></tr></thead>
+              <tbody>
+                @for (p of d.alertesStock; track p.id) {
+                  <tr>
+                    <td><a routerLink="/produits" [queryParams]="{ q: p.reference }">{{ p.designation }}</a></td>
+                    <td class="num"><span class="stock-pill" [class]="'stock-pill stock-' + p.statutStock">{{ p.quantiteStock }}</span></td>
+                    <td class="num">{{ p.stockMinimum }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="text-muted">Tous les stocks sont suffisants.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+</div>
