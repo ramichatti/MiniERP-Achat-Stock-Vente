@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public interface CommandeAchatRepository extends JpaRepository<CommandeAchat, Long> {
 
@@ -18,23 +18,21 @@ public interface CommandeAchatRepository extends JpaRepository<CommandeAchat, Lo
             where (:q is null
                    or lower(c.numero) like lower(concat('%', :q, '%'))
                    or lower(c.fournisseur.raisonSociale) like lower(concat('%', :q, '%')))
-              and (:statut is null or c.statut = :statut)
               and (:fournisseurId is null or c.fournisseur.id = :fournisseurId)
+              and (:du is null or c.dateAchat >= :du)
+              and (:au is null or c.dateAchat <= :au)
             """)
     Page<CommandeAchat> rechercher(@Param("q") String q,
-                                   @Param("statut") StatutCommandeAchat statut,
                                    @Param("fournisseurId") Long fournisseurId,
+                                   @Param("du") LocalDate du,
+                                   @Param("au") LocalDate au,
                                    Pageable pageable);
 
     boolean existsByFournisseurId(Long fournisseurId);
 
-    long countByStatut(StatutCommandeAchat statut);
+    @Query("select coalesce(sum(c.montantTotal), 0) from CommandeAchat c where c.dateAchat >= :du and c.dateAchat <= :au")
+    BigDecimal somme(@Param("du") LocalDate du, @Param("au") LocalDate au);
 
-    @Query("""
-            select coalesce(sum(c.totalTTC), 0) from CommandeAchat c
-            where c.statut = :statut and c.dateReception >= :du and c.dateReception < :au
-            """)
-    BigDecimal sommeReceptions(@Param("statut") StatutCommandeAchat statut,
-                               @Param("du") LocalDateTime du,
-                               @Param("au") LocalDateTime au);
+    @Query("select count(c) from CommandeAchat c where c.dateAchat >= :du and c.dateAchat <= :au")
+    long compter(@Param("du") LocalDate du, @Param("au") LocalDate au);
 }

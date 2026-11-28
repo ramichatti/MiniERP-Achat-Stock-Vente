@@ -11,15 +11,13 @@ public record LigneCommandeAchatResponse(
         String produitDesignation,
         String unite,
         int quantite,
-        BigDecimal prixUnitaireHT,
-        BigDecimal tauxTva,
-        BigDecimal montantHT,
-        BigDecimal montantTVA,
-        BigDecimal montantTTC) {
+        BigDecimal prixUnitaire,
+        BigDecimal reduction,
+        BigDecimal montantLigne) {
 
     public static LigneCommandeAchatResponse from(LigneCommandeAchat l) {
         return new LigneCommandeAchatResponse(l.getId(), l.getProduit().getId(), l.getProduit().getReference(),
-                l.getProduit().getDesignation(), l.getProduit().getUnite(), l.getQuantite(), l.getPrixUnitaireHT(),
-                l.getTauxTva(), l.getMontantHT(), l.getMontantTVA(), l.getMontantTTC());
+                l.getProduit().getDesignation(), l.getProduit().getUnite(), l.getQuantite(), l.getPrixUnitaire(),
+                l.getReduction(), l.getMontantLigne());
     }
 }

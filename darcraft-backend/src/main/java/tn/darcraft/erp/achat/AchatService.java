@@ -30,8 +30,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Module Achats : bons de commande fournisseurs.
- * La réception alimente le stock et recalcule le coût moyen unitaire pondéré (CMUP) de chaque produit.
+ * Module Achats (factures d'achat fournisseurs) — même principe que les ventes :
+ * tout achat enregistré est réceptionné immédiatement (entrée en stock + recalcul du CMUP).
+ * Pas de statut. La suppression (administrateur) retire les articles du stock.
  */
 @Service
 @RequiredArgsConstructor
@@ -46,11 +47,11 @@ public class AchatService {
     private final CurrentUserService currentUserService;
 
     @Transactional(readOnly = true)
-    public PageResponse<CommandeAchatResponse> rechercher(String q, StatutCommandeAchat statut, Long fournisseurId,
+    public PageResponse<CommandeAchatResponse> rechercher(String q, Long fournisseurId, LocalDate du, LocalDate au,
                                                           int page, int size) {
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
-                Sort.by(Sort.Direction.DESC, "dateCommande").and(Sort.by(Sort.Direction.DESC, "id")));
-        return PageResponse.of(repository.rechercher(Textes.normaliser(q), statut, fournisseurId, pageable),
+                Sort.by(Sort.Direction.DESC, "dateAchat").and(Sort.by(Sort.Direction.DESC, "id")));
+        return PageResponse.of(repository.rechercher(Textes.normaliser(q), fournisseurId, du, au, pageable),
                 c -> CommandeAchatResponse.from(c, false));
     }
 
@@ -60,88 +61,54 @@ public class AchatService {
     }
 
     public CommandeAchatResponse creer(CommandeAchatRequest request) {
-        return CommandeAchatResponse.from(creerInterne(request, currentUserService.get()), true);
+        return CommandeAchatResponse.from(creerInterne(request, currentUserService.get(), LocalDateTime.now()), true);
     }
 
-    public CommandeAchat creerInterne(CommandeAchatRequest request, Utilisateur utilisateur) {
-        Fournisseur fournisseur = fournisseurActif(request.fournisseurId());
-        LocalDate dateCommande = request.dateCommande() == null ? LocalDate.now() : request.dateCommande();
-        CommandeAchat commande = new CommandeAchat();
-        commande.setNumero(sequenceService.prochainNumeroAnnuel("BCA", dateCommande.getYear()));
-        commande.setFournisseur(fournisseur);
-        commande.setDateCommande(dateCommande);
-        commande.setDateLivraisonPrevue(request.dateLivraisonPrevue());
-        commande.setNotes(Textes.normaliser(request.notes()));
-        commande.setCreePar(utilisateur);
-        remplirLignes(commande, request.lignes());
-        return repository.save(commande);
-    }
-
-    public CommandeAchatResponse modifier(Long id, CommandeAchatRequest request) {
-        CommandeAchat commande = get(id);
-        exigerStatut(commande, StatutCommandeAchat.BROUILLON, "Seule une commande en brouillon peut être modifiée");
-        commande.setFournisseur(fournisseurActif(request.fournisseurId()));
-        if (request.dateCommande() != null) {
-            commande.setDateCommande(request.dateCommande());
+    /** Enregistre l'achat et le réceptionne : entrée en stock de chaque ligne + mise à jour du CMUP. */
+    public CommandeAchat creerInterne(CommandeAchatRequest request, Utilisateur utilisateur, LocalDateTime date) {
+        Fournisseur fournisseur = fournisseurService.get(request.fournisseurId());
+        if (!fournisseur.isActif()) {
+            throw new BusinessException("Le fournisseur « " + fournisseur.getRaisonSociale() + " » est bloqué");
         }
-        commande.setDateLivraisonPrevue(request.dateLivraisonPrevue());
-        commande.setNotes(Textes.normaliser(request.notes()));
-        commande.getLignes().clear();
-        remplirLignes(commande, request.lignes());
-        return CommandeAchatResponse.from(commande, true);
-    }
+        LocalDate dateAchat = request.dateAchat() == null ? date.toLocalDate() : request.dateAchat();
+        CommandeAchat achat = new CommandeAchat();
+        achat.setNumero(sequenceService.prochainNumeroAnnuel("ACH", dateAchat.getYear()));
+        achat.setFournisseur(fournisseur);
+        achat.setDateAchat(dateAchat);
+        achat.setDateReception(date);
+        achat.setNotes(Textes.normaliser(request.notes()));
+        achat.setCreePar(utilisateur);
+        remplirLignes(achat, request.lignes());
 
-    public CommandeAchatResponse valider(Long id) {
-        CommandeAchat commande = get(id);
-        exigerStatut(commande, StatutCommandeAchat.BROUILLON, "Seule une commande en brouillon peut être validée");
-        commande.setStatut(StatutCommandeAchat.VALIDEE);
-        return CommandeAchatResponse.from(commande, true);
-    }
-
-    public CommandeAchatResponse receptionner(Long id) {
-        CommandeAchat commande = get(id);
-        receptionnerInterne(commande, currentUserService.get(), LocalDateTime.now());
-        return CommandeAchatResponse.from(commande, true);
-    }
-
-    /** Réception complète : entrée en stock de chaque ligne + mise à jour du CMUP. */
-    public void receptionnerInterne(CommandeAchat commande, Utilisateur utilisateur, LocalDateTime date) {
-        exigerStatut(commande, StatutCommandeAchat.VALIDEE, "Seule une commande validée peut être réceptionnée");
-        for (LigneCommandeAchat ligne : commande.getLignes()) {
+        for (LigneCommandeAchat ligne : achat.getLignes()) {
             Produit produit = ligne.getProduit();
-            produit.setPrixAchatHT(calculerCmup(produit, ligne.getQuantite(), ligne.getPrixUnitaireHT()));
-            stockService.enregistrer(produit, TypeMouvement.ENTREE_ACHAT, ligne.getQuantite(), commande.getNumero(),
-                    "Réception commande " + commande.getNumero() + " - " + commande.getFournisseur().getRaisonSociale(),
-                    utilisateur, date);
+            produit.setPrixAchatHT(calculerCmup(produit, ligne.getQuantite(), ligne.getCoutUnitaireNet()));
+            stockService.enregistrer(produit, TypeMouvement.ENTREE_ACHAT, ligne.getQuantite(), achat.getNumero(),
+                    "Achat " + achat.getNumero() + " - " + fournisseur.getRaisonSociale(), utilisateur, date);
         }
-        commande.setStatut(StatutCommandeAchat.RECEPTIONNEE);
-        commande.setDateReception(date);
-        commande.setReceptionnePar(utilisateur);
+        return repository.save(achat);
     }
 
-    public CommandeAchatResponse annuler(Long id) {
-        CommandeAchat commande = get(id);
-        if (commande.getStatut() == StatutCommandeAchat.RECEPTIONNEE) {
-            throw new BusinessException("Une commande déjà réceptionnée ne peut plus être annulée");
+    /** Suppression (administrateur) : les articles achetés sont retirés du stock, la trace reste dans les écritures. */
+    public void supprimer(Long id, String motif) {
+        CommandeAchat achat = get(id);
+        Utilisateur utilisateur = currentUserService.get();
+        LocalDateTime maintenant = LocalDateTime.now();
+        String libelle = "Suppression de l'achat " + achat.getNumero()
+                + (Textes.normaliser(motif) != null ? " : " + motif.trim() : "");
+        for (LigneCommandeAchat ligne : achat.getLignes()) {
+            stockService.enregistrer(ligne.getProduit(), TypeMouvement.ANNULATION_ACHAT, ligne.getQuantite(),
+                    achat.getNumero(), libelle.length() > 255 ? libelle.substring(0, 255) : libelle,
+                    utilisateur, maintenant);
         }
-        if (commande.getStatut() == StatutCommandeAchat.ANNULEE) {
-            throw new BusinessException("Cette commande est déjà annulée");
-        }
-        commande.setStatut(StatutCommandeAchat.ANNULEE);
-        return CommandeAchatResponse.from(commande, true);
-    }
-
-    public void supprimer(Long id) {
-        CommandeAchat commande = get(id);
-        exigerStatut(commande, StatutCommandeAchat.BROUILLON, "Seule une commande en brouillon peut être supprimée");
-        repository.delete(commande);
+        repository.delete(achat);
     }
 
     public CommandeAchat get(Long id) {
-        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Commande d'achat", id));
+        return repository.findById(id).orElseThrow(() -> NotFoundException.of("Achat", id));
     }
 
-    /** CMUP = (stock actuel x coût actuel + quantité reçue x prix d'achat) / (stock actuel + quantité reçue). */
+    /** CMUP = (stock actuel x coût actuel + quantité reçue x coût d'achat) / (stock actuel + quantité reçue). */
     static BigDecimal calculerCmup(Produit produit, int quantiteRecue, BigDecimal prixRecu) {
         int stockActuel = Math.max(produit.getQuantiteStock(), 0);
         BigDecimal valeurActuelle = produit.getPrixAchatHT().multiply(BigDecimal.valueOf(stockActuel));
@@ -153,31 +120,25 @@ public class AchatService {
         return valeurActuelle.add(valeurRecue).divide(BigDecimal.valueOf(total), Montants.ECHELLE, RoundingMode.HALF_UP);
     }
 
-    private void remplirLignes(CommandeAchat commande, List<LigneCommandeAchatRequest> lignes) {
+    private void remplirLignes(CommandeAchat achat, List<LigneCommandeAchatRequest> lignes) {
         for (LigneCommandeAchatRequest l : lignes) {
             Produit produit = produitService.get(l.produitId());
+            BigDecimal prix = Montants.arrondir(l.prixUnitaire());
+            BigDecimal reduction = Montants.arrondir(l.reduction());
+            BigDecimal brut = Montants.brut(prix, l.quantite());
+            if (reduction.compareTo(brut) > 0) {
+                throw new BusinessException(String.format(
+                        "La réduction (%s DT) ne peut pas dépasser le montant de la ligne (%s DT) pour « %s »",
+                        reduction, brut, produit.getDesignation()));
+            }
             LigneCommandeAchat ligne = new LigneCommandeAchat();
             ligne.setProduit(produit);
             ligne.setQuantite(l.quantite());
-            ligne.setPrixUnitaireHT(Montants.arrondir(l.prixUnitaireHT()));
-            ligne.setTauxTva(l.tauxTva() != null ? l.tauxTva() : produit.getTauxTva());
+            ligne.setPrixUnitaire(prix);
+            ligne.setReduction(reduction);
             ligne.calculer();
-            commande.ajouterLigne(ligne);
+            achat.ajouterLigne(ligne);
         }
-        commande.recalculerTotaux();
-    }
-
-    private Fournisseur fournisseurActif(Long id) {
-        Fournisseur f = fournisseurService.get(id);
-        if (!f.isActif()) {
-            throw new BusinessException("Le fournisseur « " + f.getRaisonSociale() + " » est désactivé");
-        }
-        return f;
-    }
-
-    private void exigerStatut(CommandeAchat c, StatutCommandeAchat attendu, String message) {
-        if (c.getStatut() != attendu) {
-            throw new BusinessException(message + " (statut actuel : " + c.getStatut() + ")");
-        }
+        achat.recalculerTotaux();
     }
 }

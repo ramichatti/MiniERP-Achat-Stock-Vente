@@ -5,7 +5,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.darcraft.erp.achat.CommandeAchatRepository;
-import tn.darcraft.erp.achat.StatutCommandeAchat;
 import tn.darcraft.erp.common.Montants;
 import tn.darcraft.erp.dashboard.dto.DashboardResponse;
 import tn.darcraft.erp.dashboard.dto.SerieDto;
@@ -59,9 +58,9 @@ public class DashboardService {
                 ventesJour,
                 ventesMois,
                 panierMoyen,
-                Montants.arrondir(commandeAchatRepository.sommeReceptions(StatutCommandeAchat.RECEPTIONNEE, debutMois, demain)),
-                commandeAchatRepository.countByStatut(StatutCommandeAchat.BROUILLON),
-                commandeAchatRepository.countByStatut(StatutCommandeAchat.VALIDEE),
+                Montants.arrondir(commandeAchatRepository.somme(debutMois.toLocalDate(), aujourdhui)),
+                commandeAchatRepository.compter(debutMois.toLocalDate(), aujourdhui),
+                commandeAchatRepository.compter(aujourdhui, aujourdhui),
                 Montants.arrondir(produitRepository.valeurStockAchat()),
                 produitRepository.countByActifTrue(),
                 produitRepository.compterEnAlerte(),

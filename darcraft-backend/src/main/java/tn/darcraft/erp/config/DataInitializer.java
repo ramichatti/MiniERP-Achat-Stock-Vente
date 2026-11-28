@@ -9,8 +9,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import tn.darcraft.erp.achat.AchatService;
-import tn.darcraft.erp.achat.CommandeAchat;
-import tn.darcraft.erp.achat.StatutCommandeAchat;
 import tn.darcraft.erp.achat.dto.CommandeAchatRequest;
 import tn.darcraft.erp.achat.dto.LigneCommandeAchatRequest;
 import tn.darcraft.erp.fournisseur.FournisseurService;
@@ -231,37 +229,29 @@ public class DataInitializer implements CommandLineRunner {
     // ------------------------------------------------------------------ achats
 
     private void creerCommandesAchat(Map<String, Long> frs, Utilisateur admin, Utilisateur employe, LocalDate auj) {
-        CommandeAchat c1 = commande(frs.get("NABEUL"), auj.minusDays(25), auj.minusDays(20), "Réassort saison touristique",
-                admin, ligne("CER-001", 10, "44.000"), ligne("CER-002", 6, "58.000"), ligne("CER-004", 20, "17.500"));
-        c1.setStatut(StatutCommandeAchat.VALIDEE);
-        achatService.receptionnerInterne(c1, employe, auj.minusDays(20).atTime(10, 30));
-
-        CommandeAchat c2 = commande(frs.get("SEJNANE"), auj.minusDays(12), auj.minusDays(8), null,
-                admin, ligne("CER-003", 5, "68.000"), ligne("CER-005", 10, "21.000"));
-        c2.setStatut(StatutCommandeAchat.VALIDEE);
-        achatService.receptionnerInterne(c2, admin, auj.minusDays(8).atTime(11, 15));
-
-        CommandeAchat c3 = commande(frs.get("KAIROUAN"), auj.minusDays(4), auj.plusDays(5),
-                "Livraison prévue par transporteur", admin,
-                ligne("TAP-002", 3, "510.000"), ligne("TAP-003", 5, "155.000"));
-        c3.setStatut(StatutCommandeAchat.VALIDEE);
-
-        commande(frs.get("CUIVRE"), auj.minusDays(1), auj.plusDays(10), "À valider par l'administrateur", employe,
-                ligne("CUI-001", 4, "95.000"), ligne("CUI-002", 6, "54.000"));
-
-        CommandeAchat c5 = commande(frs.get("DJERBA"), auj.minusDays(15), null, "Annulée : prix revus à la hausse",
-                admin, ligne("BIJ-003", 4, "130.000"));
-        c5.setStatut(StatutCommandeAchat.ANNULEE);
+        // Tout achat saisi est réceptionné immédiatement (entrée en stock + CMUP)
+        achat(frs.get("NABEUL"), auj.minusDays(20).atTime(10, 30), "Réassort saison touristique", employe,
+                ligne("CER-001", 10, "44.000", null), ligne("CER-002", 6, "58.000", "18.000"),
+                ligne("CER-004", 20, "17.500", null));
+        achat(frs.get("DJERBA"), auj.minusDays(15).atTime(9, 45), null, admin,
+                ligne("BIJ-003", 4, "130.000", "20.000"));
+        achat(frs.get("SEJNANE"), auj.minusDays(8).atTime(11, 15), null, admin,
+                ligne("CER-003", 5, "68.000", null), ligne("CER-005", 10, "21.000", "10.000"));
+        achat(frs.get("KAIROUAN"), auj.minusDays(4).atTime(15, 0), "Livré par transporteur", admin,
+                ligne("TAP-002", 3, "510.000", "30.000"), ligne("TAP-003", 5, "155.000", null));
+        achat(frs.get("CUIVRE"), auj.minusDays(1).atTime(10, 0), null, employe,
+                ligne("CUI-001", 4, "95.000", null), ligne("CUI-002", 6, "54.000", "12.000"));
     }
 
-    private CommandeAchat commande(Long fournisseurId, LocalDate date, LocalDate livraison, String notes,
-                                   Utilisateur u, LigneCommandeAchatRequest... lignes) {
-        return achatService.creerInterne(new CommandeAchatRequest(fournisseurId, date, livraison, notes,
-                List.of(lignes)), u);
+    private void achat(Long fournisseurId, LocalDateTime date, String notes, Utilisateur u,
+                       LigneCommandeAchatRequest... lignes) {
+        achatService.creerInterne(new CommandeAchatRequest(fournisseurId, date.toLocalDate(), notes, List.of(lignes)),
+                u, date);
     }
 
-    private LigneCommandeAchatRequest ligne(String ref, int qte, String prix) {
-        return new LigneCommandeAchatRequest(produits.get(ref).getId(), qte, new BigDecimal(prix), null);
+    private LigneCommandeAchatRequest ligne(String ref, int qte, String prix, String reduction) {
+        return new LigneCommandeAchatRequest(produits.get(ref).getId(), qte, new BigDecimal(prix),
+                reduction == null ? null : new BigDecimal(reduction));
     }
 
     // ------------------------------------------------------------------ ventes

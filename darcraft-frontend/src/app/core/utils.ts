@@ -17,20 +17,7 @@ export function arrondi3(valeur: number): number {
 }
 
 /**
- * Calcul d'une ligne (identique au backend).
- * Utilisé pour les lignes d'achat (prix HT + TVA) : HT = (PU - reduction) x quantité (reduction = 0 en achat).
- * Exemple : PU 25, réduction 5, quantité 1 → montant HT 20.
- */
-export function calculerLigne(prixUnitaireHT: number, quantite: number, reduction: number, tauxTva: number) {
-  const brut = arrondi3(prixUnitaireHT * quantite);
-  const net = Math.max(prixUnitaireHT - (reduction || 0), 0);
-  const ht = arrondi3(net * quantite);
-  const tva = arrondi3((ht * tauxTva) / 100);
-  return { brut, puNet: arrondi3(net), remise: arrondi3(brut - ht), ht, tva, ttc: arrondi3(ht + tva) };
-}
-
-/**
- * Ligne de vente (prix TTC) : montant de ligne = prix unitaire x quantité - réduction.
+ * Ligne de vente ou d'achat : montant de ligne = prix unitaire x quantité - réduction.
  * La réduction porte sur le total de la ligne. Exemple : 3 x 25 = 75, réduction 5 → 70.
  */
 export function calculerLigneVente(prixUnitaire: number, quantite: number, reduction: number) {

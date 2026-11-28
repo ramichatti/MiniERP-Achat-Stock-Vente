@@ -63,7 +63,7 @@ export class DashboardComponent implements OnDestroy {
     );
     if (d.topProduits[0]) l.push(`Meilleure vente des 30 derniers jours : « ${d.topProduits[0].designation} » (${d.topProduits[0].quantite} vendus).`);
     if (d.produitsEnAlerte) l.push(`${d.produitsEnAlerte} article(s) sont sous le seuil de réapprovisionnement, dont ${d.produitsEnRupture} en rupture.`);
-    if (d.commandesEnAttente) l.push(`${d.commandesEnAttente} commande(s) fournisseur attendent votre réception.`);
+    if (d.nombreAchatsMois) l.push(`Ce mois-ci, ${d.nombreAchatsMois} achat(s) fournisseur pour ${FORMAT_DT.format(d.achatsMois)} DT.`);
     return l;
   });
 
