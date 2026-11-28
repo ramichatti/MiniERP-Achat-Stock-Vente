@@ -18,7 +18,7 @@ import tn.darcraft.erp.utilisateur.Utilisateur;
 
 import java.time.LocalDateTime;
 
-/** Journal (traçabilité) de toutes les entrées / sorties de stock. */
+/** Journal des écritures de stock : entrées (achats) et sorties (ventes). */
 @Entity
 @Table(name = "mouvements_stock", indexes = {
         @Index(name = "idx_mouvement_date", columnList = "date_mouvement"),
@@ -46,7 +46,7 @@ public class MouvementStock extends BaseEntity {
     @Column(nullable = false)
     private int stockApres;
 
-    /** Document à l'origine du mouvement : FAC-2026-00001, BCA-2026-00001, AJS-2026-00001... */
+    /** Document à l'origine du mouvement : facture de vente FAC-2026-00001 ou d'achat ACH-2026-00001. */
     @Column(length = 40)
     private String referenceDocument;
 

@@ -13,13 +13,8 @@ export const STATUTS_STOCK: Record<StatutStock, Etiquette> = {
 };
 
 export const TYPES_MOUVEMENT: Record<TypeMouvement, Etiquette> = {
-  STOCK_INITIAL: { label: 'Stock initial', cls: 'badge-neutral' },
   ENTREE_ACHAT: { label: 'Entrée achat', cls: 'badge-success' },
-  ANNULATION_ACHAT: { label: 'Achat supprimé', cls: 'badge-danger' },
   SORTIE_VENTE: { label: 'Sortie vente', cls: 'badge-info' },
-  RETOUR_VENTE: { label: 'Retour en stock', cls: 'badge-accent' },
-  AJUSTEMENT_POSITIF: { label: 'Ajustement +', cls: 'badge-warning' },
-  AJUSTEMENT_NEGATIF: { label: 'Ajustement −', cls: 'badge-danger' },
 };
 
 export const MODES_PAIEMENT: { valeur: ModePaiement; label: string; icone: string }[] = [

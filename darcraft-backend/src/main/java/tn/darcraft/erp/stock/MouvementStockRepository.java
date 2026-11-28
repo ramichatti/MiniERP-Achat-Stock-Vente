@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public interface MouvementStockRepository extends JpaRepository<MouvementStock, Long> {
 
@@ -31,4 +32,17 @@ public interface MouvementStockRepository extends JpaRepository<MouvementStock, 
                                     Pageable pageable);
 
     boolean existsByProduitId(Long produitId);
+
+    @EntityGraph(attributePaths = {"produit"})
+    List<MouvementStock> findByReferenceDocumentAndType(String referenceDocument, TypeMouvement type);
+
+    List<MouvementStock> findByProduitIdOrderByDateMouvementAscIdAsc(Long produitId);
+
+    @EntityGraph(attributePaths = {"produit", "utilisateur"})
+    List<MouvementStock> findTop8ByOrderByDateMouvementDescIdDesc();
+
+    /** Nombre de pièces entrées (achats) ou sorties (ventes) sur une période. */
+    @Query("select coalesce(sum(m.quantite), 0) from MouvementStock m "
+            + "where m.type = :type and m.dateMouvement >= :du and m.dateMouvement < :au")
+    long quantites(@Param("type") TypeMouvement type, @Param("du") LocalDateTime du, @Param("au") LocalDateTime au);
 }

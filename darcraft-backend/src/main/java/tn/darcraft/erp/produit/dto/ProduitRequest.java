@@ -26,7 +26,5 @@ public record ProduitRequest(
         @NotNull(message = "Le taux de TVA est obligatoire")
         @DecimalMin(value = "0.0") @DecimalMax(value = "100.0") BigDecimal tauxTva,
         @Min(value = 0, message = "Le stock minimum doit être positif") Integer stockMinimum,
-        /* Uniquement à la création : génère un mouvement « Stock initial ». */
-        @Min(value = 0, message = "Le stock initial doit être positif") Integer stockInitial,
         Boolean actif) {
 }

@@ -5,14 +5,8 @@
 export type Role = 'ADMIN' | 'EMPLOYE';
 export type ModePaiement = 'ESPECES' | 'CARTE_BANCAIRE' | 'CHEQUE' | 'VIREMENT';
 export type StatutStock = 'DISPONIBLE' | 'ALERTE' | 'RUPTURE';
-export type TypeMouvement =
-  | 'STOCK_INITIAL'
-  | 'ENTREE_ACHAT'
-  | 'ANNULATION_ACHAT'
-  | 'SORTIE_VENTE'
-  | 'RETOUR_VENTE'
-  | 'AJUSTEMENT_POSITIF'
-  | 'AJUSTEMENT_NEGATIF';
+/** Le stock monte avec un achat (+) et descend avec une vente (−). */
+export type TypeMouvement = 'ENTREE_ACHAT' | 'SORTIE_VENTE';
 
 export interface Page<T> {
   content: T[];
@@ -127,7 +121,6 @@ export interface ProduitRequest {
   prixVenteHT: number;
   tauxTva: number;
   stockMinimum: number;
-  stockInitial: number;
   actif: boolean;
 }
 
@@ -281,11 +274,16 @@ export interface Dashboard {
   produitsEnAlerte: number;
   produitsEnRupture: number;
   fournisseursActifs: number;
+  /** Pièces entrées (achats) et sorties (ventes) depuis le début du mois. */
+  entreesMois: number;
+  sortiesMois: number;
   ventes30Jours: Serie[];
   ventesParCategorie: Serie[];
   topProduits: TopProduit[];
   dernieresVentes: Vente[];
   alertesStock: Produit[];
+  derniersAchats: CommandeAchat[];
+  derniersMouvements: MouvementStock[];
 }
 
 export interface Societe {

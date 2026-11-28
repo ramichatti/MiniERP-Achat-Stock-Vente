@@ -165,7 +165,7 @@
 <dc-modal [ouvert]="suppressionOuverte()" titre="Supprimer l’achat" taille="sm" (fermer)="suppressionOuverte.set(false)">
   <p class="mt-0">
     Voulez-vous supprimer l’achat <strong>{{ achat()?.numero }}</strong> ?
-    Ses {{ achat()?.nombreArticles }} article(s) seront retirés du stock. L’opération reste tracée dans les écritures de stock.
+    Ses {{ achat()?.nombreArticles }} article(s) sortent du stock et ses écritures « Entrée achat » sont retirées du journal. Impossible si ces articles ont déjà été vendus.
   </p>
   <div class="field">
     <label>Motif</label>

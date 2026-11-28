@@ -156,9 +156,6 @@ export class StockService {
   alertes(): Observable<Produit[]> {
     return this.http.get<Produit[]>(`${this.url}/alertes`);
   }
-  ajuster(produitId: number, quantiteConstatee: number, motif: string): Observable<MouvementStock> {
-    return this.http.post<MouvementStock>(`${this.url}/ajustements`, { produitId, quantiteConstatee, motif });
-  }
 }
 
 // ------------------------------------------------------------------ Achats

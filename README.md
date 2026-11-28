@@ -17,7 +17,7 @@ Spring Boot 4 · Angular 21 · MySQL · JWT
 L'application couvre le cycle complet **fournisseur → stock → vente au comptoir** :
 
 1. **Achats** : l'utilisateur saisit la facture du fournisseur ; à la validation, les articles entrent **immédiatement** en stock (avec recalcul du coût moyen pondéré). Pas de statut, comme pour les ventes.
-2. **Stock** : chaque entrée/sortie est tracée dans un journal de mouvements ; alertes de seuil minimum, ruptures, valorisation et ajustements d'inventaire.
+2. **Stock** : il ne bouge que de deux façons, **+ à chaque achat** (« Entrée achat ») et **− à chaque vente** (« Sortie vente ») ; chaque écriture est tracée dans le journal ; alertes de seuil minimum, ruptures, valorisation.
 3. **Ventes (local)** : vente au comptoir validée immédiatement, prix TTC, réduction en dinars sur la ligne, **montant total = somme des lignes**, **montant en toutes lettres**, impression A4.
 
 L'interface reprend les codes de **Microsoft Dynamics 365 Business Central** (voir la section Interface ci-dessous).
@@ -32,7 +32,8 @@ Le projet est réalisé dans le cadre d'un **Projet de Fin d'Études (PFE)**.
 |---|---|
 | **Barre d'application** noire | Logo, recherche « Que voulez-vous faire ? » (**Alt+Q** / Ctrl+K), notifications de stock, paramètres, aide, profil |
 | **Barre de navigation** | « Boutique » + nom de l'application + menus Tableau de bord · Ventes · Achats · Stock · Administration |
-| **Role Center** | Titre d'accueil avec actualités du jour, barre d'actions (« Nouveau »), **cues** (tuiles d'indicateurs colorées : favorable / à surveiller / défavorable), graphiques et listes |
+| **Tableau de bord** | Bandeau d'accueil (date, actualités du jour, actions rapides), 4 cartes d'indicateurs avec tendance, graphiques, activité du stock et listes |
+| **Connexion** | Page en deux panneaux : identité de la boutique (logo, slogan, atouts) et formulaire (icônes, afficher le mot de passe, alerte majuscules) |
 | **Pages de liste** | Barre de commandes (Nouveau, Modifier, Supprimer…), recherche, **vues** (Aujourd'hui, 7 jours, Sous le seuil…), filtres, grille avec ligne sélectionnée |
 | **FactBox** | Volet de droite contextuel : détails de l'article, du fournisseur, lignes et totaux du document sélectionné |
 | **Fiches / documents** | **FastTabs** repliables (Général, Lignes, Paiement…), champs à **pointillés**, totaux en bas des lignes |
@@ -61,7 +62,7 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 ### 📦 Produits & catégories
 - Catalogue avec référence, désignation, catégorie, fournisseur principal, **origine** (région artisanale), matière, unité.
 - Prix d'achat HT, prix de vente HT, **TVA (19 %, 13 %, 7 %, 0 %)**, calcul automatique du **prix TTC** et de la **marge**.
-- Stock minimum (seuil d'alerte), stock initial à la création, statut **Disponible / Stock faible / Rupture**.
+- Stock minimum (seuil d'alerte), statut **Disponible / Stock faible / Rupture**. Un nouvel article commence à **0** : son stock arrive par un achat.
 - Recherche paginée côté serveur, tri, filtres par catégorie / alerte / actif.
 
 ### 🛒 Module Achats
@@ -71,13 +72,14 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - La réduction est un montant en dinars sur **le total de la ligne** : `Montant de ligne = PU × Qté − réduction`.
 - À la validation : entrée en stock automatique + recalcul du **CMUP** (coût moyen unitaire pondéré) sur le coût net de la ligne.
 - Liste des factures d'achat : vues Tous / Aujourd'hui / 7 jours / 30 jours / Ce mois-ci, filtre fournisseur et dates, FactBox détails.
-- Suppression (admin) avec motif, pour corriger une erreur : les articles sont **retirés du stock** (mouvement « Achat supprimé ») et l'opération reste tracée.
+- Suppression (admin), pour corriger une erreur : ses écritures « Entrée achat » sont retirées et les articles **sortent du stock**. Refusée si ces articles ont déjà été vendus.
 - Facture d'achat imprimable (en-tête boutique, fournisseur, montant en lettres, zones de signature).
 
 ### 📊 Module Stock
 - État du stock : valeur au coût (CMUP) et au prix de vente, nombre d'articles, alertes, ruptures.
-- **Ajustement d'inventaire** (admin) : saisie de la quantité comptée, l'écart génère un mouvement `AJS-2026-00001`.
-- **Journal des mouvements** : date, produit, type (stock initial, entrée achat, achat supprimé, sortie vente, retour vente, ajustement ±), stock avant → après, document d'origine, motif, utilisateur. Filtres par type, période, produit.
+- **Deux types d'écriture seulement** : **Entrée achat (+)** à chaque facture d'achat, **Sortie vente (−)** à chaque vente. Pas d'ajustement manuel.
+- **Écritures de stock** : date, type, document d'origine (lien vers la facture), article, quantité (+/−), stock avant → après, utilisateur. Vues « Entrées achat » / « Sorties vente », filtres par type, période et article.
+- Le stock d'un article est toujours égal à la somme de ses écritures ; supprimer une vente ou un achat retire ses écritures et recalcule le journal.
 - Verrou optimiste (`@Version`) sur les produits pour éviter les incohérences en cas d'accès simultanés.
 
 ### 💳 Module Ventes (boutique)
@@ -86,13 +88,15 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - **Lignes simples** : Prix unitaire · Réduction · Montant de ligne = prix unitaire × quantité − réduction (la réduction porte sur le total de la ligne ; ex. 3 × 25 = 75 − 5 = 70).
 - **Prix TTC (TVA incluse)** : comme le prix affiché en boutique ; seul le **Montant total** (= somme des montants de ligne) est affiché. La TVA est calculée en interne pour les statistiques.
 - **Facture** `FAC-2026-00001` imprimable : lignes, réductions, **montant total**, **« Arrêtée la présente facture à la somme de … »**.
-- Suppression (admin) avec motif, pour corriger une erreur : les articles sont **remis en stock** et l'opération reste tracée dans les écritures de stock.
+- Suppression (admin), pour corriger une erreur : ses écritures « Sortie vente » sont retirées et les articles **reviennent en stock**.
 - Historique des ventes : vues par période (aujourd'hui, 7 j, 30 j), recherche, FactBox avec lignes et totaux.
 
-### 📈 Tableau de bord (Role Center)
-- Cues : CA du jour / du mois, ventes du jour, panier moyen, achats du jour / du mois (nombre et montant), articles sous le seuil, ruptures, valeur du stock.
-- Graphiques **Chart.js** : CA des 30 derniers jours, répartition des ventes par catégorie.
-- Top 5 des articles vendus, dernières ventes, articles à réapprovisionner.
+### 📈 Tableau de bord
+- Bandeau d'accueil : date, salutation, actualités du jour qui défilent, boutons **Nouvelle vente** / **Nouvel achat**.
+- 4 cartes d'indicateurs : **CA du mois** (tendance vs mois précédent + courbe 30 jours), **ventes du jour** (CA, panier moyen), **achats du mois** (montant, factures, pièces entrées), **valeur du stock** (ruptures / articles sous le seuil).
+- Graphiques **Chart.js** : CA des 30 derniers jours (total, moyenne, meilleur jour) et ventes par catégorie (anneau + légende en %).
+- **Activité du stock** : pièces entrées (+) / sorties (−) du mois et dernières écritures.
+- Top 5 des articles vendus, dernières ventes, derniers achats, articles à réapprovisionner (jauge stock / seuil + bouton « Acheter »).
 
 ### ⚙️ Administration : gestion de l'application
 - Écran **Administration → Paramètres de l'application** (administrateur) : **nom de l'application**, **slogan** et **logo**.
@@ -107,13 +111,12 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 |---|:---:|:---:|
 | Tableau de bord | ✅ | ✅ |
 | Ventes : enregistrer (validation immédiate), imprimer | ✅ | ✅ |
-| Ventes : supprimer (retour en stock) | ✅ | ❌ |
+| Ventes : supprimer (articles remis en stock) | ✅ | ❌ |
 | Achats : enregistrer (entrée en stock immédiate), imprimer | ✅ | ✅ |
 | Achats : supprimer (sortie du stock) | ✅ | ❌ |
 | Fournisseurs, produits, catégories : consulter | ✅ | ✅ |
 | Fournisseurs, produits, catégories : créer / modifier / supprimer | ✅ | ❌ |
-| Stock : consulter état et mouvements | ✅ | ✅ |
-| Stock : ajustement d'inventaire | ✅ | ❌ |
+| Stock : consulter état et écritures | ✅ | ✅ |
 | Gestion des utilisateurs | ✅ | ❌ |
 | Paramètres de l'application (nom, slogan, logo) | ✅ | ❌ |
 
@@ -238,8 +241,8 @@ Les tables sont **générées automatiquement** par Hibernate (`spring.jpa.hiber
 | Ligne d'achat | `Montant de ligne = PU × Qté − réduction` (réduction ≤ PU × Qté), sans TVA ; montant total = somme des lignes |
 | Montant total | Somme des montants de ligne. Droit de timbre désactivé par défaut (`darcraft.vente.timbre-fiscal=0.000`, mettre `1.000` pour l'ajouter) |
 | CMUP | À l'enregistrement de l'achat : `(stock × coût actuel + qté achetée × coût net) / (stock + qté achetée)`, coût net = montant de ligne / qté |
-| Stock | Ne change **que** via un mouvement (stock initial, réception, vente, retour, ajustement) ; jamais négatif |
-| Numérotation | Séquences annuelles sans doublon (verrou `SELECT … FOR UPDATE`) : `FAC-2026-00001`, `ACH-2026-00001`, `AJS-2026-00001` ; codes `FRN-0001`, `CLT-0001`, `PRD-00001` |
+| Stock | Ne change **que** par une écriture : **Entrée achat (+)** ou **Sortie vente (−)** ; jamais négatif ; stock = somme des écritures |
+| Numérotation | Séquences annuelles sans doublon (verrou `SELECT … FOR UPDATE`) : `FAC-2026-00001`, `ACH-2026-00001` ; codes `FRN-0001`, `CLT-0001`, `PRD-00001` |
 | Historique | Un fournisseur / produit avec historique ne peut pas être supprimé → il est **désactivé** |
 | Facture | La désignation et la référence du produit sont **copiées** dans la ligne (la facture reste fidèle même si le produit change) |
 
@@ -290,7 +293,7 @@ Si votre MySQL a un mot de passe (ex. Docker) :
 $env:DB_PASSWORD = "root"; .\mvnw.cmd spring-boot:run
 ```
 
-Au **premier démarrage**, les tables et les **données de démonstration** sont créées : 3 utilisateurs, 8 catégories, 9 fournisseurs, 25 produits artisanaux, 5 factures d'achat et ~45 jours d'historique de ventes.
+Au **premier démarrage**, les tables et les **données de démonstration** sont créées : 3 utilisateurs, 8 catégories, 9 fournisseurs, 25 produits artisanaux, un **achat de stock d'ouverture** par fournisseur, 5 réassorts récents et ~45 jours d'historique de ventes.
 
 ### 3. Frontend (Angular — port 4200)
 
@@ -365,8 +368,7 @@ Les erreurs sont renvoyées au format `{ status, error, message, path, errors }`
 | POST/PUT/DELETE/PATCH | `/api/produits[/{id}[/actif]]` | Gérer | ADMIN |
 | GET | `/api/stock/resume` | Valorisation et compteurs | tous |
 | GET | `/api/stock/alertes` | Produits sous le seuil | tous |
-| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=` | Journal des mouvements | tous |
-| POST | `/api/stock/ajustements` | Ajustement d'inventaire | ADMIN |
+| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=` | Écritures de stock (`type` = `ENTREE_ACHAT` ou `SORTIE_VENTE`) | tous |
 | GET | `/api/achats?q=&fournisseurId=&du=&au=&page=` | Factures d'achat paginées | tous |
 | GET | `/api/achats/{id}` | Détail d'un achat | tous |
 | POST | `/api/achats` | Enregistrer un achat → entrée en stock + CMUP | tous |
@@ -374,7 +376,7 @@ Les erreurs sont renvoyées au format `{ status, error, message, path, errors }`
 | GET | `/api/ventes?q=&du=&au=&page=` | Ventes paginées | tous |
 | GET | `/api/ventes/{id}` | Détail d'une vente | tous |
 | POST | `/api/ventes` | Enregistrer une vente (validée, stock déduit) | tous |
-| DELETE | `/api/ventes/{id}?motif=` | Supprimer → articles remis en stock | ADMIN |
+| DELETE | `/api/ventes/{id}?motif=` | Supprimer → écritures retirées, articles remis en stock | ADMIN |
 | GET | `/api/dashboard` | Indicateurs du tableau de bord | tous |
 | GET | `/api/parametres` | Infos boutique (nom et slogan de l'application) | tous |
 | GET | `/api/application` · `/api/application/logo` | Nom, slogan et logo de l'application | public |
@@ -412,7 +414,7 @@ PFE_WissemChamakhi/
             ├── shared/              # FastTab, FactBox, cues, lookup d'articles, « Sélectionner des articles »,
             │                        # dialogues, pagination, badges, pipe TND, logo, notifications
             ├── layout/              # barre d'application + barre de navigation + recherche Alt+Q
-            └── features/            # auth, dashboard (Role Center), ventes, achats, fournisseurs,
+            └── features/            # auth, dashboard, ventes, achats, fournisseurs,
                                      # produits, stock, utilisateurs, profil
 ```
 

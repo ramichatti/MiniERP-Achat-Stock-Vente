@@ -1,52 +1,88 @@
 <div class="login">
-  <div class="fond"></div>
-  <form class="carte" [formGroup]="form" (ngSubmit)="connecter()" novalidate>
-    <div class="marque">
-      <dc-logo [taille]="128" />
+  <!-- ================= Panneau de marque ================= -->
+  <aside class="marque">
+    <div class="marque-haut">
+      <div class="logo-cadre"><dc-logo [taille]="72" /></div>
+      <div>
+        <div class="marque-nom">{{ app.nom() }}</div>
+        <div class="marque-type">ERP Artisanat</div>
+      </div>
     </div>
 
-    <h1>Se connecter</h1>
-    <p class="text-muted sous-titre">{{ app.nom() }} — Achats, Stock et Ventes</p>
+    <div class="marque-centre">
+      <h2>{{ app.config().slogan || 'Achats, stock et ventes de votre boutique' }}</h2>
+      <p>Gérez votre boutique d’artisanat tunisien au quotidien, depuis un seul espace.</p>
+      <ul class="atouts">
+        <li>
+          <span class="atout-icone"><i class="bi bi-receipt"></i></span>
+          <div><strong>Ventes au comptoir</strong><span>Facture en quelques clics, réductions et impression</span></div>
+        </li>
+        <li>
+          <span class="atout-icone"><i class="bi bi-truck"></i></span>
+          <div><strong>Achats fournisseurs</strong><span>Entrée en stock immédiate et coût moyen pondéré</span></div>
+        </li>
+        <li>
+          <span class="atout-icone"><i class="bi bi-boxes"></i></span>
+          <div><strong>Stock en temps réel</strong><span>+ à chaque achat, − à chaque vente, alertes de réassort</span></div>
+        </li>
+      </ul>
+    </div>
 
-    @if (erreur()) {
-      <div class="alert alert-danger mb-3"><i class="bi bi-x-circle-fill"></i><span>{{ erreur() }}</span></div>
-    }
+    <p class="marque-bas">© {{ annee }} {{ app.nom() }} · Fait pour l’artisanat tunisien</p>
+  </aside>
 
-    <input
-      class="champ"
-      [class.invalide]="form.controls.username.touched && form.controls.username.invalid"
-      formControlName="username"
-      autocomplete="username"
-      placeholder="Nom d’utilisateur"
-      aria-label="Nom d’utilisateur"
-    />
-    @if (form.controls.username.touched && form.controls.username.invalid) {
-      <div class="field-error">Entrez votre nom d’utilisateur.</div>
-    }
+  <!-- ================= Formulaire ================= -->
+  <main class="cote-form">
+    <form class="form" [formGroup]="form" (ngSubmit)="connecter()" novalidate>
+      <h1>Bienvenue</h1>
+      <p class="sous-titre">Connectez-vous à votre espace {{ app.nom() }}.</p>
 
-    <div class="mdp">
-      <input
-        class="champ"
-        [class.invalide]="form.controls.password.touched && form.controls.password.invalid"
-        [type]="afficherMotDePasse() ? 'text' : 'password'"
-        formControlName="password"
-        autocomplete="current-password"
-        placeholder="Mot de passe"
-        aria-label="Mot de passe"
-      />
-      <button type="button" class="oeil" (click)="afficherMotDePasse.set(!afficherMotDePasse())" aria-label="Afficher le mot de passe">
-        <i class="bi" [class.bi-eye]="!afficherMotDePasse()" [class.bi-eye-slash]="afficherMotDePasse()"></i>
+      @if (erreur()) {
+        <div class="erreur" role="alert"><i class="bi bi-exclamation-circle-fill"></i><span>{{ erreur() }}</span></div>
+      }
+
+      <label class="champ-label" for="username">Nom d’utilisateur</label>
+      <div class="champ" [class.invalide]="form.controls.username.touched && form.controls.username.invalid">
+        <i class="bi bi-person"></i>
+        <input id="username" formControlName="username" autocomplete="username" placeholder="ex. admin" autofocus />
+      </div>
+      @if (form.controls.username.touched && form.controls.username.invalid) {
+        <div class="champ-erreur">Entrez votre nom d’utilisateur.</div>
+      }
+
+      <label class="champ-label" for="password">Mot de passe</label>
+      <div class="champ" [class.invalide]="form.controls.password.touched && form.controls.password.invalid">
+        <i class="bi bi-lock"></i>
+        <input
+          id="password"
+          [type]="afficherMotDePasse() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Votre mot de passe"
+          (keyup)="verifierMajuscules($event)"
+          (keydown)="verifierMajuscules($event)"
+        />
+        <button type="button" class="oeil" (click)="afficherMotDePasse.set(!afficherMotDePasse())"
+          [attr.aria-label]="afficherMotDePasse() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+          <i class="bi" [class.bi-eye]="!afficherMotDePasse()" [class.bi-eye-slash]="afficherMotDePasse()"></i>
+        </button>
+      </div>
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <div class="champ-erreur">Entrez votre mot de passe.</div>
+      }
+      @if (majuscules()) {
+        <div class="champ-info"><i class="bi bi-capslock-fill"></i> Verrouillage des majuscules activé</div>
+      }
+
+      <button class="valider" type="submit" [disabled]="chargement()">
+        @if (chargement()) {
+          <span class="spinner" aria-hidden="true"></span> Connexion…
+        } @else {
+          Se connecter <i class="bi bi-arrow-right"></i>
+        }
       </button>
-    </div>
-    @if (form.controls.password.touched && form.controls.password.invalid) {
-      <div class="field-error">Entrez votre mot de passe.</div>
-    }
 
-    <div class="actions">
-      <button class="btn btn-primary" type="submit" [disabled]="chargement()">
-        {{ chargement() ? 'Connexion…' : 'Se connecter' }}
-      </button>
-    </div>
-  </form>
-  <p class="copyright">© {{ annee }} {{ app.nom() }}{{ app.config().slogan ? ' · ' + app.config().slogan : '' }}</p>
+      <p class="aide"><i class="bi bi-info-circle"></i> Mot de passe oublié ? Demandez à l’administrateur de le réinitialiser.</p>
+    </form>
+  </main>
 </div>

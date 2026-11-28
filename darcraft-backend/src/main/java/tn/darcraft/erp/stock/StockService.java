@@ -9,24 +9,23 @@ import tn.darcraft.erp.common.Montants;
 import tn.darcraft.erp.common.PageResponse;
 import tn.darcraft.erp.common.Textes;
 import tn.darcraft.erp.common.exception.BusinessException;
-import tn.darcraft.erp.common.exception.NotFoundException;
-import tn.darcraft.erp.common.sequence.SequenceService;
 import tn.darcraft.erp.produit.Produit;
 import tn.darcraft.erp.produit.ProduitRepository;
 import tn.darcraft.erp.produit.dto.ProduitResponse;
-import tn.darcraft.erp.security.CurrentUserService;
-import tn.darcraft.erp.stock.dto.AjustementRequest;
 import tn.darcraft.erp.stock.dto.MouvementStockResponse;
 import tn.darcraft.erp.stock.dto.StockResumeResponse;
 import tn.darcraft.erp.utilisateur.Utilisateur;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Point d'entrée unique pour toute modification du stock :
- * chaque variation est tracée dans un mouvement (stock avant / après, document, utilisateur).
+ * Point d'entrée unique pour toute modification du stock.
+ * Deux écritures seulement : « Entrée achat » (+) et « Sortie vente » (−).
+ * Le stock d'un article est toujours égal à la somme de ses écritures.
  */
 @Service
 @RequiredArgsConstructor
@@ -35,8 +34,6 @@ public class StockService {
 
     private final MouvementStockRepository mouvementRepository;
     private final ProduitRepository produitRepository;
-    private final SequenceService sequenceService;
-    private final CurrentUserService currentUserService;
 
     public MouvementStock enregistrer(Produit produit, TypeMouvement type, int quantite, String referenceDocument,
                                       String motif, Utilisateur utilisateur, LocalDateTime date) {
@@ -65,6 +62,42 @@ public class StockService {
         return mouvementRepository.save(mouvement);
     }
 
+    /**
+     * Suppression d'un document (vente ou achat) : ses écritures de stock sont retirées du journal,
+     * puis le stock et les colonnes « stock avant / après » des articles concernés sont recalculés.
+     * Refusé si le stock d'un article deviendrait négatif (articles achetés déjà vendus).
+     */
+    public void supprimerEcritures(String referenceDocument, TypeMouvement type) {
+        List<MouvementStock> ecritures = mouvementRepository.findByReferenceDocumentAndType(referenceDocument, type);
+        Map<Long, Produit> produits = new LinkedHashMap<>();
+        ecritures.forEach(m -> produits.putIfAbsent(m.getProduit().getId(), m.getProduit()));
+        mouvementRepository.deleteAll(ecritures);
+        mouvementRepository.flush();
+        produits.values().forEach(this::recalculer);
+    }
+
+    /** Recalcule le journal de tous les articles (ordre chronologique). */
+    public void recalculerTout() {
+        produitRepository.findAll().forEach(this::recalculer);
+    }
+
+    /** Rejoue les écritures d'un article dans l'ordre chronologique : stock avant / après et stock final. */
+    private void recalculer(Produit produit) {
+        int solde = 0;
+        for (MouvementStock m : mouvementRepository.findByProduitIdOrderByDateMouvementAscIdAsc(produit.getId())) {
+            m.setStockAvant(solde);
+            solde += m.getType().getSens() * m.getQuantite();
+            m.setStockApres(solde);
+        }
+        if (solde < 0) {
+            throw new BusinessException(String.format(
+                    "Opération impossible : le stock de « %s » (%s) deviendrait négatif (%d). "
+                            + "Les articles concernés ont déjà été vendus.",
+                    produit.getDesignation(), produit.getReference(), solde));
+        }
+        produit.setQuantiteStock(solde);
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<MouvementStockResponse> rechercher(String q, Long produitId, TypeMouvement type,
                                                            LocalDate du, LocalDate au, int page, int size) {
@@ -75,22 +108,6 @@ public class StockService {
                         au == null ? null : au.plusDays(1).atStartOfDay(),
                         pageable),
                 MouvementStockResponse::from);
-    }
-
-    /** Ajustement d'inventaire : écart entre stock théorique et quantité comptée. */
-    public MouvementStockResponse ajuster(AjustementRequest request) {
-        Produit produit = produitRepository.findById(request.produitId())
-                .orElseThrow(() -> NotFoundException.of("Produit", request.produitId()));
-        int ecart = request.quantiteConstatee() - produit.getQuantiteStock();
-        if (ecart == 0) {
-            throw new BusinessException("La quantité constatée est identique au stock actuel : aucun ajustement nécessaire");
-        }
-        TypeMouvement type = ecart > 0 ? TypeMouvement.AJUSTEMENT_POSITIF : TypeMouvement.AJUSTEMENT_NEGATIF;
-        LocalDateTime maintenant = LocalDateTime.now();
-        String reference = sequenceService.prochainNumeroAnnuel("AJS", maintenant.getYear());
-        MouvementStock m = enregistrer(produit, type, Math.abs(ecart), reference, request.motif().trim(),
-                currentUserService.get(), maintenant);
-        return MouvementStockResponse.from(m);
     }
 
     @Transactional(readOnly = true)

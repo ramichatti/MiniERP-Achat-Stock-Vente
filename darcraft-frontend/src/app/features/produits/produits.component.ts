@@ -73,7 +73,6 @@ export class ProduitsComponent {
     prixVenteHT: [0, [Validators.required, Validators.min(0)]],
     tauxTva: [19, Validators.required],
     stockMinimum: [0, [Validators.min(0)]],
-    stockInitial: [0, [Validators.min(0)]],
     description: [''],
     actif: [true],
   });
@@ -193,7 +192,6 @@ export class ProduitsComponent {
       prixVenteHT: p?.prixVenteHT ?? 0,
       tauxTva: p?.tauxTva ?? 19,
       stockMinimum: p?.stockMinimum ?? 2,
-      stockInitial: 0,
       description: p?.description ?? '',
       actif: p?.actif ?? true,
     });
@@ -216,7 +214,6 @@ export class ProduitsComponent {
       prixVenteHT: Number(v.prixVenteHT),
       tauxTva: Number(v.tauxTva),
       stockMinimum: Number(v.stockMinimum) || 0,
-      stockInitial: Number(v.stockInitial) || 0,
     };
     const p = this.edition();
     this.enregistrement.set(true);

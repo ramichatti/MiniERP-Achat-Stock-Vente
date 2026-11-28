@@ -22,7 +22,13 @@ export class LoginComponent {
   readonly chargement = signal(false);
   readonly erreur = signal<string | null>(null);
   readonly afficherMotDePasse = signal(false);
+  readonly majuscules = signal(false);
   readonly annee = new Date().getFullYear();
+
+  /** Avertit si le verrouillage des majuscules est actif pendant la saisie du mot de passe. */
+  verifierMajuscules(e: KeyboardEvent): void {
+    this.majuscules.set(e.getModifierState?.('CapsLock') ?? false);
+  }
 
   readonly form = inject(FormBuilder).nonNullable.group({
     username: ['', Validators.required],

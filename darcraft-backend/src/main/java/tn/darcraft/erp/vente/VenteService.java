@@ -1,6 +1,7 @@
 package tn.darcraft.erp.vente;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -31,6 +32,7 @@ import java.util.List;
  * Module Ventes (comptoir) : toute vente enregistrée est validée — le stock est déduit immédiatement.
  * Pas de brouillon ni de statut. La suppression (administrateur) remet les articles en stock.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -85,16 +87,11 @@ public class VenteService {
     /** Suppression (administrateur) : les articles sont remis en stock, la trace reste dans les écritures. */
     public void supprimer(Long id, String motif) {
         Vente vente = get(id);
-        Utilisateur utilisateur = currentUserService.get();
-        LocalDateTime maintenant = LocalDateTime.now();
-        String libelle = "Suppression de la vente " + vente.getNumero()
-                + (Textes.normaliser(motif) != null ? " : " + motif.trim() : "");
-        for (LigneVente ligne : vente.getLignes()) {
-            stockService.enregistrer(ligne.getProduit(), TypeMouvement.RETOUR_VENTE, ligne.getQuantite(),
-                    vente.getNumero(), libelle.length() > 255 ? libelle.substring(0, 255) : libelle,
-                    utilisateur, maintenant);
-        }
+        // Les sorties de stock de la vente sont retirées : les articles reviennent en stock.
+        stockService.supprimerEcritures(vente.getNumero(), TypeMouvement.SORTIE_VENTE);
         repository.delete(vente);
+        log.info("Vente {} supprimée par {}{}", vente.getNumero(), currentUserService.get().getUsername(),
+                Textes.normaliser(motif) != null ? " (motif : " + motif.trim() + ")" : "");
     }
 
     public Vente get(Long id) {
