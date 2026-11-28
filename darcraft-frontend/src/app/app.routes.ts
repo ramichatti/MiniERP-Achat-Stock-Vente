@@ -39,22 +39,18 @@ export const routes: Routes = [
       // ---------- Achats
       {
         path: 'achats',
-        title: 'Commandes d’achat · DarCraft',
+        title: 'Factures d’achat · DarCraft',
         loadComponent: () => import('./features/achats/achats-list.component').then((m) => m.AchatsListComponent),
       },
       {
-        path: 'achats/nouvelle',
-        title: 'Nouvelle commande · DarCraft',
+        path: 'achats/nouveau',
+        title: 'Nouvel achat · DarCraft',
         loadComponent: () => import('./features/achats/achat-form.component').then((m) => m.AchatFormComponent),
       },
-      {
-        path: 'achats/:id/modifier',
-        title: 'Modifier la commande · DarCraft',
-        loadComponent: () => import('./features/achats/achat-form.component').then((m) => m.AchatFormComponent),
-      },
+      { path: 'achats/nouvelle', redirectTo: 'achats/nouveau' },
       {
         path: 'achats/:id',
-        title: 'Bon de commande · DarCraft',
+        title: 'Facture d’achat · DarCraft',
         loadComponent: () => import('./features/achats/achat-detail.component').then((m) => m.AchatDetailComponent),
       },
       {

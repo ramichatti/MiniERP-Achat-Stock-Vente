@@ -1,14 +1,14 @@
 <div class="bc-page">
   <div class="bc-head">
-    <div class="bc-crumb"><a routerLink="/achats">Commandes d’achat</a></div>
+    <div class="bc-crumb"><a routerLink="/achats">Factures d’achat</a></div>
     <div class="bc-title">
-      <h1>{{ numero() ?? 'Nouvelle commande achat' }}</h1>
-      <span class="bc-subtitle">{{ fournisseurChoisi()?.raisonSociale ?? 'Fournisseur non renseigné' }} · Brouillon</span>
+      <h1>Nouvel achat</h1>
+      <span class="bc-subtitle">{{ fournisseurChoisi()?.raisonSociale ?? 'Fournisseur non renseigné' }}</span>
     </div>
   </div>
 
   <div class="cmdbar">
-    <button class="cmd strong" [disabled]="enregistrement()" (click)="enregistrer()"><i class="bi bi-save"></i> Enregistrer</button>
+    <button class="cmd strong" [disabled]="enregistrement()" (click)="enregistrer()"><i class="bi bi-check2-circle"></i> Valider l’achat</button>
     <span class="cmd-sep"></span>
     <button class="cmd" (click)="selectOuvert.set(true)"><i class="bi bi-list-check"></i> Sélectionner des articles</button>
     <button class="cmd" (click)="ajouterLigne()"><i class="bi bi-plus-lg"></i> Nouvelle ligne</button>
@@ -18,17 +18,13 @@
 
   <div class="bc-body">
     <div class="bc-main">
-      <div class="alert alert-info mt-3">
-        <i class="bi bi-info-circle-fill"></i>
-        <span>La commande est enregistrée en brouillon. Un administrateur la valide, puis la marchandise est réceptionnée en stock.</span>
-      </div>
-
+      <!-- ================= Général ================= -->
       <dc-fasttab titre="Général" [resume]="fournisseurChoisi()?.raisonSociale ?? ''">
         <div class="bc-fields">
-          <div class="bc-field"><span class="lbl">N°</span><span class="val ro mono">{{ numero() ?? 'Automatique (BCA-…)' }}</span></div>
+          <div class="bc-field"><span class="lbl">N°</span><span class="val ro mono">Automatique (ACH-…)</span></div>
           <div class="bc-field">
-            <span class="lbl">Date de commande</span>
-            <div class="val"><input class="input" type="date" [value]="dateCommande()" (change)="dateCommande.set($any($event.target).value)" /></div>
+            <span class="lbl">Date d’achat</span>
+            <div class="val"><input class="input" type="date" [max]="aujourdhui" [value]="dateAchat()" (change)="dateAchat.set($any($event.target).value)" /></div>
           </div>
           <div class="bc-field">
             <span class="lbl">Fournisseur <span class="req">*</span></span>
@@ -42,18 +38,16 @@
               </select>
             </div>
           </div>
-          <div class="bc-field">
-            <span class="lbl">Date de réception prévue</span>
-            <div class="val"><input class="input" type="date" [value]="dateLivraisonPrevue()" (change)="dateLivraisonPrevue.set($any($event.target).value)" /></div>
-          </div>
+          <div class="bc-field"><span class="lbl">Saisi par</span><span class="val ro">{{ auth.utilisateur()?.nomComplet }}</span></div>
           <div class="bc-field full">
             <span class="lbl" style="flex-basis: 21%; max-width: 21%">Remarques</span>
-            <div class="val"><input class="input" [value]="notes()" (input)="notes.set($any($event.target).value)" placeholder="Conditions de livraison, remarques…" /></div>
+            <div class="val"><input class="input" [value]="notes()" (input)="notes.set($any($event.target).value)" placeholder="N° de facture fournisseur, remarques…" /></div>
           </div>
         </div>
       </dc-fasttab>
 
-      <dc-fasttab titre="Lignes" [resume]="quantiteTotale() + ' unité(s) · ' + (totaux().ttc | tnd)">
+      <!-- ================= Lignes ================= -->
+      <dc-fasttab titre="Lignes" [resume]="articles() + ' article(s) · ' + (totaux().total | tnd)">
         <div class="lignes-cmd">
           <button class="cmd" (click)="ajouterLigne()"><i class="bi bi-plus-lg"></i> Nouvelle ligne</button>
           <button class="cmd" (click)="selectOuvert.set(true)"><i class="bi bi-list-check"></i> Sélectionner des articles</button>
@@ -66,11 +60,9 @@
                 <th style="width: 130px">N°</th>
                 <th>Description</th>
                 <th class="num" style="width: 90px">Quantité</th>
-                <th style="width: 70px">Unité</th>
-                <th class="num" style="width: 130px">Coût unit. HT</th>
-                <th style="width: 90px">TVA %</th>
-                <th class="num" style="width: 120px">Montant HT</th>
-                <th class="num" style="width: 120px">Montant TTC</th>
+                <th class="num" style="width: 120px">Prix unitaire</th>
+                <th class="num" style="width: 120px" title="Montant en dinars retiré du total de la ligne">Réduction</th>
+                <th class="num" style="width: 130px">Montant de ligne</th>
                 <th style="width: 36px"></th>
               </tr>
             </thead>
@@ -87,44 +79,41 @@
                     </td>
                     <td>
                       <input class="cell-input num" type="number" min="1" [value]="l.quantite" aria-label="Quantité"
-                        (input)="majLigne(l.cle, { quantite: Math.max(1, +$any($event.target).value || 1) })" />
-                    </td>
-                    <td class="text-muted">{{ p.unite }}</td>
-                    <td>
-                      <input class="cell-input num" type="number" min="0" step="0.001" [value]="l.prixUnitaireHT" aria-label="Coût unitaire HT"
-                        (input)="majLigne(l.cle, { prixUnitaireHT: Math.max(0, +$any($event.target).value || 0) })" />
+                        (input)="majQuantite(l, +$any($event.target).value)" />
                     </td>
                     <td>
-                      <select class="cell-input" aria-label="Taux de TVA" (change)="majLigne(l.cle, { tauxTva: +$any($event.target).value })">
-                        @for (t of tauxTva; track t) { <option [value]="t" [selected]="t === l.tauxTva">{{ t }}</option> }
-                      </select>
+                      <input class="cell-input num" type="number" min="0" step="0.5" [value]="l.prixUnitaire" aria-label="Prix unitaire"
+                        (input)="majPrix(l, +$any($event.target).value)" />
                     </td>
-                    <td class="num">{{ calculs()[i] ? (calculs()[i]!.ht | tnd: false) : '' }}</td>
-                    <td class="num fw-600">{{ calculs()[i] ? (calculs()[i]!.ttc | tnd: false) : '' }}</td>
+                    <td>
+                      <input class="cell-input num" type="number" min="0" step="0.5" [max]="maxReduction(l)" [value]="l.reduction" aria-label="Réduction sur la ligne"
+                        (input)="majReduction(l, +$any($event.target).value)" />
+                    </td>
+                    <td class="num fw-600">{{ calculs()[i] ? (calculs()[i]!.montant | tnd: false) : '' }}</td>
                     <td><button class="btn-icon danger" (click)="$event.stopPropagation(); supprimerLigne(l.cle)" aria-label="Supprimer la ligne"><i class="bi bi-x-lg"></i></button></td>
                   } @else {
-                    <td colspan="8" class="text-muted small">Saisissez le n° ou le nom d’un article pour ajouter une ligne.</td>
+                    <td colspan="6" class="text-muted small">Saisissez le n° ou le nom d’un article pour ajouter une ligne.</td>
                   }
                 </tr>
               }
             </tbody>
           </table>
         </div>
-        <div class="doc-totaux">
-          <div class="totaux" style="margin-left: 0">
-            <div class="ligne"><span>Nombre de lignes</span><span>{{ lignesValides().length }}</span></div>
-            <div class="ligne"><span>Quantité totale</span><span>{{ quantiteTotale() }}</span></div>
-          </div>
-          <div class="totaux">
-            <div class="ligne"><span>Total HT</span><span>{{ totaux().ht | tnd }}</span></div>
-            <div class="ligne"><span>Total TVA</span><span>{{ totaux().tva | tnd }}</span></div>
-            <div class="ligne total"><span>Total TTC</span><span>{{ totaux().ttc | tnd }}</span></div>
-          </div>
+
+        <div class="montant-total">
+          <div class="ligne-total"><span>Montant total</span><span>{{ totaux().total | tnd }}</span></div>
         </div>
       </dc-fasttab>
     </div>
 
     <aside class="factbox-pane">
+      <dc-factbox titre="Statistiques de l’achat">
+        <div class="fb-row"><span>Lignes</span><span>{{ lignesValides().length }}</span></div>
+        <div class="fb-row"><span>Articles</span><span>{{ articles() }}</span></div>
+        <div class="fb-row"><span>Réductions</span><span>{{ totaux().reduction | tnd }}</span></div>
+        <div class="fb-row"><span>Montant total</span><span class="fb-big">{{ totaux().total | tnd }}</span></div>
+        <div class="small text-muted" style="padding: 6px 0 2px">À la validation, les articles entrent en stock et leur coût moyen (CMUP) est recalculé.</div>
+      </dc-factbox>
       <dc-factbox titre="Détails fournisseur">
         @if (fournisseurChoisi(); as f) {
           <div class="fb-row"><span>N°</span><span class="mono">{{ f.code }}</span></div>

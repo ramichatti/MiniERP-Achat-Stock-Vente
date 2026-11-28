@@ -84,9 +84,9 @@ export class ShellComponent {
         {
           titre: 'Achats',
           liens: [
-            { libelle: 'Nouvelle commande', description: 'Bon de commande fournisseur', icone: 'bi-plus-square', lien: '/achats/nouvelle' },
-            { libelle: 'Commandes d’achat', description: 'Suivi des commandes', icone: 'bi-cart-check', lien: '/achats' },
-            { libelle: 'À réceptionner', description: 'Commandes validées', icone: 'bi-truck', lien: '/achats', params: { statut: 'VALIDEE' } },
+            { libelle: 'Nouvel achat', description: 'Facture fournisseur, entrée en stock', icone: 'bi-plus-square', lien: '/achats/nouveau' },
+            { libelle: 'Factures d’achat', description: 'Historique des achats', icone: 'bi-receipt-cutoff', lien: '/achats' },
+            { libelle: 'Achats du jour', description: 'Achats d’aujourd’hui', icone: 'bi-calendar-day', lien: '/achats', params: { periode: 'jour' } },
           ],
         },
         {
@@ -173,7 +173,7 @@ export class ShellComponent {
       }));
     const documents: ResultatRecherche[] = [];
     if (/^fac/i.test(q)) documents.push({ libelle: `Rechercher « ${this.requete().trim()} »`, detail: 'Factures de vente', icone: 'bi-receipt', lien: '/ventes', params: { q: this.requete().trim() } });
-    if (/^bca/i.test(q)) documents.push({ libelle: `Rechercher « ${this.requete().trim()} »`, detail: 'Commandes d’achat', icone: 'bi-cart-check', lien: '/achats', params: { q: this.requete().trim() } });
+    if (/^ach/i.test(q)) documents.push({ libelle: `Rechercher « ${this.requete().trim()} »`, detail: 'Factures d’achat', icone: 'bi-receipt-cutoff', lien: '/achats', params: { q: this.requete().trim() } });
     return { pages: pages.slice(0, 8), articles, documents, tous: [...documents, ...pages.slice(0, 8), ...articles] };
   });
 

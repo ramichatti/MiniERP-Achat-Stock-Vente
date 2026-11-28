@@ -12,7 +12,7 @@
       <button class="cmd" [disabled]="!selection()" (click)="ouvrirAjustement(selection()!)"><i class="bi bi-sliders"></i> Ajuster l’inventaire</button>
     }
     <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> Écritures de stock</button>
-    <a class="cmd" routerLink="/achats/nouvelle"><i class="bi bi-cart-plus"></i> Réapprovisionner</a>
+    <a class="cmd" routerLink="/achats/nouveau"><i class="bi bi-cart-plus"></i> Réapprovisionner</a>
     <span class="cmd-sep"></span>
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
     <div class="cmd-search">

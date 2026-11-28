@@ -4,9 +4,10 @@ package tn.darcraft.erp.stock;
 public enum TypeMouvement {
 
     STOCK_INITIAL(1, "Stock initial"),
-    ENTREE_ACHAT(1, "Réception achat"),
+    ENTREE_ACHAT(1, "Entrée achat"),
+    ANNULATION_ACHAT(-1, "Suppression d'achat"),
     SORTIE_VENTE(-1, "Sortie vente"),
-    RETOUR_VENTE(1, "Retour / annulation vente"),
+    RETOUR_VENTE(1, "Retour en stock (vente supprimée)"),
     AJUSTEMENT_POSITIF(1, "Ajustement inventaire (+)"),
     AJUSTEMENT_NEGATIF(-1, "Ajustement inventaire (-)");
 

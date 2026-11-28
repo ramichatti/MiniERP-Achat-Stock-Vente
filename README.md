@@ -16,7 +16,7 @@ Spring Boot 4 · Angular 21 · MySQL · JWT
 
 L'application couvre le cycle complet **fournisseur → stock → vente au comptoir** :
 
-1. **Achats** : l'employé prépare un bon de commande fournisseur, l'administrateur le valide, la marchandise est réceptionnée et entre en stock (avec recalcul du coût moyen pondéré).
+1. **Achats** : l'utilisateur saisit la facture du fournisseur ; à la validation, les articles entrent **immédiatement** en stock (avec recalcul du coût moyen pondéré). Pas de statut, comme pour les ventes.
 2. **Stock** : chaque entrée/sortie est tracée dans un journal de mouvements ; alertes de seuil minimum, ruptures, valorisation et ajustements d'inventaire.
 3. **Ventes (local)** : vente au comptoir validée immédiatement, prix TTC, réduction en dinars sur la ligne, **montant total = somme des lignes**, **montant en toutes lettres**, impression A4.
 
@@ -41,7 +41,7 @@ Le projet est réalisé dans le cadre d'un **Projet de Fin d'Études (PFE)**.
 
 Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et téléphone).
 
-**Logo** : `LogoDarCraft.png` (racine du projet) est décliné dans `darcraft-frontend/public/` en `logo.png` (256 px), `logo-128.png`, `favicon.png` et `apple-touch-icon.png`. Il apparaît dans la barre d'application, sur la page de connexion, en favicon et en en-tête des factures et bons de commande imprimés.
+**Logo** : `LogoDarCraft.png` (racine du projet) est décliné dans `darcraft-frontend/public/` en `logo.png` (256 px), `logo-128.png`, `favicon.png` et `apple-touch-icon.png`. Il apparaît dans la barre d'application, sur la page de connexion, en favicon et en en-tête des factures de vente et d'achat imprimées.
 
 ---
 
@@ -65,15 +65,19 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - Recherche paginée côté serveur, tri, filtres par catégorie / alerte / actif.
 
 ### 🛒 Module Achats
-- Bon de commande fournisseur (`BCA-2026-00001`) multi-lignes avec calcul HT / TVA / TTC.
-- Cycle de vie : **Brouillon → Validée → Réceptionnée** (ou **Annulée**), frise d'avancement.
-- **Réception** : entrée en stock automatique + recalcul du **CMUP** (coût moyen unitaire pondéré).
-- Bon de commande imprimable (en-tête boutique, fournisseur, montant en lettres, zones de signature).
+- Même principe que les ventes : **pas de statut**, tout achat saisi est **réceptionné** dès sa validation.
+- Menu Achats : **Nouvel achat**, **Factures d'achat**, **Achats du jour**, Fournisseurs.
+- Facture d'achat (`ACH-2026-00001`) multi-lignes : **Quantité · Prix unitaire · Réduction · Montant de ligne**, et un seul **Montant total** (pas de TVA ni HT / TTC).
+- La réduction est un montant en dinars sur **le total de la ligne** : `Montant de ligne = PU × Qté − réduction`.
+- À la validation : entrée en stock automatique + recalcul du **CMUP** (coût moyen unitaire pondéré) sur le coût net de la ligne.
+- Liste des factures d'achat : vues Tous / Aujourd'hui / 7 jours / 30 jours / Ce mois-ci, filtre fournisseur et dates, FactBox détails.
+- Suppression (admin) avec motif, pour corriger une erreur : les articles sont **retirés du stock** (mouvement « Achat supprimé ») et l'opération reste tracée.
+- Facture d'achat imprimable (en-tête boutique, fournisseur, montant en lettres, zones de signature).
 
 ### 📊 Module Stock
 - État du stock : valeur au coût (CMUP) et au prix de vente, nombre d'articles, alertes, ruptures.
 - **Ajustement d'inventaire** (admin) : saisie de la quantité comptée, l'écart génère un mouvement `AJS-2026-00001`.
-- **Journal des mouvements** : date, produit, type (stock initial, réception achat, sortie vente, retour vente, ajustement ±), stock avant → après, document d'origine, motif, utilisateur. Filtres par type, période, produit.
+- **Journal des mouvements** : date, produit, type (stock initial, entrée achat, achat supprimé, sortie vente, retour vente, ajustement ±), stock avant → après, document d'origine, motif, utilisateur. Filtres par type, période, produit.
 - Verrou optimiste (`@Version`) sur les produits pour éviter les incohérences en cas d'accès simultanés.
 
 ### 💳 Module Ventes (boutique)
@@ -86,14 +90,14 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - Historique des ventes : vues par période (aujourd'hui, 7 j, 30 j), recherche, FactBox avec lignes et totaux.
 
 ### 📈 Tableau de bord (Role Center)
-- Cues : CA du jour / du mois, ventes du jour, panier moyen, commandes en brouillon / à réceptionner, achats reçus, articles sous le seuil, ruptures, valeur du stock.
+- Cues : CA du jour / du mois, ventes du jour, panier moyen, achats du jour / du mois (nombre et montant), articles sous le seuil, ruptures, valeur du stock.
 - Graphiques **Chart.js** : CA des 30 derniers jours, répartition des ventes par catégorie.
 - Top 5 des articles vendus, dernières ventes, articles à réapprovisionner.
 
 ### ⚙️ Administration : gestion de l'application
 - Écran **Administration → Paramètres de l'application** (administrateur) : **nom de l'application**, **slogan** et **logo**.
 - Le logo importé (PNG, JPEG ou GIF, 5 Mo max.) est redimensionné automatiquement et stocké en base ; bouton « Logo par défaut » pour revenir au logo DarCraft.
-- Le nom et le logo sont utilisés partout : barre d'application, barre de navigation, page de connexion, titre et icône de l'onglet, en-tête des factures et bons de commande.
+- Le nom et le logo sont utilisés partout : barre d'application, barre de navigation, page de connexion, titre et icône de l'onglet, en-tête des factures de vente et d'achat.
 
 ---
 
@@ -104,8 +108,8 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 | Tableau de bord | ✅ | ✅ |
 | Ventes : enregistrer (validation immédiate), imprimer | ✅ | ✅ |
 | Ventes : supprimer (retour en stock) | ✅ | ❌ |
-| Commandes d'achat : créer, modifier (brouillon), réceptionner | ✅ | ✅ |
-| Commandes d'achat : valider, annuler, supprimer | ✅ | ❌ |
+| Achats : enregistrer (entrée en stock immédiate), imprimer | ✅ | ✅ |
+| Achats : supprimer (sortie du stock) | ✅ | ❌ |
 | Fournisseurs, produits, catégories : consulter | ✅ | ✅ |
 | Fournisseurs, produits, catégories : créer / modifier / supprimer | ✅ | ❌ |
 | Stock : consulter état et mouvements | ✅ | ✅ |
@@ -151,7 +155,7 @@ tn.darcraft.erp
 ├── fournisseur   → Fournisseur
 ├── produit       → Produit, Categorie
 ├── stock         → MouvementStock, TypeMouvement, StockService (point d'entrée unique du stock)
-├── achat         → CommandeAchat, LigneCommandeAchat, AchatService (réception + CMUP)
+├── achat         → CommandeAchat, LigneCommandeAchat, AchatService (entrée en stock + CMUP)
 ├── vente         → Vente, LigneVente, VenteService (sortie de stock, réductions, prix TTC)
 └── dashboard     → indicateurs et statistiques
 ```
@@ -165,7 +169,7 @@ Chaque module suit le schéma **Entity → Repository → Service → Controller
 ```mermaid
 erDiagram
     UTILISATEUR ||--o{ VENTE : "vend"
-    UTILISATEUR ||--o{ COMMANDE_ACHAT : "crée / réceptionne"
+    UTILISATEUR ||--o{ COMMANDE_ACHAT : "saisit"
     UTILISATEUR ||--o{ MOUVEMENT_STOCK : "effectue"
     FOURNISSEUR ||--o{ COMMANDE_ACHAT : "reçoit"
     FOURNISSEUR ||--o{ PRODUIT : "fournit"
@@ -231,10 +235,11 @@ Les tables sont **générées automatiquement** par Hibernate (`spring.jpa.hiber
 |---|---|
 | Monnaie | Dinar tunisien, **3 décimales (millimes)**, arrondi `HALF_UP` identique côté serveur et client |
 | Ligne de vente | Prix TTC : `Montant de ligne = PU × Qté − réduction` (réduction ≤ PU × Qté) ; part HT = montant / (1 + taux TVA) |
+| Ligne d'achat | `Montant de ligne = PU × Qté − réduction` (réduction ≤ PU × Qté), sans TVA ; montant total = somme des lignes |
 | Montant total | Somme des montants de ligne. Droit de timbre désactivé par défaut (`darcraft.vente.timbre-fiscal=0.000`, mettre `1.000` pour l'ajouter) |
-| CMUP | À la réception : `(stock × coût actuel + qté reçue × prix d'achat) / (stock + qté reçue)` |
+| CMUP | À l'enregistrement de l'achat : `(stock × coût actuel + qté achetée × coût net) / (stock + qté achetée)`, coût net = montant de ligne / qté |
 | Stock | Ne change **que** via un mouvement (stock initial, réception, vente, retour, ajustement) ; jamais négatif |
-| Numérotation | Séquences annuelles sans doublon (verrou `SELECT … FOR UPDATE`) : `FAC-2026-00001`, `BCA-2026-00001`, `AJS-2026-00001` ; codes `FRN-0001`, `CLT-0001`, `PRD-00001` |
+| Numérotation | Séquences annuelles sans doublon (verrou `SELECT … FOR UPDATE`) : `FAC-2026-00001`, `ACH-2026-00001`, `AJS-2026-00001` ; codes `FRN-0001`, `CLT-0001`, `PRD-00001` |
 | Historique | Un fournisseur / produit avec historique ne peut pas être supprimé → il est **désactivé** |
 | Facture | La désignation et la référence du produit sont **copiées** dans la ligne (la facture reste fidèle même si le produit change) |
 
@@ -285,7 +290,7 @@ Si votre MySQL a un mot de passe (ex. Docker) :
 $env:DB_PASSWORD = "root"; .\mvnw.cmd spring-boot:run
 ```
 
-Au **premier démarrage**, les tables et les **données de démonstration** sont créées : 3 utilisateurs, 8 catégories, 9 fournisseurs, 25 produits artisanaux, 5 commandes d'achat et ~45 jours d'historique de ventes.
+Au **premier démarrage**, les tables et les **données de démonstration** sont créées : 3 utilisateurs, 8 catégories, 9 fournisseurs, 25 produits artisanaux, 5 factures d'achat et ~45 jours d'historique de ventes.
 
 ### 3. Frontend (Angular — port 4200)
 
@@ -362,11 +367,10 @@ Les erreurs sont renvoyées au format `{ status, error, message, path, errors }`
 | GET | `/api/stock/alertes` | Produits sous le seuil | tous |
 | GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=` | Journal des mouvements | tous |
 | POST | `/api/stock/ajustements` | Ajustement d'inventaire | ADMIN |
-| GET | `/api/achats?q=&statut=&fournisseurId=&page=` | Commandes paginées | tous |
-| GET/POST/PUT | `/api/achats[/{id}]` | Détail / créer / modifier (brouillon) | tous |
-| POST | `/api/achats/{id}/receptionner` | Réception → entrée en stock + CMUP | tous |
-| POST | `/api/achats/{id}/valider` · `/annuler` | Valider / annuler | ADMIN |
-| DELETE | `/api/achats/{id}` | Supprimer un brouillon | ADMIN |
+| GET | `/api/achats?q=&fournisseurId=&du=&au=&page=` | Factures d'achat paginées | tous |
+| GET | `/api/achats/{id}` | Détail d'un achat | tous |
+| POST | `/api/achats` | Enregistrer un achat → entrée en stock + CMUP | tous |
+| DELETE | `/api/achats/{id}?motif=` | Supprimer un achat → sortie du stock | ADMIN |
 | GET | `/api/ventes?q=&du=&au=&page=` | Ventes paginées | tous |
 | GET | `/api/ventes/{id}` | Détail d'une vente | tous |
 | POST | `/api/ventes` | Enregistrer une vente (validée, stock déduit) | tous |

@@ -1,17 +1,10 @@
-import { ModePaiement, StatutCommandeAchat, StatutStock, TypeMouvement } from './models';
+import { ModePaiement, StatutStock, TypeMouvement } from './models';
 
 /** Libellé + classe CSS de badge. */
 export interface Etiquette {
   label: string;
   cls: string;
 }
-
-export const STATUTS_ACHAT: Record<StatutCommandeAchat, Etiquette> = {
-  BROUILLON: { label: 'Brouillon', cls: 'badge-neutral' },
-  VALIDEE: { label: 'Validée', cls: 'badge-info' },
-  RECEPTIONNEE: { label: 'Réceptionnée', cls: 'badge-success' },
-  ANNULEE: { label: 'Annulée', cls: 'badge-danger' },
-};
 
 export const STATUTS_STOCK: Record<StatutStock, Etiquette> = {
   DISPONIBLE: { label: 'Disponible', cls: 'badge-success' },
@@ -21,7 +14,8 @@ export const STATUTS_STOCK: Record<StatutStock, Etiquette> = {
 
 export const TYPES_MOUVEMENT: Record<TypeMouvement, Etiquette> = {
   STOCK_INITIAL: { label: 'Stock initial', cls: 'badge-neutral' },
-  ENTREE_ACHAT: { label: 'Réception achat', cls: 'badge-success' },
+  ENTREE_ACHAT: { label: 'Entrée achat', cls: 'badge-success' },
+  ANNULATION_ACHAT: { label: 'Achat supprimé', cls: 'badge-danger' },
   SORTIE_VENTE: { label: 'Sortie vente', cls: 'badge-info' },
   RETOUR_VENTE: { label: 'Retour en stock', cls: 'badge-accent' },
   AJUSTEMENT_POSITIF: { label: 'Ajustement +', cls: 'badge-warning' },

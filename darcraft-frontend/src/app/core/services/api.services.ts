@@ -14,7 +14,6 @@ import {
   Parametres,
   Produit,
   ProduitRequest,
-  StatutCommandeAchat,
   StockResume,
   TypeMouvement,
   Utilisateur,
@@ -170,8 +169,9 @@ export class AchatService {
 
   rechercher(f: {
     q?: string;
-    statut?: StatutCommandeAchat | null;
     fournisseurId?: number | null;
+    du?: string | null;
+    au?: string | null;
     page?: number;
     size?: number;
   }): Observable<Page<CommandeAchat>> {
@@ -180,23 +180,13 @@ export class AchatService {
   trouver(id: number): Observable<CommandeAchat> {
     return this.http.get<CommandeAchat>(`${this.url}/${id}`);
   }
+  /** Enregistre l'achat : les articles entrent en stock immédiatement. */
   creer(r: CommandeAchatRequest): Observable<CommandeAchat> {
     return this.http.post<CommandeAchat>(this.url, r);
   }
-  modifier(id: number, r: CommandeAchatRequest): Observable<CommandeAchat> {
-    return this.http.put<CommandeAchat>(`${this.url}/${id}`, r);
-  }
-  valider(id: number): Observable<CommandeAchat> {
-    return this.http.post<CommandeAchat>(`${this.url}/${id}/valider`, {});
-  }
-  receptionner(id: number): Observable<CommandeAchat> {
-    return this.http.post<CommandeAchat>(`${this.url}/${id}/receptionner`, {});
-  }
-  annuler(id: number): Observable<CommandeAchat> {
-    return this.http.post<CommandeAchat>(`${this.url}/${id}/annuler`, {});
-  }
-  supprimer(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.url}/${id}`);
+  /** Administrateur : supprime l'achat et retire ses articles du stock. */
+  supprimer(id: number, motif?: string | null): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`, { params: toParams({ motif }) });
   }
 }
 

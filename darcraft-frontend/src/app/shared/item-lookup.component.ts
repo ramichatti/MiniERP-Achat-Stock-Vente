@@ -33,7 +33,7 @@ const LARGEUR_PANNEAU = 520;
                 <th>N°</th>
                 <th>Description</th>
                 <th class="num">Stock</th>
-                <th class="num">{{ mode() === 'achat' ? 'Coût HT' : 'Prix unitaire' }}</th>
+                <th class="num">{{ mode() === 'achat' ? 'Coût unitaire' : 'Prix unitaire' }}</th>
               </tr>
             </thead>
             <tbody>

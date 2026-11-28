@@ -1,10 +1,10 @@
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Categorie, CommandeAchatRequest, Fournisseur, Produit } from '../../core/models';
-import { TAUX_TVA } from '../../core/referentiels';
 import { AchatService, CategorieService, FournisseurService, ProduitService } from '../../core/services/api.services';
+import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { arrondi3, aujourdhuiIso, calculerLigne } from '../../core/utils';
+import { arrondi3, aujourdhuiIso, calculerLigneVente } from '../../core/utils';
 import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { ItemLookupComponent } from '../../shared/item-lookup.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
@@ -15,11 +15,16 @@ interface LigneEdition {
   cle: number;
   produit: Produit | null;
   quantite: number;
-  prixUnitaireHT: number;
-  tauxTva: number;
+  /** Prix unitaire d'achat (proposé : coût actuel de l'article). */
+  prixUnitaire: number;
+  /** Réduction en dinars sur le total de la ligne. */
+  reduction: number;
 }
 
-/** Document « Commande achat » (création / modification d'un brouillon). */
+/**
+ * Nouvel achat (facture fournisseur) : même principe que la vente.
+ * Pas de statut ni de TVA : l'achat est réceptionné dès l'enregistrement (entrée en stock + CMUP).
+ */
 @Component({
   selector: 'dc-achat-form',
   imports: [RouterLink, TndPipe, FasttabComponent, FactboxComponent, ItemLookupComponent, ProduitFactboxComponent, SelectArticlesComponent],
@@ -33,24 +38,21 @@ export class AchatFormComponent implements OnInit {
   private readonly categorieService = inject(CategorieService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
-  readonly tauxTva = TAUX_TVA;
-  readonly Math = Math;
+  readonly auth = inject(AuthService);
+  readonly aujourdhui = aujourdhuiIso();
 
-  /** Paramètre de route (modification) et ?fournisseur=ID (présélection). */
-  readonly id = input<string>();
+  /** ?fournisseur=ID : présélection depuis la fiche fournisseur. */
   readonly fournisseur = input<string>();
 
   readonly fournisseurs = signal<Fournisseur[]>([]);
   readonly produits = signal<Produit[]>([]);
   readonly categories = signal<Categorie[]>([]);
-  readonly numero = signal<string | null>(null);
   readonly enregistrement = signal(false);
   readonly soumis = signal(false);
   readonly selectOuvert = signal(false);
 
   readonly fournisseurId = signal<number | null>(null);
-  readonly dateCommande = signal(aujourdhuiIso());
-  readonly dateLivraisonPrevue = signal<string>(aujourdhuiIso(7));
+  readonly dateAchat = signal(aujourdhuiIso());
   readonly notes = signal('');
   readonly lignes = signal<LigneEdition[]>([]);
   readonly ligneActive = signal<number | null>(null);
@@ -71,69 +73,51 @@ export class AchatFormComponent implements OnInit {
   });
 
   readonly calculs = computed(() =>
-    this.lignes().map((l) => (l.produit ? calculerLigne(l.prixUnitaireHT, l.quantite, 0, l.tauxTva) : null)),
+    this.lignes().map((l) => (l.produit ? calculerLigneVente(l.prixUnitaire, l.quantite, l.reduction) : null)),
   );
 
   readonly totaux = computed(() => {
     const c = this.calculs().filter((x) => !!x);
-    const ht = arrondi3(c.reduce((s, x) => s + x!.ht, 0));
-    const tva = arrondi3(c.reduce((s, x) => s + x!.tva, 0));
-    return { ht, tva, ttc: arrondi3(ht + tva) };
+    return {
+      reduction: arrondi3(c.reduce((s, x) => s + x!.remise, 0)),
+      total: arrondi3(c.reduce((s, x) => s + x!.montant, 0)),
+    };
   });
 
-  readonly quantiteTotale = computed(() => this.lignesValides().reduce((s, l) => s + l.quantite, 0));
+  readonly articles = computed(() => this.lignesValides().reduce((s, l) => s + l.quantite, 0));
 
   ngOnInit(): void {
     this.fournisseurService.lister(true).subscribe((l) => this.fournisseurs.set(l));
     this.categorieService.lister().subscribe((l) => this.categories.set(l));
     this.produitService.selection().subscribe((l) => this.produits.set(l));
-    const id = Number(this.id());
-    if (id) {
-      this.service.trouver(id).subscribe((c) => {
-        if (c.statut !== 'BROUILLON') {
-          this.toast.warning('Seule une commande en brouillon peut être modifiée');
-          this.router.navigate(['/achats', c.id]);
-          return;
-        }
-        this.numero.set(c.numero);
-        this.fournisseurId.set(c.fournisseurId);
-        this.dateCommande.set(c.dateCommande);
-        this.dateLivraisonPrevue.set(c.dateLivraisonPrevue ?? '');
-        this.notes.set(c.notes ?? '');
-        this.produitService.selection().subscribe((catalogue) => {
-          this.lignes.set(
-            c.lignes.map((l) => ({
-              cle: ++this.compteur,
-              produit: catalogue.find((p) => p.id === l.produitId) ?? null,
-              quantite: l.quantite,
-              prixUnitaireHT: l.prixUnitaireHT,
-              tauxTva: l.tauxTva,
-            })),
-          );
-          this.ajouterLigne();
-        });
-      });
-    } else {
-      const f = Number(this.fournisseur());
-      if (f) this.fournisseurId.set(f);
-      this.ajouterLigne();
-    }
+    const f = Number(this.fournisseur());
+    if (f) this.fournisseurId.set(f);
+    this.ajouterLigne();
   }
 
   ajouterLigne(activer = true): void {
     const cle = ++this.compteur;
-    this.lignes.update((l) => [...l, { cle, produit: null, quantite: 1, prixUnitaireHT: 0, tauxTva: 19 }]);
+    this.lignes.update((l) => [...l, { cle, produit: null, quantite: 1, prixUnitaire: 0, reduction: 0 }]);
     if (activer) this.ligneActive.set(cle);
   }
 
   supprimerLigne(cle: number | null): void {
     if (cle === null) return;
     this.lignes.update((l) => l.filter((x) => x.cle !== cle));
+    if (!this.lignes().length) this.ajouterLigne();
     this.ligneActive.set(this.lignes()[0]?.cle ?? null);
   }
 
   choisirProduit(cle: number, p: Produit): void {
-    this.majLigne(cle, { produit: p, prixUnitaireHT: p.prixAchatHT, tauxTva: p.tauxTva });
+    const existante = this.lignes().find((l) => l.produit?.id === p.id && l.cle !== cle);
+    if (existante) {
+      this.majLigne(existante.cle, { quantite: existante.quantite + 1 });
+      this.supprimerLigne(cle);
+      this.ligneActive.set(existante.cle);
+      this.toast.info(`« ${p.designation} » est déjà dans l'achat : quantité augmentée`);
+      return;
+    }
+    this.majLigne(cle, { produit: p, prixUnitaire: p.prixAchatHT, reduction: 0 });
     this.ligneActive.set(cle);
     if (!this.fournisseurId() && p.fournisseurId) this.fournisseurId.set(p.fournisseurId);
     if (this.lignes().at(-1)?.cle === cle) this.ajouterLigne(false);
@@ -143,15 +127,41 @@ export class AchatFormComponent implements OnInit {
     this.lignes.update((l) => l.map((x) => (x.cle === cle ? { ...x, ...modif } : x)));
   }
 
+  /** Montant maximal de la réduction : prix unitaire x quantité. */
+  maxReduction(l: LigneEdition): number {
+    return arrondi3(l.prixUnitaire * l.quantite);
+  }
+
+  majQuantite(l: LigneEdition, valeur: number): void {
+    const quantite = Math.max(1, Math.floor(valeur) || 1);
+    this.majLigne(l.cle, { quantite, reduction: Math.min(l.reduction, arrondi3(l.prixUnitaire * quantite)) });
+  }
+
+  majPrix(l: LigneEdition, valeur: number): void {
+    const prixUnitaire = Math.max(0, valeur || 0);
+    this.majLigne(l.cle, { prixUnitaire, reduction: Math.min(l.reduction, arrondi3(prixUnitaire * l.quantite)) });
+  }
+
+  majReduction(l: LigneEdition, valeur: number): void {
+    this.majLigne(l.cle, { reduction: Math.min(Math.max(valeur || 0, 0), this.maxReduction(l)) });
+  }
+
   ajouterArticles(choix: ArticleChoisi[]): void {
     this.selectOuvert.set(false);
-    const lignes = this.lignes().filter((l) => l.produit);
+    let lignes = this.lignes().filter((l) => l.produit);
     for (const c of choix) {
-      lignes.push({ cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaireHT: c.produit.prixAchatHT, tauxTva: c.produit.tauxTva });
+      const existante = lignes.find((l) => l.produit!.id === c.produit.id);
+      if (existante) {
+        lignes = lignes.map((l) => (l === existante ? { ...l, quantite: l.quantite + c.quantite } : l));
+      } else {
+        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaire: c.produit.prixAchatHT, reduction: 0 }];
+      }
     }
     this.lignes.set(lignes);
     if (!this.fournisseurId() && choix[0]?.produit.fournisseurId) this.fournisseurId.set(choix[0].produit.fournisseurId);
-    this.ajouterLigne();
+    this.ajouterLigne(false);
+    this.ligneActive.set(lignes.at(-1)?.cle ?? null);
+    this.toast.success(`${choix.length} article(s) ajouté(s)`);
   }
 
   enregistrer(): void {
@@ -162,26 +172,24 @@ export class AchatFormComponent implements OnInit {
     }
     const lignes = this.lignesValides();
     if (!lignes.length) {
-      this.toast.warning('La commande doit contenir au moins une ligne');
+      this.toast.warning('Ajoutez au moins un article à l’achat');
       return;
     }
     const requete: CommandeAchatRequest = {
       fournisseurId: this.fournisseurId()!,
-      dateCommande: this.dateCommande() || null,
-      dateLivraisonPrevue: this.dateLivraisonPrevue() || null,
+      dateAchat: this.dateAchat() || null,
       notes: this.notes().trim() || null,
       lignes: lignes.map((l) => ({
         produitId: l.produit!.id,
         quantite: l.quantite,
-        prixUnitaireHT: l.prixUnitaireHT,
-        tauxTva: l.tauxTva,
+        prixUnitaire: l.prixUnitaire,
+        reduction: l.reduction,
       })),
     };
-    const id = Number(this.id());
     this.enregistrement.set(true);
-    (id ? this.service.modifier(id, requete) : this.service.creer(requete)).subscribe({
+    this.service.creer(requete).subscribe({
       next: (c) => {
-        this.toast.success(id ? `Commande ${c.numero} mise à jour` : `Commande ${c.numero} enregistrée (brouillon)`);
+        this.toast.success(`Achat ${c.numero} enregistré — ${c.nombreArticles} article(s) entrés en stock`);
         this.router.navigate(['/achats', c.id]);
       },
       error: () => this.enregistrement.set(false),

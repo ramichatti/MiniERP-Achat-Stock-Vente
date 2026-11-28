@@ -1,54 +1,60 @@
 import { DatePipe } from '@angular/common';
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CommandeAchat, Fournisseur, Page, StatutCommandeAchat } from '../../core/models';
+import { CommandeAchat, Fournisseur, Page } from '../../core/models';
 import { AchatService, FournisseurService } from '../../core/services/api.services';
-import { debounce } from '../../core/utils';
-import { BadgeComponent } from '../../shared/badge.component';
+import { aujourdhuiIso, debounce } from '../../core/utils';
 import { FactboxComponent } from '../../shared/bc.components';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { TndPipe } from '../../shared/tnd.pipe';
 
+type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
+
+/** Liste des factures d'achat (toutes réceptionnées : entrées en stock à l'enregistrement). */
 @Component({
   selector: 'dc-achats-list',
-  imports: [RouterLink, DatePipe, TndPipe, BadgeComponent, PaginatorComponent, FactboxComponent],
+  imports: [RouterLink, DatePipe, TndPipe, PaginatorComponent, FactboxComponent],
   template: `
     <div class="bc-page">
       <div class="bc-head">
         <div class="bc-crumb">Achats</div>
         <div class="bc-title">
-          <h1>Commandes d’achat</h1>
-          <span class="bc-count">{{ resultat()?.totalElements ?? 0 }} documents</span>
+          <h1>Factures d’achat</h1>
+          <span class="bc-count">{{ resultat()?.totalElements ?? 0 }} factures</span>
         </div>
       </div>
 
       <div class="cmdbar">
-        <a class="cmd" routerLink="/achats/nouvelle"><i class="bi bi-plus-lg"></i> Nouveau</a>
+        <a class="cmd" routerLink="/achats/nouveau" [queryParams]="fournisseurId() ? { fournisseur: fournisseurId() } : {}"><i class="bi bi-plus-lg"></i> Nouvel achat</a>
         <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> Afficher</button>
-        <button class="cmd" [disabled]="selection()?.statut !== 'BROUILLON'" (click)="modifier()"><i class="bi bi-pencil"></i> Modifier</button>
         <span class="cmd-sep"></span>
         <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> Fournisseurs</a>
         <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
         <div class="cmd-search">
           <i class="bi bi-search"></i>
-          <input placeholder="Rechercher (n°, fournisseur)" [value]="q()" (input)="rechercher($any($event.target).value)" />
+          <input placeholder="Rechercher (n°, fournisseur, remarque)" [value]="q()" (input)="rechercher($any($event.target).value)" />
         </div>
       </div>
 
       <div class="views">
-        @for (s of statuts; track s.label) {
-          <button [class.active]="statut() === s.valeur" (click)="changerStatut(s.valeur)">{{ s.label }}</button>
+        @for (p of periodes; track p.valeur) {
+          <button [class.active]="periode() === p.valeur" (click)="changerPeriode(p.valeur)">{{ p.label }}</button>
         }
       </div>
 
       <div class="filters">
-        <span class="lbl">Fournisseur :</span>
+        <span class="lbl">Fournisseur</span>
         <select class="input" (change)="changerFournisseur(+$any($event.target).value || null)">
           <option value="">Tous</option>
           @for (f of fournisseurs(); track f.id) {
             <option [value]="f.id" [selected]="f.id === fournisseurId()">{{ f.raisonSociale }}</option>
           }
         </select>
+        <span class="lbl">Date d’achat du</span>
+        <input class="input" type="date" style="min-width: 0; width: 150px" [value]="du() ?? ''" (change)="dates($any($event.target).value, au())" />
+        <span class="lbl">au</span>
+        <input class="input" type="date" style="min-width: 0; width: 150px" [value]="au() ?? ''" (change)="dates(du(), $any($event.target).value)" />
+        <span class="ms-auto lbl">Total de la page : <strong style="color: var(--bc-text)">{{ totalPage() | tnd }}</strong></span>
       </div>
 
       @if (chargement()) { <div class="loading-bar"></div> }
@@ -60,40 +66,34 @@ import { TndPipe } from '../../shared/tnd.pipe';
               <thead>
                 <tr>
                   <th>N°</th>
-                  <th>Date commande</th>
+                  <th>Date d’achat</th>
                   <th>N° fournisseur</th>
                   <th>Nom du fournisseur</th>
-                  <th>Date de réception prévue</th>
-                  <th class="num">Montant HT</th>
-                  <th class="num">Montant TTC</th>
-                  <th>Statut</th>
+                  <th>Saisi par</th>
+                  <th class="num">Articles</th>
+                  <th class="num">Réductions</th>
+                  <th class="num">Montant total</th>
                 </tr>
               </thead>
               <tbody>
                 @for (c of resultat()?.content ?? []; track c.id) {
-                  <tr [class.selected]="selection()?.id === c.id" [class.inactive]="c.statut === 'ANNULEE'" (click)="selectionner(c)" (dblclick)="ouvrir(c)">
+                  <tr [class.selected]="selection()?.id === c.id" (click)="selectionner(c)" (dblclick)="ouvrir(c)">
                     <td><a class="mono" [routerLink]="['/achats', c.id]" (click)="$event.stopPropagation()">{{ c.numero }}</a></td>
-                    <td>{{ c.dateCommande | date: 'dd/MM/yyyy' }}</td>
+                    <td class="nowrap">{{ c.dateAchat | date: 'dd/MM/yyyy' }}</td>
                     <td class="mono">{{ c.fournisseurCode }}</td>
                     <td>{{ c.fournisseurNom }}</td>
-                    <td>
-                      @if (c.statut === 'RECEPTIONNEE') {
-                        <span class="text-success"><i class="bi bi-check2"></i> Reçue le {{ c.dateReception | date: 'dd/MM/yyyy' }}</span>
-                      } @else {
-                        {{ c.dateLivraisonPrevue ? (c.dateLivraisonPrevue | date: 'dd/MM/yyyy') : '' }}
-                      }
-                    </td>
-                    <td class="num">{{ c.totalHT | tnd: false }}</td>
-                    <td class="num fw-600">{{ c.totalTTC | tnd: false }}</td>
-                    <td><dc-badge domaine="achat" [valeur]="c.statut" /></td>
+                    <td>{{ c.creePar }}</td>
+                    <td class="num">{{ c.nombreArticles }}</td>
+                    <td class="num text-muted">{{ c.totalRemise > 0 ? (c.totalRemise | tnd: false) : '' }}</td>
+                    <td class="num fw-600">{{ c.montantTotal | tnd: false }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="8"><div class="empty"><i class="bi bi-cart"></i>Aucune commande à afficher</div></td></tr>
+                  <tr><td colspan="8"><div class="empty"><i class="bi bi-cart"></i>Aucun achat sur cette période</div></td></tr>
                 }
               </tbody>
             </table>
           </div>
-          <dc-paginator [page]="page()" [pages]="resultat()?.totalPages ?? 0" [total]="resultat()?.totalElements ?? 0" [taille]="taille" libelle="commandes" (pageChange)="allerPage($event)" />
+          <dc-paginator [page]="page()" [pages]="resultat()?.totalPages ?? 0" [total]="resultat()?.totalElements ?? 0" [taille]="taille" libelle="factures" (pageChange)="allerPage($event)" />
         </div>
 
         <aside class="factbox-pane">
@@ -105,21 +105,22 @@ import { TndPipe } from '../../shared/tnd.pipe';
               @if (c.fournisseurTelephone) { <div class="fb-row"><span>Téléphone</span><span>{{ c.fournisseurTelephone }}</span></div> }
               @if (c.fournisseurAdresse) { <div class="fb-row"><span>Adresse</span><span>{{ c.fournisseurAdresse }}</span></div> }
             } @else {
-              <div class="fb-empty">Sélectionnez une commande.</div>
+              <div class="fb-empty">Sélectionnez un achat.</div>
             }
           </dc-factbox>
           @if (detail(); as c) {
             <dc-factbox titre="Lignes">
               @for (l of c.lignes; track l.id) {
-                <div class="fb-row"><span>{{ l.quantite }} × {{ l.produitDesignation }}</span><span>{{ l.montantTTC | tnd: false }}</span></div>
+                <div class="fb-row">
+                  <span>{{ l.quantite }} × {{ l.produitDesignation }}@if (l.reduction > 0) { <span class="text-success"> (−{{ l.reduction | tnd: false }})</span> }</span>
+                  <span>{{ l.montantLigne | tnd: false }}</span>
+                </div>
               }
             </dc-factbox>
-            <dc-factbox titre="Statistiques">
-              <div class="fb-row"><span>Montant HT</span><span>{{ c.totalHT | tnd }}</span></div>
-              <div class="fb-row"><span>TVA</span><span>{{ c.totalTVA | tnd }}</span></div>
-              <div class="fb-row"><span>Montant TTC</span><span class="fb-big">{{ c.totalTTC | tnd }}</span></div>
-              <div class="fb-row"><span>Créée par</span><span>{{ c.creePar }}</span></div>
-              @if (c.receptionnePar) { <div class="fb-row"><span>Réceptionnée par</span><span>{{ c.receptionnePar }}</span></div> }
+            <dc-factbox titre="Total">
+              @if (c.totalRemise > 0) { <div class="fb-row"><span>Réductions</span><span>−{{ c.totalRemise | tnd }}</span></div> }
+              <div class="fb-row"><span>Montant total</span><span class="fb-big">{{ c.montantTotal | tnd }}</span></div>
+              <div class="fb-row"><span>Entré en stock le</span><span>{{ c.dateReception | date: 'dd/MM/yyyy HH:mm' }}</span></div>
             </dc-factbox>
           }
         </aside>
@@ -132,16 +133,17 @@ export class AchatsListComponent {
   private readonly fournisseurService = inject(FournisseurService);
   private readonly router = inject(Router);
 
-  readonly statutParam = input<string | undefined>(undefined, { alias: 'statut' });
+  /** Paramètres d'URL : ?periode=jour, ?q=ACH-…, ?fournisseur=ID */
+  readonly periodeParam = input<string | undefined>(undefined, { alias: 'periode' });
   readonly qParam = input<string | undefined>(undefined, { alias: 'q' });
   readonly fournisseurParam = input<string | undefined>(undefined, { alias: 'fournisseur' });
 
-  readonly statuts: { valeur: StatutCommandeAchat | null; label: string }[] = [
-    { valeur: null, label: 'Toutes' },
-    { valeur: 'BROUILLON', label: 'Brouillons' },
-    { valeur: 'VALIDEE', label: 'À réceptionner' },
-    { valeur: 'RECEPTIONNEE', label: 'Réceptionnées' },
-    { valeur: 'ANNULEE', label: 'Annulées' },
+  readonly periodes: { valeur: Periode; label: string }[] = [
+    { valeur: 'tout', label: 'Tous les achats' },
+    { valeur: 'jour', label: 'Aujourd’hui' },
+    { valeur: '7j', label: '7 derniers jours' },
+    { valeur: '30j', label: '30 derniers jours' },
+    { valeur: 'mois', label: 'Ce mois-ci' },
   ];
 
   readonly resultat = signal<Page<CommandeAchat> | null>(null);
@@ -150,10 +152,14 @@ export class AchatsListComponent {
   readonly selection = signal<CommandeAchat | null>(null);
   readonly detail = signal<CommandeAchat | null>(null);
   readonly q = signal('');
-  readonly statut = signal<StatutCommandeAchat | null>(null);
+  readonly periode = signal<Periode | null>('tout');
+  readonly du = signal<string | null>(null);
+  readonly au = signal<string | null>(null);
   readonly fournisseurId = signal<number | null>(null);
   readonly page = signal(0);
   readonly taille = 15;
+
+  readonly totalPage = computed(() => (this.resultat()?.content ?? []).reduce((s, c) => s + c.montantTotal, 0));
 
   private readonly rechercheDifferee = debounce(() => {
     this.page.set(0);
@@ -163,13 +169,13 @@ export class AchatsListComponent {
   constructor() {
     this.fournisseurService.lister().subscribe((l) => this.fournisseurs.set(l));
     effect(() => {
-      const statut = (this.statutParam() as StatutCommandeAchat | undefined) ?? null;
+      const periode = this.periodeParam() as Periode | undefined;
       const q = this.qParam() ?? '';
       const f = Number(this.fournisseurParam()) || null;
       untracked(() => {
-        this.statut.set(statut);
         this.q.set(q);
         this.fournisseurId.set(f);
+        this.appliquerPeriode(periode ?? 'tout');
         this.page.set(0);
         this.charger();
       });
@@ -179,7 +185,7 @@ export class AchatsListComponent {
   charger(): void {
     this.chargement.set(true);
     this.service
-      .rechercher({ q: this.q(), statut: this.statut(), fournisseurId: this.fournisseurId(), page: this.page(), size: this.taille })
+      .rechercher({ q: this.q(), fournisseurId: this.fournisseurId(), du: this.du(), au: this.au(), page: this.page(), size: this.taille })
       .subscribe({
         next: (r) => {
           this.resultat.set(r);
@@ -207,8 +213,8 @@ export class AchatsListComponent {
     this.rechercheDifferee();
   }
 
-  changerStatut(s: StatutCommandeAchat | null): void {
-    this.statut.set(s);
+  changerPeriode(p: Periode): void {
+    this.appliquerPeriode(p);
     this.page.set(0);
     this.charger();
   }
@@ -219,6 +225,21 @@ export class AchatsListComponent {
     this.charger();
   }
 
+  dates(du: string | null, au: string | null): void {
+    this.periode.set(null);
+    this.du.set(du || null);
+    this.au.set(au || null);
+    this.page.set(0);
+    this.charger();
+  }
+
+  private appliquerPeriode(p: Periode): void {
+    this.periode.set(p);
+    const jours = p === 'jour' ? 0 : p === '7j' ? 6 : p === '30j' ? 29 : p === 'mois' ? new Date().getDate() - 1 : null;
+    this.du.set(jours === null ? null : aujourdhuiIso(-jours));
+    this.au.set(jours === null ? null : aujourdhuiIso());
+  }
+
   allerPage(p: number): void {
     this.page.set(p);
     this.charger();
@@ -226,10 +247,5 @@ export class AchatsListComponent {
 
   ouvrir(c: CommandeAchat): void {
     this.router.navigate(['/achats', c.id]);
-  }
-
-  modifier(): void {
-    const c = this.selection();
-    if (c) this.router.navigate(['/achats', c.id, 'modifier']);
   }
 }

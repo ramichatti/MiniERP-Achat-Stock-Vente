@@ -18,8 +18,8 @@
       </button>
       <span class="cmd-sep"></span>
     }
-    <a class="cmd" [class.disabled]="!selection()" routerLink="/achats" [queryParams]="{ fournisseur: selection()?.id }"><i class="bi bi-cart-check"></i> Commandes</a>
-    <a class="cmd" routerLink="/achats/nouvelle"><i class="bi bi-cart-plus"></i> Nouvelle commande</a>
+    <a class="cmd" [class.disabled]="!selection()" routerLink="/achats" [queryParams]="{ fournisseur: selection()?.id }"><i class="bi bi-receipt-cutoff"></i> Factures d’achat</a>
+    <a class="cmd" routerLink="/achats/nouveau" [queryParams]="selection() ? { fournisseur: selection()!.id } : {}"><i class="bi bi-cart-plus"></i> Nouvel achat</a>
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
@@ -94,8 +94,8 @@
           <div class="fb-row"><span>Ville</span><span>{{ f.ville ?? '—' }}{{ f.gouvernorat ? ' (' + f.gouvernorat + ')' : '' }}</span></div>
         </dc-factbox>
         <dc-factbox titre="Achats">
-          <div class="fb-row"><span>Commandes d’achat</span><a routerLink="/achats" [queryParams]="{ fournisseur: f.id }">Afficher</a></div>
-          <div class="fb-row"><span>Nouvelle commande</span><a routerLink="/achats/nouvelle" [queryParams]="{ fournisseur: f.id }">Créer</a></div>
+          <div class="fb-row"><span>Factures d’achat</span><a routerLink="/achats" [queryParams]="{ fournisseur: f.id }">Afficher</a></div>
+          <div class="fb-row"><span>Nouvel achat</span><a routerLink="/achats/nouveau" [queryParams]="{ fournisseur: f.id }">Créer</a></div>
           @if (f.notes) { <div class="fb-row"><span>Remarques</span><span>{{ f.notes }}</span></div> }
         </dc-factbox>
       }

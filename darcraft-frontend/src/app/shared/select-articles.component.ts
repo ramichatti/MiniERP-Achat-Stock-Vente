@@ -34,7 +34,7 @@ export interface ArticleChoisi {
               <th>Description</th>
               <th>Catégorie</th>
               <th class="num">Stock</th>
-              <th class="num">{{ mode() === 'achat' ? 'Coût unitaire HT' : 'Prix unitaire' }}</th>
+              <th class="num">{{ mode() === 'achat' ? 'Coût unitaire' : 'Prix unitaire' }}</th>
               <th class="num" style="width: 110px">Quantité</th>
             </tr>
           </thead>

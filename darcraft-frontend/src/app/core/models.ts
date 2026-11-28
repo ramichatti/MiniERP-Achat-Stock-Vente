@@ -3,12 +3,12 @@
 // ============================================================
 
 export type Role = 'ADMIN' | 'EMPLOYE';
-export type StatutCommandeAchat = 'BROUILLON' | 'VALIDEE' | 'RECEPTIONNEE' | 'ANNULEE';
 export type ModePaiement = 'ESPECES' | 'CARTE_BANCAIRE' | 'CHEQUE' | 'VIREMENT';
 export type StatutStock = 'DISPONIBLE' | 'ALERTE' | 'RUPTURE';
 export type TypeMouvement =
   | 'STOCK_INITIAL'
   | 'ENTREE_ACHAT'
+  | 'ANNULATION_ACHAT'
   | 'SORTIE_VENTE'
   | 'RETOUR_VENTE'
   | 'AJUSTEMENT_POSITIF'
@@ -159,6 +159,7 @@ export interface StockResume {
 }
 
 // ---------- Achats ----------
+/** Ligne de facture d'achat : PU x quantité - réduction (montant en dinars sur toute la ligne). */
 export interface LigneCommandeAchat {
   id: number;
   produitId: number;
@@ -166,13 +167,12 @@ export interface LigneCommandeAchat {
   produitDesignation: string;
   unite: string;
   quantite: number;
-  prixUnitaireHT: number;
-  tauxTva: number;
-  montantHT: number;
-  montantTVA: number;
-  montantTTC: number;
+  prixUnitaire: number;
+  reduction: number;
+  montantLigne: number;
 }
 
+/** Facture d'achat fournisseur : réceptionnée (entrée en stock) dès l'enregistrement. */
 export interface CommandeAchat {
   id: number;
   numero: string;
@@ -182,27 +182,23 @@ export interface CommandeAchat {
   fournisseurMatricule: string | null;
   fournisseurAdresse: string | null;
   fournisseurTelephone: string | null;
-  dateCommande: string;
-  dateLivraisonPrevue: string | null;
+  dateAchat: string;
   dateReception: string | null;
-  statut: StatutCommandeAchat;
-  totalHT: number;
-  totalTVA: number;
-  totalTTC: number;
+  totalRemise: number;
+  montantTotal: number;
   notes: string | null;
   creePar: string | null;
-  receptionnePar: string | null;
   nombreLignes: number;
+  nombreArticles: number;
   createdAt: string;
   lignes: LigneCommandeAchat[];
 }
 
 export interface CommandeAchatRequest {
   fournisseurId: number;
-  dateCommande: string | null;
-  dateLivraisonPrevue: string | null;
+  dateAchat: string | null;
   notes: string | null;
-  lignes: { produitId: number; quantite: number; prixUnitaireHT: number; tauxTva: number }[];
+  lignes: { produitId: number; quantite: number; prixUnitaire: number; reduction: number }[];
 }
 
 // ---------- Ventes ----------
@@ -278,8 +274,8 @@ export interface Dashboard {
   ventesMois: number;
   panierMoyen: number;
   achatsMois: number;
-  commandesBrouillon: number;
-  commandesEnAttente: number;
+  nombreAchatsMois: number;
+  achatsJour: number;
   valeurStock: number;
   produitsActifs: number;
   produitsEnAlerte: number;

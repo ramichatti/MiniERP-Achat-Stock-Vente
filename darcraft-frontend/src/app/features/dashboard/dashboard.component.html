@@ -24,7 +24,7 @@
         <div class="menu-overlay" (click)="menuNouveau.set(false)"></div>
         <div class="cmd-dropdown">
           <a routerLink="/ventes/nouvelle"><i class="bi bi-receipt"></i> Vente</a>
-          <a routerLink="/achats/nouvelle"><i class="bi bi-cart-plus"></i> Commande d’achat</a>
+          <a routerLink="/achats/nouveau"><i class="bi bi-cart-plus"></i> Achat</a>
           @if (auth.estAdmin()) {
             <a routerLink="/produits" [queryParams]="{ nouveau: 1 }"><i class="bi bi-box"></i> Article</a>
             <a routerLink="/fournisseurs" [queryParams]="{ nouveau: 1 }"><i class="bi bi-building"></i> Fournisseur</a>
@@ -34,7 +34,7 @@
     </div>
     <span class="cmd-sep"></span>
     <a class="cmd" routerLink="/ventes"><i class="bi bi-receipt"></i> Factures de vente</a>
-    <a class="cmd" routerLink="/achats"><i class="bi bi-cart-check"></i> Commandes d’achat</a>
+    <a class="cmd" routerLink="/achats"><i class="bi bi-receipt-cutoff"></i> Factures d’achat</a>
     <a class="cmd" routerLink="/produits"><i class="bi bi-box-seam"></i> Articles</a>
     <a class="cmd" routerLink="/stock"><i class="bi bi-clipboard-data"></i> État du stock</a>
     <span class="cmd-sep"></span>
@@ -63,11 +63,9 @@
             <div class="cue-group">
               <h3>Achats</h3>
               <div class="cues">
-                <dc-cue libelle="Commandes en brouillon" [valeur]="d.commandesBrouillon" lien="/achats" [params]="{ statut: 'BROUILLON' }"
-                  [style]="d.commandesBrouillon ? 'ambigu' : 'neutre'" />
-                <dc-cue libelle="Commandes à réceptionner" [valeur]="d.commandesEnAttente" lien="/achats" [params]="{ statut: 'VALIDEE' }"
-                  [style]="d.commandesEnAttente ? 'ambigu' : 'neutre'" />
-                <dc-cue libelle="Achats reçus ce mois (DT)" [valeur]="dt(d.achatsMois)" lien="/achats" [params]="{ statut: 'RECEPTIONNEE' }" />
+                <dc-cue libelle="Achats du jour" [valeur]="d.achatsJour" lien="/achats" [params]="{ periode: 'jour' }" />
+                <dc-cue libelle="Achats du mois" [valeur]="d.nombreAchatsMois" lien="/achats" [params]="{ periode: 'mois' }" />
+                <dc-cue libelle="Achats du mois (DT)" [valeur]="dt(d.achatsMois)" lien="/achats" [params]="{ periode: 'mois' }" />
               </div>
             </div>
             <div class="cue-group">
