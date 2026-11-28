@@ -18,6 +18,7 @@ import tn.darcraft.erp.produit.CategorieRepository;
 import tn.darcraft.erp.produit.Produit;
 import tn.darcraft.erp.produit.ProduitService;
 import tn.darcraft.erp.produit.dto.ProduitRequest;
+import tn.darcraft.erp.stock.StockService;
 import tn.darcraft.erp.utilisateur.Role;
 import tn.darcraft.erp.utilisateur.Utilisateur;
 import tn.darcraft.erp.utilisateur.UtilisateurRepository;
@@ -35,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -44,7 +46,8 @@ import java.util.Set;
  * Initialise la base au premier démarrage :
  * - toujours : un compte administrateur ;
  * - si darcraft.demo-data=true : employés, catégories, fournisseurs, produits artisanaux,
- *   commandes d'achat et ~45 jours d'historique de ventes pour un tableau de bord réaliste.
+ *   achats (stock d'ouverture + réassorts) et ~45 jours d'historique de ventes.
+ * Le stock ne vient que des achats (+) et ne sort que par les ventes (−).
  */
 @Component
 @RequiredArgsConstructor
@@ -60,11 +63,14 @@ public class DataInitializer implements CommandLineRunner {
     private final ProduitService produitService;
     private final AchatService achatService;
     private final VenteService venteService;
+    private final StockService stockService;
 
     @Value("${darcraft.demo-data:true}")
     private boolean demoData;
 
     private final Map<String, Produit> produits = new HashMap<>();
+    /** Stock d'ouverture par fournisseur : acheté avant la première vente. */
+    private final Map<Long, List<LigneCommandeAchatRequest>> ouverture = new LinkedHashMap<>();
 
     @Override
     @Transactional
@@ -88,9 +94,12 @@ public class DataInitializer implements CommandLineRunner {
         Map<String, Long> fournisseurs = creerFournisseurs();
 
         LocalDateTime maintenant = LocalDateTime.now();
-        creerProduits(categories, fournisseurs, admin, maintenant.minusDays(50));
-        creerCommandesAchat(fournisseurs, admin, employe, LocalDate.now());
+        creerProduits(categories, fournisseurs);
+        creerAchatsOuverture(admin, maintenant.minusDays(50));
+        // Les ventes ne consomment que le stock d'ouverture ; les réassorts récents arrivent ensuite.
         int nbVentes = creerHistoriqueVentes(List.of(admin, employe), maintenant);
+        creerCommandesAchat(fournisseurs, admin, employe, LocalDate.now());
+        stockService.recalculerTout();
 
         log.info("Données de démonstration DarCraft créées : {} produits, {} ventes.", produits.size(), nbVentes);
     }
@@ -163,67 +172,78 @@ public class DataInitializer implements CommandLineRunner {
 
     // ------------------------------------------------------------------ produits
 
-    private void creerProduits(Map<String, Categorie> cat, Map<String, Long> frs, Utilisateur admin,
-                               LocalDateTime date) {
+    private void creerProduits(Map<String, Categorie> cat, Map<String, Long> frs) {
         produit("CER-001", "Plat décoratif Nabeul Ø40 cm", "Plat peint à la main, motifs floraux bleus et jaunes",
-                cat.get("CER"), frs.get("NABEUL"), "Nabeul", "Céramique émaillée", "45.000", "85.000", 4, 18, admin, date);
+                cat.get("CER"), frs.get("NABEUL"), "Nabeul", "Céramique émaillée", "45.000", "85.000", 4, 18);
         produit("CER-002", "Service à thé céramique (6 tasses)", "Théière, plateau et 6 verres en céramique peinte",
-                cat.get("CER"), frs.get("NABEUL"), "Nabeul", "Céramique", "60.000", "115.000", 3, 12, admin, date);
+                cat.get("CER"), frs.get("NABEUL"), "Nabeul", "Céramique", "60.000", "115.000", 3, 12);
         produit("CER-003", "Jarre berbère Sejnane", "Poterie modelée à la main par les femmes de Sejnane (UNESCO)",
-                cat.get("CER"), frs.get("SEJNANE"), "Sejnane", "Argile", "70.000", "140.000", 2, 8, admin, date);
+                cat.get("CER"), frs.get("SEJNANE"), "Sejnane", "Argile", "70.000", "140.000", 2, 8);
         produit("CER-004", "Assiette murale motif poisson", "Assiette décorative, symbole porte-bonheur",
-                cat.get("CER"), frs.get("NABEUL"), "Nabeul", "Céramique", "18.000", "38.000", 6, 35, admin, date);
+                cat.get("CER"), frs.get("NABEUL"), "Nabeul", "Céramique", "18.000", "38.000", 6, 35);
         produit("CER-005", "Poupée Sejnane en terre cuite", "Figurine traditionnelle peinte",
-                cat.get("CER"), frs.get("SEJNANE"), "Sejnane", "Terre cuite", "22.000", "48.000", 4, 15, admin, date);
+                cat.get("CER"), frs.get("SEJNANE"), "Sejnane", "Terre cuite", "22.000", "48.000", 4, 15);
         produit("TAP-001", "Mergoum Gafsa 150x200", "Tapis tissé main en laine naturelle",
-                cat.get("TAP"), frs.get("KAIROUAN"), "Gafsa", "Laine", "380.000", "690.000", 1, 6, admin, date);
+                cat.get("TAP"), frs.get("KAIROUAN"), "Gafsa", "Laine", "380.000", "690.000", 1, 6);
         produit("TAP-002", "Tapis Kairouan Alloucha 120x180", "Tapis noué main, laine écrue Alloucha",
-                cat.get("TAP"), frs.get("KAIROUAN"), "Kairouan", "Laine", "520.000", "950.000", 2, 1, admin, date);
+                cat.get("TAP"), frs.get("KAIROUAN"), "Kairouan", "Laine", "520.000", "950.000", 2, 1);
         produit("TAP-003", "Kilim berbère 80x150", "Kilim aux motifs géométriques berbères",
-                cat.get("TAP"), frs.get("KAIROUAN"), "Kairouan", "Laine", "160.000", "310.000", 2, 9, admin, date);
+                cat.get("TAP"), frs.get("KAIROUAN"), "Kairouan", "Laine", "160.000", "310.000", 2, 9);
         produit("CUI-001", "Plateau en cuivre ciselé Ø50 cm", "Plateau gravé à la main, Souk En-Nhas",
-                cat.get("CUI"), frs.get("CUIVRE"), "Tunis Médina", "Cuivre", "95.000", "180.000", 2, 7, admin, date);
+                cat.get("CUI"), frs.get("CUIVRE"), "Tunis Médina", "Cuivre", "95.000", "180.000", 2, 7);
         produit("CUI-002", "Lanterne en cuivre ajourée", "Lanterne orientale à motifs ajourés",
-                cat.get("CUI"), frs.get("CUIVRE"), "Tunis Médina", "Cuivre", "55.000", "110.000", 4, 3, admin, date);
+                cat.get("CUI"), frs.get("CUIVRE"), "Tunis Médina", "Cuivre", "55.000", "110.000", 4, 3);
         produit("CUI-003", "Théière traditionnelle en cuivre", "Théière martelée et ciselée",
-                cat.get("CUI"), frs.get("CUIVRE"), "Tunis Médina", "Cuivre", "40.000", "79.000", 3, 14, admin, date);
+                cat.get("CUI"), frs.get("CUIVRE"), "Tunis Médina", "Cuivre", "40.000", "79.000", 3, 14);
         produit("BIJ-001", "Khomsa (main de Fatma) en argent", "Pendentif porte-bonheur en argent 925",
-                cat.get("BIJ"), frs.get("DJERBA"), "Djerba", "Argent", "35.000", "75.000", 5, 25, admin, date);
+                cat.get("BIJ"), frs.get("DJERBA"), "Djerba", "Argent", "35.000", "75.000", 5, 25);
         produit("BIJ-002", "Bracelet berbère en argent ciselé", "Bracelet large gravé de motifs berbères",
-                cat.get("BIJ"), frs.get("DJERBA"), "Djerba", "Argent", "85.000", "165.000", 3, 10, admin, date);
+                cat.get("BIJ"), frs.get("DJERBA"), "Djerba", "Argent", "85.000", "165.000", 3, 10);
         produit("BIJ-003", "Fibule (khlel) en argent", "Fibule traditionnelle de costume tunisien",
-                cat.get("BIJ"), frs.get("DJERBA"), "Djerba", "Argent", "120.000", "240.000", 3, 2, admin, date);
+                cat.get("BIJ"), frs.get("DJERBA"), "Djerba", "Argent", "120.000", "240.000", 3, 2);
         produit("VAN-001", "Panier en alfa tressé", "Panier tressé à la main, anses en cuir",
-                cat.get("VAN"), frs.get("VANNERIE"), "Kasserine", "Alfa", "12.000", "28.000", 8, 40, admin, date);
+                cat.get("VAN"), frs.get("VANNERIE"), "Kasserine", "Alfa", "12.000", "28.000", 8, 40);
         produit("VAN-002", "Couffin en palmier de Djerba", "Couffin de plage traditionnel",
-                cat.get("VAN"), frs.get("VANNERIE"), "Djerba", "Palmier", "15.000", "35.000", 8, 30, admin, date);
+                cat.get("VAN"), frs.get("VANNERIE"), "Djerba", "Palmier", "15.000", "35.000", 8, 30);
         produit("VAN-003", "Chapeau de paille Mdhalla", "Chapeau traditionnel à larges bords",
-                cat.get("VAN"), frs.get("VANNERIE"), "Kasserine", "Alfa", "10.000", "25.000", 6, 28, admin, date);
+                cat.get("VAN"), frs.get("VANNERIE"), "Kasserine", "Alfa", "10.000", "25.000", 6, 28);
         produit("BOI-001", "Planche à découper en olivier", "Planche massive en bois d'olivier de Sfax",
-                cat.get("BOI"), frs.get("SFAX"), "Sfax", "Bois d'olivier", "22.000", "48.000", 5, 24, admin, date);
+                cat.get("BOI"), frs.get("SFAX"), "Sfax", "Bois d'olivier", "22.000", "48.000", 5, 24);
         produit("BOI-002", "Saladier en bois d'olivier Ø30", "Saladier tourné d'une seule pièce",
-                cat.get("BOI"), frs.get("SFAX"), "Sfax", "Bois d'olivier", "38.000", "78.000", 4, 14, admin, date);
+                cat.get("BOI"), frs.get("SFAX"), "Sfax", "Bois d'olivier", "38.000", "78.000", 4, 14);
         produit("BOI-003", "Set de 6 cuillères en olivier", "Cuillères sculptées à la main",
-                cat.get("BOI"), frs.get("SFAX"), "Sfax", "Bois d'olivier", "14.000", "32.000", 6, 30, admin, date);
+                cat.get("BOI"), frs.get("SFAX"), "Sfax", "Bois d'olivier", "14.000", "32.000", 6, 30);
         produit("TEX-001", "Chéchia rouge traditionnelle", "Chéchia en laine feutrée, Souk Ech-Chaouachia",
-                cat.get("TEX"), frs.get("TEXTILE"), "Tunis Médina", "Laine feutrée", "25.000", "55.000", 5, 22, admin, date);
+                cat.get("TEX"), frs.get("TEXTILE"), "Tunis Médina", "Laine feutrée", "25.000", "55.000", 5, 22);
         produit("TEX-002", "Fouta tissée main en coton", "Fouta traditionnelle à rayures",
-                cat.get("TEX"), frs.get("TEXTILE"), "Mahdia", "Coton", "14.000", "32.000", 10, 45, admin, date);
+                cat.get("TEX"), frs.get("TEXTILE"), "Mahdia", "Coton", "14.000", "32.000", 10, 45);
         produit("TEX-003", "Jebba homme en lin brodée", "Tenue traditionnelle brodée à la main",
-                cat.get("TEX"), frs.get("TEXTILE"), "Tunis Médina", "Lin", "180.000", "350.000", 2, 0, admin, date);
+                cat.get("TEX"), frs.get("TEXTILE"), "Tunis Médina", "Lin", "180.000", "350.000", 2, 0);
         produit("CUR-001", "Sac en cuir artisanal Médina", "Sac besace en cuir tanné végétal",
-                cat.get("CUR"), frs.get("CUIR"), "Tunis Médina", "Cuir", "75.000", "150.000", 3, 11, admin, date);
+                cat.get("CUR"), frs.get("CUIR"), "Tunis Médina", "Cuir", "75.000", "150.000", 3, 11);
         produit("CUR-002", "Babouches en cuir (balgha)", "Balgha traditionnelle cousue main",
-                cat.get("CUR"), frs.get("CUIR"), "Tunis Médina", "Cuir", "30.000", "65.000", 6, 26, admin, date);
+                cat.get("CUR"), frs.get("CUIR"), "Tunis Médina", "Cuir", "30.000", "65.000", 6, 26);
     }
 
     private void produit(String ref, String designation, String description, Categorie categorie, Long fournisseurId,
-                         String origine, String matiere, String achat, String vente, int stockMin, int stockInitial,
-                         Utilisateur admin, LocalDateTime date) {
+                         String origine, String matiere, String achat, String vente, int stockMin, int stockOuverture) {
         ProduitRequest req = new ProduitRequest(ref, designation, description, categorie.getId(), fournisseurId,
-                origine, matiere, "Pièce", new BigDecimal(achat), new BigDecimal(vente), TVA_19, stockMin,
-                stockInitial, true);
-        produits.put(ref, produitService.creerInterne(req, admin, date));
+                origine, matiere, "Pièce", new BigDecimal(achat), new BigDecimal(vente), TVA_19, stockMin, true);
+        Produit p = produitService.creerInterne(req);
+        produits.put(ref, p);
+        if (stockOuverture > 0) {
+            ouverture.computeIfAbsent(fournisseurId, k -> new ArrayList<>())
+                    .add(new LigneCommandeAchatRequest(p.getId(), stockOuverture, new BigDecimal(achat), null));
+        }
+    }
+
+    /** Un achat d'ouverture par fournisseur : c'est lui qui constitue le stock de départ. */
+    private void creerAchatsOuverture(Utilisateur admin, LocalDateTime date) {
+        int i = 0;
+        for (Map.Entry<Long, List<LigneCommandeAchatRequest>> e : ouverture.entrySet()) {
+            achat(e.getKey(), date.withHour(9).withMinute(0).plusMinutes(10L * i++), "Stock d'ouverture de la boutique",
+                    admin, e.getValue().toArray(LigneCommandeAchatRequest[]::new));
+        }
     }
 
     // ------------------------------------------------------------------ achats

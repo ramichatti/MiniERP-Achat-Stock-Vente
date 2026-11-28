@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 public interface CommandeAchatRepository extends JpaRepository<CommandeAchat, Long> {
 
@@ -29,6 +30,9 @@ public interface CommandeAchatRepository extends JpaRepository<CommandeAchat, Lo
                                    Pageable pageable);
 
     boolean existsByFournisseurId(Long fournisseurId);
+
+    @EntityGraph(attributePaths = {"fournisseur", "creePar"})
+    List<CommandeAchat> findTop5ByOrderByDateAchatDescIdDesc();
 
     @Query("select coalesce(sum(c.montantTotal), 0) from CommandeAchat c where c.dateAchat >= :du and c.dateAchat <= :au")
     BigDecimal somme(@Param("du") LocalDate du, @Param("au") LocalDate au);

@@ -2,22 +2,22 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Chart, registerables } from 'chart.js';
-import { Dashboard } from '../../core/models';
+import { Dashboard, Produit } from '../../core/models';
 import { DashboardService } from '../../core/services/api.services';
 import { AuthService } from '../../core/services/auth.service';
-import { CueComponent, StyleCue } from '../../shared/bc.components';
 import { TndPipe } from '../../shared/tnd.pipe';
 
 Chart.register(...registerables);
 
-const COULEURS = ['#00777f', '#c8693d', '#107c10', '#e4a11b', '#5c2e91', '#0078d4', '#d13438', '#8a6d4b'];
+const COULEURS = ['#00777f', '#c8693d', '#2f8f4e', '#e4a11b', '#6b4fa3', '#0078d4', '#d13438', '#8a6d4b'];
 const FORMAT_DT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 const FORMAT_DT3 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const FORMAT_PCT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
-/** Role Center « Gérant de boutique » façon Business Central. */
+/** Tableau de bord du gérant : indicateurs du jour et du mois, ventes, achats et stock. */
 @Component({
   selector: 'dc-dashboard',
-  imports: [RouterLink, DatePipe, TndPipe, CueComponent],
+  imports: [RouterLink, DatePipe, TndPipe],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -28,7 +28,6 @@ export class DashboardComponent implements OnDestroy {
   readonly data = signal<Dashboard | null>(null);
   readonly chargement = signal(true);
   readonly insight = signal(0);
-  readonly menuNouveau = signal(false);
 
   private readonly canvasCa = viewChild<ElementRef<HTMLCanvasElement>>('chartCa');
   private readonly canvasCat = viewChild<ElementRef<HTMLCanvasElement>>('chartCategories');
@@ -43,31 +42,59 @@ export class DashboardComponent implements OnDestroy {
     return h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
   })();
 
+  readonly aujourdhui = new Date();
+  readonly moisPrecedent = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('fr-FR', { month: 'long' });
+
+  /** Évolution du CA du mois par rapport au mois précédent (en %). */
   readonly evolution = computed(() => {
     const d = this.data();
     if (!d || !d.chiffreAffairesMoisPrecedent) return null;
     return ((d.chiffreAffairesMois - d.chiffreAffairesMoisPrecedent) / d.chiffreAffairesMoisPrecedent) * 100;
   });
 
-  /** Phrases du « headline » (actualités du jour). */
+  /** Phrases du bandeau d'accueil. */
   readonly insights = computed<string[]>(() => {
     const d = this.data();
     if (!d) return [];
     const l: string[] = [];
-    l.push(`Aujourd’hui, ${d.ventesJour} vente(s) pour ${FORMAT_DT3.format(d.chiffreAffairesJour)} DT de chiffre d’affaires.`);
+    l.push(`Aujourd’hui : ${d.ventesJour} vente(s) pour ${FORMAT_DT3.format(d.chiffreAffairesJour)} DT de chiffre d’affaires.`);
     const evo = this.evolution();
     l.push(
       evo === null
         ? `Le chiffre d’affaires du mois atteint ${FORMAT_DT.format(d.chiffreAffairesMois)} DT.`
-        : `Le chiffre d’affaires du mois atteint ${FORMAT_DT.format(d.chiffreAffairesMois)} DT (${evo >= 0 ? '+' : ''}${evo.toFixed(1)} % par rapport au mois précédent).`,
+        : `Le chiffre d’affaires du mois atteint ${FORMAT_DT.format(d.chiffreAffairesMois)} DT (${evo >= 0 ? '+' : ''}${FORMAT_PCT.format(evo)} % par rapport à ${this.moisPrecedent}).`,
     );
     if (d.topProduits[0]) l.push(`Meilleure vente des 30 derniers jours : « ${d.topProduits[0].designation} » (${d.topProduits[0].quantite} vendus).`);
+    l.push(`Ce mois-ci, le stock a reçu ${d.entreesMois} pièce(s) par les achats et en a sorti ${d.sortiesMois} par les ventes.`);
     if (d.produitsEnAlerte) l.push(`${d.produitsEnAlerte} article(s) sont sous le seuil de réapprovisionnement, dont ${d.produitsEnRupture} en rupture.`);
-    if (d.nombreAchatsMois) l.push(`Ce mois-ci, ${d.nombreAchatsMois} achat(s) fournisseur pour ${FORMAT_DT.format(d.achatsMois)} DT.`);
     return l;
   });
 
   readonly total30Jours = computed(() => this.data()?.ventes30Jours.reduce((s, p) => s + p.valeur, 0) ?? 0);
+  readonly moyenne30Jours = computed(() => this.total30Jours() / Math.max(this.data()?.ventes30Jours.length ?? 1, 1));
+  readonly meilleurJour = computed(() => {
+    const serie = this.data()?.ventes30Jours ?? [];
+    return serie.reduce<{ label: string; valeur: number } | null>((m, p) => (!m || p.valeur > m.valeur ? p : m), null);
+  });
+
+  /** Courbe miniature du CA (30 jours) pour la carte « Chiffre d'affaires du mois ». */
+  readonly sparkline = computed(() => {
+    const valeurs = this.data()?.ventes30Jours.map((p) => p.valeur) ?? [];
+    if (valeurs.length < 2) return { ligne: '', aire: '' };
+    const max = Math.max(...valeurs, 1);
+    const pas = 120 / (valeurs.length - 1);
+    const points = valeurs.map((v, i) => `${(i * pas).toFixed(1)},${(30 - (v / max) * 26).toFixed(1)}`);
+    return { ligne: `M${points.join(' L')}`, aire: `M0,32 L${points.join(' L')} L120,32 Z` };
+  });
+
+  readonly categories = computed(() => {
+    const serie = this.data()?.ventesParCategorie ?? [];
+    const total = serie.reduce((s, c) => s + c.valeur, 0) || 1;
+    return serie.map((c, i) => ({ ...c, pct: (c.valeur / total) * 100, couleur: COULEURS[i % COULEURS.length] }));
+  });
+  readonly totalCategories = computed(() => this.categories().reduce((s, c) => s + c.valeur, 0));
+
+  readonly maxTop = computed(() => Math.max(...(this.data()?.topProduits.map((p) => p.montant) ?? [1]), 1));
 
   constructor() {
     this.charger();
@@ -94,10 +121,13 @@ export class DashboardComponent implements OnDestroy {
     return FORMAT_DT.format(v);
   }
 
-  styleCompteur(n: number, seuilAmbigu: number, seuilDefavorable: number): StyleCue {
-    if (n >= seuilDefavorable) return 'defavorable';
-    if (n >= seuilAmbigu) return 'ambigu';
-    return 'favorable';
+  pct(v: number): string {
+    return FORMAT_PCT.format(Math.abs(v));
+  }
+
+  /** Remplissage de la jauge de stock (stock / seuil, plafonné à 100 %). */
+  jauge(p: Produit): number {
+    return Math.min(100, (p.quantiteStock / Math.max(p.stockMinimum, 1)) * 100);
   }
 
   ngOnDestroy(): void {
@@ -110,19 +140,25 @@ export class DashboardComponent implements OnDestroy {
     Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
     Chart.defaults.color = '#605e5c';
 
+    const ctx = ca.getContext('2d')!;
+    const degrade = ctx.createLinearGradient(0, 0, 0, 280);
+    degrade.addColorStop(0, '#00949e');
+    degrade.addColorStop(1, '#00777f');
+    const dernier = d.ventes30Jours.length - 1;
+
     this.charts = [
       new Chart(ca, {
         type: 'bar',
         data: {
-          labels: d.ventes30Jours.map((p) => new Date(p.label).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })),
+          labels: d.ventes30Jours.map((p) => new Date(p.label).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })),
           datasets: [
             {
-              label: 'Chiffre d’affaires TTC',
+              label: 'Chiffre d’affaires',
               data: d.ventes30Jours.map((p) => p.valeur),
-              backgroundColor: '#00777f',
+              backgroundColor: d.ventes30Jours.map((_, i) => (i === dernier ? '#c8693d' : degrade)),
               hoverBackgroundColor: '#005c63',
-              borderRadius: 1,
-              maxBarThickness: 22,
+              borderRadius: 4,
+              maxBarThickness: 18,
             },
           ],
         },
@@ -131,11 +167,21 @@ export class DashboardComponent implements OnDestroy {
           maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
-            tooltip: { callbacks: { label: (c) => ` ${FORMAT_DT3.format(Number(c.raw))} DT` } },
+            tooltip: {
+              backgroundColor: '#1f1f1f',
+              padding: 10,
+              displayColors: false,
+              callbacks: { label: (c) => `${FORMAT_DT3.format(Number(c.raw))} DT` },
+            },
           },
           scales: {
-            x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
-            y: { beginAtZero: true, grid: { color: '#edebe9' }, ticks: { callback: (v) => FORMAT_DT.format(Number(v)) } },
+            x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+            y: {
+              beginAtZero: true,
+              border: { display: false },
+              grid: { color: '#f0efee' },
+              ticks: { maxTicksLimit: 5, callback: (v) => FORMAT_DT.format(Number(v)) },
+            },
           },
         },
       }),
@@ -143,15 +189,27 @@ export class DashboardComponent implements OnDestroy {
         type: 'doughnut',
         data: {
           labels: d.ventesParCategorie.map((s) => s.label),
-          datasets: [{ data: d.ventesParCategorie.map((s) => s.valeur), backgroundColor: COULEURS, borderColor: '#fff', borderWidth: 2 }],
+          datasets: [
+            {
+              data: d.ventesParCategorie.map((s) => s.valeur),
+              backgroundColor: COULEURS,
+              borderColor: '#fff',
+              borderWidth: 3,
+              hoverOffset: 6,
+            },
+          ],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '60%',
+          cutout: '68%',
           plugins: {
-            legend: { position: 'right', labels: { boxWidth: 10, boxHeight: 10, padding: 8, font: { size: 12 } } },
-            tooltip: { callbacks: { label: (c) => ` ${c.label} : ${FORMAT_DT.format(Number(c.raw))} DT` } },
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#1f1f1f',
+              padding: 10,
+              callbacks: { label: (c) => ` ${c.label} : ${FORMAT_DT.format(Number(c.raw))} DT` },
+            },
           },
         },
       }),

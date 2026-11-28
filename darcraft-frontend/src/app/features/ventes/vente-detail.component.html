@@ -150,7 +150,7 @@
 <dc-modal [ouvert]="suppressionOuverte()" titre="Supprimer la vente" taille="sm" (fermer)="suppressionOuverte.set(false)">
   <p class="mt-0">
     Voulez-vous supprimer la vente <strong>{{ vente()?.numero }}</strong> ?
-    Ses {{ vente()?.nombreArticles }} article(s) seront remis en stock. L’opération reste tracée dans les écritures de stock.
+    Ses {{ vente()?.nombreArticles }} article(s) reviennent en stock et ses écritures « Sortie vente » sont retirées du journal.
   </p>
   <div class="field">
     <label>Motif</label>

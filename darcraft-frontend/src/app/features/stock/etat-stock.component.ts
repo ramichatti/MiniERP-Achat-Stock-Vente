@@ -1,27 +1,24 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Categorie, Page, Produit, StockResume } from '../../core/models';
 import { CategorieService, ProduitService, StockService } from '../../core/services/api.services';
 import { AuthService } from '../../core/services/auth.service';
-import { ToastService } from '../../core/services/toast.service';
 import { debounce } from '../../core/utils';
 import { BadgeComponent } from '../../shared/badge.component';
 import { FactboxComponent } from '../../shared/bc.components';
-import { ModalComponent } from '../../shared/modal.component';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
 import { TndPipe } from '../../shared/tnd.pipe';
 
 @Component({
   selector: 'dc-etat-stock',
-  imports: [RouterLink, TndPipe, BadgeComponent, ModalComponent, PaginatorComponent, FactboxComponent, ProduitFactboxComponent],
+  imports: [RouterLink, TndPipe, BadgeComponent, PaginatorComponent, FactboxComponent, ProduitFactboxComponent],
   templateUrl: './etat-stock.component.html',
 })
 export class EtatStockComponent {
   private readonly stockService = inject(StockService);
   private readonly produitService = inject(ProduitService);
   private readonly categorieService = inject(CategorieService);
-  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
 
@@ -40,12 +37,6 @@ export class EtatStockComponent {
   readonly page = signal(0);
   readonly taille = 15;
 
-  // Ajustement d'inventaire
-  readonly cible = signal<Produit | null>(null);
-  readonly quantiteConstatee = signal<number>(0);
-  readonly motif = signal('Inventaire physique');
-  readonly ecart = computed(() => this.quantiteConstatee() - (this.cible()?.quantiteStock ?? 0));
-  readonly enregistrement = signal(false);
 
   private readonly rechercheDifferee = debounce(() => {
     this.page.set(0);
@@ -113,24 +104,4 @@ export class EtatStockComponent {
     if (p) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.reference } });
   }
 
-  ouvrirAjustement(p: Produit): void {
-    this.cible.set(p);
-    this.quantiteConstatee.set(p.quantiteStock);
-    this.motif.set('Inventaire physique');
-  }
-
-  ajuster(): void {
-    const p = this.cible();
-    if (!p || this.ecart() === 0 || !this.motif().trim()) return;
-    this.enregistrement.set(true);
-    this.stockService.ajuster(p.id, this.quantiteConstatee(), this.motif().trim()).subscribe({
-      next: (m) => {
-        this.toast.success(`Ajustement ${m.referenceDocument} validé : stock ${m.stockAvant} → ${m.stockApres}`);
-        this.cible.set(null);
-        this.enregistrement.set(false);
-        this.charger();
-      },
-      error: () => this.enregistrement.set(false),
-    });
-  }
 }

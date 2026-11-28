@@ -17,6 +17,12 @@
     </div>
   </div>
 
+  <div class="views">
+    <button [class.active]="!type()" (click)="filtrer(() => type.set(null))">Toutes les écritures</button>
+    <button [class.active]="type() === 'ENTREE_ACHAT'" (click)="filtrer(() => type.set('ENTREE_ACHAT'))"><span class="text-success fw-600">+</span> Entrées achat</button>
+    <button [class.active]="type() === 'SORTIE_VENTE'" (click)="filtrer(() => type.set('SORTIE_VENTE'))"><span class="text-danger fw-600">−</span> Sorties vente</button>
+  </div>
+
   <div class="filters">
     <span class="lbl">Type d’écriture :</span>
     <select class="input" (change)="filtrer(() => type.set($any($event.target).value || null))">
@@ -59,10 +65,14 @@
             <tr>
               <td class="nowrap">{{ m.dateMouvement | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td><dc-badge domaine="mouvement" [valeur]="m.type" /></td>
-              <td class="mono">{{ m.referenceDocument ?? '' }}</td>
+              <td class="mono">
+                @if (m.referenceDocument) {
+                  <a [routerLink]="m.type === 'ENTREE_ACHAT' ? '/achats' : '/ventes'" [queryParams]="{ q: m.referenceDocument }">{{ m.referenceDocument }}</a>
+                }
+              </td>
               <td class="mono">{{ m.produitReference }}</td>
               <td>{{ m.produitDesignation }}</td>
-              <td class="num fw-600" [class.text-success]="m.sens > 0" [class.text-danger]="m.sens < 0">{{ m.sens > 0 ? '' : '−' }}{{ m.quantite }}</td>
+              <td class="num fw-600" [class.text-success]="m.sens > 0" [class.text-danger]="m.sens < 0">{{ m.sens > 0 ? '+' : '−' }}{{ m.quantite }}</td>
               <td class="num">{{ m.stockAvant }}</td>
               <td class="num">{{ m.stockApres }}</td>
               <td class="text-muted">{{ m.motif ?? '' }}</td>

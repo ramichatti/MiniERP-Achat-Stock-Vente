@@ -1,6 +1,7 @@
 package tn.darcraft.erp.achat;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ import java.util.List;
  * tout achat enregistré est réceptionné immédiatement (entrée en stock + recalcul du CMUP).
  * Pas de statut. La suppression (administrateur) retire les articles du stock.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -89,19 +91,14 @@ public class AchatService {
         return repository.save(achat);
     }
 
-    /** Suppression (administrateur) : les articles achetés sont retirés du stock, la trace reste dans les écritures. */
+    /** Suppression (administrateur) : les articles achetés sont retirés du stock avec leurs écritures. */
     public void supprimer(Long id, String motif) {
         CommandeAchat achat = get(id);
-        Utilisateur utilisateur = currentUserService.get();
-        LocalDateTime maintenant = LocalDateTime.now();
-        String libelle = "Suppression de l'achat " + achat.getNumero()
-                + (Textes.normaliser(motif) != null ? " : " + motif.trim() : "");
-        for (LigneCommandeAchat ligne : achat.getLignes()) {
-            stockService.enregistrer(ligne.getProduit(), TypeMouvement.ANNULATION_ACHAT, ligne.getQuantite(),
-                    achat.getNumero(), libelle.length() > 255 ? libelle.substring(0, 255) : libelle,
-                    utilisateur, maintenant);
-        }
+        // Les entrées de stock de l'achat sont retirées (refusé si les articles ont déjà été vendus).
+        stockService.supprimerEcritures(achat.getNumero(), TypeMouvement.ENTREE_ACHAT);
         repository.delete(achat);
+        log.info("Achat {} supprimé par {}{}", achat.getNumero(), currentUserService.get().getUsername(),
+                Textes.normaliser(motif) != null ? " (motif : " + motif.trim() + ")" : "");
     }
 
     public CommandeAchat get(Long id) {

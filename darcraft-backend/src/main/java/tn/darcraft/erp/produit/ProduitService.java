@@ -14,13 +14,8 @@ import tn.darcraft.erp.common.sequence.SequenceService;
 import tn.darcraft.erp.fournisseur.FournisseurService;
 import tn.darcraft.erp.produit.dto.ProduitRequest;
 import tn.darcraft.erp.produit.dto.ProduitResponse;
-import tn.darcraft.erp.security.CurrentUserService;
 import tn.darcraft.erp.stock.MouvementStockRepository;
-import tn.darcraft.erp.stock.StockService;
-import tn.darcraft.erp.stock.TypeMouvement;
-import tn.darcraft.erp.utilisateur.Utilisateur;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -36,9 +31,7 @@ public class ProduitService {
     private final CategorieService categorieService;
     private final FournisseurService fournisseurService;
     private final SequenceService sequenceService;
-    private final StockService stockService;
     private final MouvementStockRepository mouvementStockRepository;
-    private final CurrentUserService currentUserService;
 
     @Transactional(readOnly = true)
     public PageResponse<ProduitResponse> rechercher(String q, Long categorieId, Boolean actif, Boolean enAlerte,
@@ -63,11 +56,11 @@ public class ProduitService {
     }
 
     public ProduitResponse creer(ProduitRequest request) {
-        return ProduitResponse.from(creerInterne(request, currentUserService.get(), LocalDateTime.now()));
+        return ProduitResponse.from(creerInterne(request));
     }
 
-    /** Création d'un produit avec mouvement de stock initial éventuel. */
-    public Produit creerInterne(ProduitRequest request, Utilisateur utilisateur, LocalDateTime date) {
+    /** Création d'un article : son stock part de 0 et n'augmente que par un achat. */
+    public Produit creerInterne(ProduitRequest request) {
         String reference = Textes.normaliser(request.reference());
         if (reference == null) {
             reference = sequenceService.prochainCode("PRD", 5);
@@ -80,14 +73,7 @@ public class ProduitService {
         p.setReference(reference);
         appliquer(p, request);
         p.setActif(request.actif() == null || request.actif());
-        repository.save(p);
-
-        int stockInitial = request.stockInitial() == null ? 0 : request.stockInitial();
-        if (stockInitial > 0) {
-            stockService.enregistrer(p, TypeMouvement.STOCK_INITIAL, stockInitial, p.getReference(),
-                    "Stock initial à la création du produit", utilisateur, date);
-        }
-        return p;
+        return repository.save(p);
     }
 
     public ProduitResponse modifier(Long id, ProduitRequest request) {

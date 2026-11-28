@@ -5,12 +5,16 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.darcraft.erp.achat.CommandeAchatRepository;
+import tn.darcraft.erp.achat.dto.CommandeAchatResponse;
 import tn.darcraft.erp.common.Montants;
 import tn.darcraft.erp.dashboard.dto.DashboardResponse;
 import tn.darcraft.erp.dashboard.dto.SerieDto;
 import tn.darcraft.erp.fournisseur.FournisseurRepository;
 import tn.darcraft.erp.produit.ProduitRepository;
 import tn.darcraft.erp.produit.dto.ProduitResponse;
+import tn.darcraft.erp.stock.MouvementStockRepository;
+import tn.darcraft.erp.stock.TypeMouvement;
+import tn.darcraft.erp.stock.dto.MouvementStockResponse;
 import tn.darcraft.erp.vente.LigneVenteRepository;
 import tn.darcraft.erp.vente.VenteRepository;
 import tn.darcraft.erp.vente.dto.VenteResponse;
@@ -34,6 +38,7 @@ public class DashboardService {
     private final ProduitRepository produitRepository;
     private final CommandeAchatRepository commandeAchatRepository;
     private final FournisseurRepository fournisseurRepository;
+    private final MouvementStockRepository mouvementStockRepository;
 
     public DashboardResponse indicateurs() {
         LocalDate aujourdhui = LocalDate.now();
@@ -66,11 +71,17 @@ public class DashboardService {
                 produitRepository.compterEnAlerte(),
                 produitRepository.compterEnRupture(),
                 fournisseurRepository.countByActifTrue(),
+                mouvementStockRepository.quantites(TypeMouvement.ENTREE_ACHAT, debutMois, demain),
+                mouvementStockRepository.quantites(TypeMouvement.SORTIE_VENTE, debutMois, demain),
                 ventesParJour(debut30Jours, aujourdhui),
                 ligneVenteRepository.ventesParCategorie(debut30Jours),
                 ligneVenteRepository.topProduits(debut30Jours, PageRequest.of(0, 5)),
                 venteRepository.findTop6ByOrderByDateVenteDesc().stream().map(v -> VenteResponse.from(v, false)).toList(),
-                produitRepository.enAlerte().stream().limit(6).map(ProduitResponse::from).toList());
+                produitRepository.enAlerte().stream().limit(6).map(ProduitResponse::from).toList(),
+                commandeAchatRepository.findTop5ByOrderByDateAchatDescIdDesc().stream()
+                        .map(c -> CommandeAchatResponse.from(c, false)).toList(),
+                mouvementStockRepository.findTop8ByOrderByDateMouvementDescIdDesc().stream()
+                        .map(MouvementStockResponse::from).toList());
     }
 
     /** Chiffre d'affaires TTC jour par jour sur les 30 derniers jours (jours sans vente = 0). */

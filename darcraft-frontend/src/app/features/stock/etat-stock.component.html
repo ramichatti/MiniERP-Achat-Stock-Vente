@@ -8,11 +8,9 @@
   </div>
 
   <div class="cmdbar">
-    @if (auth.estAdmin()) {
-      <button class="cmd" [disabled]="!selection()" (click)="ouvrirAjustement(selection()!)"><i class="bi bi-sliders"></i> Ajuster l’inventaire</button>
-    }
+    <a class="cmd" routerLink="/achats/nouveau" [queryParams]="selection()?.fournisseurId ? { fournisseur: selection()!.fournisseurId } : {}"><i class="bi bi-cart-plus"></i> Réapprovisionner (achat)</a>
+    <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-receipt"></i> Nouvelle vente</a>
     <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> Écritures de stock</button>
-    <a class="cmd" routerLink="/achats/nouveau"><i class="bi bi-cart-plus"></i> Réapprovisionner</a>
     <span class="cmd-sep"></span>
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
     <div class="cmd-search">
@@ -61,7 +59,7 @@
           </thead>
           <tbody>
             @for (p of resultat()?.content ?? []; track p.id) {
-              <tr [class.selected]="selection()?.id === p.id" (click)="selection.set(p)" (dblclick)="auth.estAdmin() && ouvrirAjustement(p)">
+              <tr [class.selected]="selection()?.id === p.id" (click)="selection.set(p)" (dblclick)="ecritures()" title="Double-cliquez pour voir les écritures de stock">
                 <td class="mono">{{ p.reference }}</td>
                 <td>{{ p.designation }}</td>
                 <td class="text-muted">{{ p.fournisseurNom ?? '' }}</td>
@@ -88,40 +86,14 @@
           <div class="fb-row"><span>En rupture</span><span class="text-danger">{{ r.produitsEnRupture }}</span></div>
           <div class="fb-row"><span>Marge potentielle</span><span>{{ r.valeurStockVente - r.valeurStockAchat | tnd }}</span></div>
         </dc-factbox>
+        <dc-factbox titre="Comment bouge le stock ?">
+          <div class="small text-muted" style="padding: 4px 0">
+            <div><span class="text-success fw-600">+ Entrée achat</span> : chaque facture d’achat ajoute ses articles.</div>
+            <div class="mt-1"><span class="text-danger fw-600">− Sortie vente</span> : chaque vente retire ses articles.</div>
+          </div>
+        </dc-factbox>
       }
       <dc-produit-factbox [produit]="selection()" />
     </aside>
   </div>
 </div>
-
-<dc-modal [ouvert]="!!cible()" titre="Ajustement d’inventaire" (fermer)="cible.set(null)">
-  @if (cible(); as p) {
-    <div class="alert alert-info mb-3">
-      <i class="bi bi-info-circle-fill"></i>
-      <span>Saisissez la quantité réellement comptée. L’écart est enregistré comme écriture d’ajustement.</span>
-    </div>
-    <div class="bc-fields col-1">
-      <div class="bc-field"><span class="lbl">N° article</span><span class="val ro mono">{{ p.reference }}</span></div>
-      <div class="bc-field"><span class="lbl">Description</span><span class="val ro">{{ p.designation }}</span></div>
-      <div class="bc-field"><span class="lbl">Quantité calculée</span><span class="val ro">{{ p.quantiteStock }}</span></div>
-      <div class="bc-field">
-        <span class="lbl">Quantité (physique) <span class="req">*</span></span>
-        <div class="val"><input class="input num" type="number" min="0" [value]="quantiteConstatee()" (input)="quantiteConstatee.set(+$any($event.target).value || 0)" /></div>
-      </div>
-      <div class="bc-field">
-        <span class="lbl">Écart</span>
-        <span class="val ro fw-600" [class.text-success]="ecart() > 0" [class.text-danger]="ecart() < 0">
-          {{ ecart() === 0 ? 'Aucun écart' : (ecart() > 0 ? '+' : '') + ecart() }}
-        </span>
-      </div>
-      <div class="bc-field">
-        <span class="lbl">Motif <span class="req">*</span></span>
-        <div class="val"><input class="input" [value]="motif()" (input)="motif.set($any($event.target).value)" placeholder="Inventaire, casse, perte…" /></div>
-      </div>
-    </div>
-  }
-  <div modal-footer>
-    <button class="btn btn-primary" [disabled]="ecart() === 0 || !motif().trim() || quantiteConstatee() < 0 || enregistrement()" (click)="ajuster()">Valider</button>
-    <button class="btn" (click)="cible.set(null)">Annuler</button>
-  </div>
-</dc-modal>
