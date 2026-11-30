@@ -1,19 +1,19 @@
 <div class="bc-page">
   <div class="bc-head">
-    <div class="bc-crumb"><a routerLink="/achats">Factures d’achat</a></div>
+    <div class="bc-crumb"><a routerLink="/achats">{{ 'Factures d’achat' | t }}</a></div>
     <div class="bc-title">
-      <h1>Nouvel achat</h1>
-      <span class="bc-subtitle">{{ fournisseurChoisi()?.raisonSociale ?? 'Fournisseur non renseigné' }}</span>
+      <h1>{{ 'Nouvel achat' | t }}</h1>
+      <span class="bc-subtitle">{{ fournisseurChoisi()?.raisonSociale ?? ('Fournisseur non renseigné' | t) }}</span>
     </div>
   </div>
 
   <div class="cmdbar">
-    <button class="cmd strong" [disabled]="enregistrement()" (click)="enregistrer()"><i class="bi bi-check2-circle"></i> Valider l’achat</button>
+    <button class="cmd strong" [disabled]="enregistrement()" (click)="enregistrer()"><i class="bi bi-check2-circle"></i> {{ 'Valider l’achat' | t }}</button>
     <span class="cmd-sep"></span>
-    <button class="cmd" (click)="selectOuvert.set(true)"><i class="bi bi-list-check"></i> Sélectionner des articles</button>
-    <button class="cmd" (click)="ajouterLigne()"><i class="bi bi-plus-lg"></i> Nouvelle ligne</button>
+    <button class="cmd" (click)="selectOuvert.set(true)"><i class="bi bi-list-check"></i> {{ 'Sélectionner des articles' | t }}</button>
+    <button class="cmd" (click)="ajouterLigne()"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle ligne' | t }}</button>
     <span class="cmd-sep"></span>
-    <a class="cmd" routerLink="/achats"><i class="bi bi-x-lg"></i> Fermer</a>
+    <a class="cmd" routerLink="/achats"><i class="bi bi-x-lg"></i> {{ 'Fermer' | t }}</a>
   </div>
 
   <div class="bc-body">
@@ -21,13 +21,13 @@
       <!-- ================= Général ================= -->
       <dc-fasttab titre="Général" [resume]="fournisseurChoisi()?.raisonSociale ?? ''">
         <div class="bc-fields">
-          <div class="bc-field"><span class="lbl">N°</span><span class="val ro mono">Automatique (ACH-…)</span></div>
+          <div class="bc-field"><span class="lbl">{{ 'N°' | t }}</span><span class="val ro mono">{{ 'Automatique (ACH-…)' | t }}</span></div>
           <div class="bc-field">
-            <span class="lbl">Date d’achat</span>
+            <span class="lbl">{{ 'Date d’achat' | t }}</span>
             <div class="val"><input class="input" type="date" [max]="aujourdhui" [value]="dateAchat()" (change)="dateAchat.set($any($event.target).value)" /></div>
           </div>
           <div class="bc-field">
-            <span class="lbl">Fournisseur <span class="req">*</span></span>
+            <span class="lbl">{{ 'Fournisseur' | t }} <span class="req">*</span></span>
             <div class="val">
               <select class="input" [class.ng-invalid]="soumis() && !fournisseurId()" [class.ng-touched]="soumis()"
                 (change)="fournisseurId.set(+$any($event.target).value || null)">
@@ -38,31 +38,31 @@
               </select>
             </div>
           </div>
-          <div class="bc-field"><span class="lbl">Saisi par</span><span class="val ro">{{ auth.utilisateur()?.nomComplet }}</span></div>
+          <div class="bc-field"><span class="lbl">{{ 'Saisi par' | t }}</span><span class="val ro">{{ auth.utilisateur()?.nomComplet }}</span></div>
           <div class="bc-field full">
-            <span class="lbl" style="flex-basis: 21%; max-width: 21%">Remarques</span>
-            <div class="val"><input class="input" [value]="notes()" (input)="notes.set($any($event.target).value)" placeholder="N° de facture fournisseur, remarques…" /></div>
+            <span class="lbl" style="flex-basis: 21%; max-width: 21%">{{ 'Remarques' | t }}</span>
+            <div class="val"><input class="input" [value]="notes()" (input)="notes.set($any($event.target).value)" [placeholder]="'N° de facture fournisseur, remarques…' | t" /></div>
           </div>
         </div>
       </dc-fasttab>
 
       <!-- ================= Lignes ================= -->
-      <dc-fasttab titre="Lignes" [resume]="articles() + ' article(s) · ' + (totaux().total | tnd)">
+      <dc-fasttab titre="Lignes" [resume]="('{n} article(s)' | t: { n: articles() }) + ' · ' + (totaux().total | tnd)">
         <div class="lignes-cmd">
-          <button class="cmd" (click)="ajouterLigne()"><i class="bi bi-plus-lg"></i> Nouvelle ligne</button>
-          <button class="cmd" (click)="selectOuvert.set(true)"><i class="bi bi-list-check"></i> Sélectionner des articles</button>
-          <button class="cmd danger" [disabled]="ligneActive() === null" (click)="supprimerLigne(ligneActive())"><i class="bi bi-trash"></i> Supprimer la ligne</button>
+          <button class="cmd" (click)="ajouterLigne()"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle ligne' | t }}</button>
+          <button class="cmd" (click)="selectOuvert.set(true)"><i class="bi bi-list-check"></i> {{ 'Sélectionner des articles' | t }}</button>
+          <button class="cmd danger" [disabled]="ligneActive() === null" (click)="supprimerLigne(ligneActive())"><i class="bi bi-trash"></i> {{ 'Supprimer la ligne' | t }}</button>
         </div>
         <div class="table-wrap">
           <table class="table lignes">
             <thead>
               <tr>
-                <th style="width: 130px">N°</th>
-                <th>Description</th>
-                <th class="num" style="width: 90px">Quantité</th>
-                <th class="num" style="width: 120px">Prix unitaire</th>
-                <th class="num" style="width: 120px" title="Montant en dinars retiré du total de la ligne">Réduction</th>
-                <th class="num" style="width: 130px">Montant de ligne</th>
+                <th style="width: 130px">{{ 'N°' | t }}</th>
+                <th>{{ 'Description' | t }}</th>
+                <th class="num" style="width: 90px">{{ 'Quantité' | t }}</th>
+                <th class="num" style="width: 120px">{{ 'Prix unitaire' | t }}</th>
+                <th class="num" style="width: 120px" [title]="'Montant en dinars retiré du total de la ligne' | t">{{ 'Réduction' | t }}</th>
+                <th class="num" style="width: 130px">{{ 'Montant de ligne' | t }}</th>
                 <th style="width: 36px"></th>
               </tr>
             </thead>
@@ -74,25 +74,25 @@
                     <td>
                       {{ p.designation }}
                       @if (fournisseurId() && p.fournisseurId && p.fournisseurId !== fournisseurId()) {
-                        <div class="cell-sub">Fournisseur habituel : {{ p.fournisseurNom }}</div>
+                        <div class="cell-sub">{{ 'Fournisseur habituel : {nom}' | t: { nom: p.fournisseurNom } }}</div>
                       }
                     </td>
                     <td>
-                      <input class="cell-input num" type="number" min="1" [value]="l.quantite" aria-label="Quantité"
+                      <input class="cell-input num" type="number" min="1" [value]="l.quantite" [attr.aria-label]="'Quantité' | t"
                         (input)="majQuantite(l, +$any($event.target).value)" />
                     </td>
                     <td>
-                      <input class="cell-input num" type="number" min="0" step="0.5" [value]="l.prixUnitaire" aria-label="Prix unitaire"
+                      <input class="cell-input num" type="number" min="0" step="0.5" [value]="l.prixUnitaire" [attr.aria-label]="'Prix unitaire' | t"
                         (input)="majPrix(l, +$any($event.target).value)" />
                     </td>
                     <td>
-                      <input class="cell-input num" type="number" min="0" step="0.5" [max]="maxReduction(l)" [value]="l.reduction" aria-label="Réduction sur la ligne"
+                      <input class="cell-input num" type="number" min="0" step="0.5" [max]="maxReduction(l)" [value]="l.reduction" [attr.aria-label]="'Réduction sur la ligne' | t"
                         (input)="majReduction(l, +$any($event.target).value)" />
                     </td>
                     <td class="num fw-600">{{ calculs()[i] ? (calculs()[i]!.montant | tnd: false) : '' }}</td>
-                    <td><button class="btn-icon danger" (click)="$event.stopPropagation(); supprimerLigne(l.cle)" aria-label="Supprimer la ligne"><i class="bi bi-x-lg"></i></button></td>
+                    <td><button class="btn-icon danger" (click)="$event.stopPropagation(); supprimerLigne(l.cle)" [attr.aria-label]="'Supprimer la ligne' | t"><i class="bi bi-x-lg"></i></button></td>
                   } @else {
-                    <td colspan="6" class="text-muted small">Saisissez le n° ou le nom d’un article pour ajouter une ligne.</td>
+                    <td colspan="6" class="text-muted small">{{ 'Saisissez le n° ou le nom d’un article pour ajouter une ligne.' | t }}</td>
                   }
                 </tr>
               }
@@ -101,29 +101,29 @@
         </div>
 
         <div class="montant-total">
-          <div class="ligne-total"><span>Montant total</span><span>{{ totaux().total | tnd }}</span></div>
+          <div class="ligne-total"><span>{{ 'Montant total' | t }}</span><span>{{ totaux().total | tnd }}</span></div>
         </div>
       </dc-fasttab>
     </div>
 
     <aside class="factbox-pane">
       <dc-factbox titre="Statistiques de l’achat">
-        <div class="fb-row"><span>Lignes</span><span>{{ lignesValides().length }}</span></div>
-        <div class="fb-row"><span>Articles</span><span>{{ articles() }}</span></div>
-        <div class="fb-row"><span>Réductions</span><span>{{ totaux().reduction | tnd }}</span></div>
-        <div class="fb-row"><span>Montant total</span><span class="fb-big">{{ totaux().total | tnd }}</span></div>
-        <div class="small text-muted" style="padding: 6px 0 2px">À la validation, les articles entrent en stock et leur coût moyen (CMUP) est recalculé.</div>
+        <div class="fb-row"><span>{{ 'Lignes' | t }}</span><span>{{ lignesValides().length }}</span></div>
+        <div class="fb-row"><span>{{ 'Articles' | t }}</span><span>{{ articles() }}</span></div>
+        <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>{{ totaux().reduction | tnd }}</span></div>
+        <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ totaux().total | tnd }}</span></div>
+        <div class="small text-muted" style="padding: 6px 0 2px">{{ 'À la validation, les articles entrent en stock et leur coût moyen (CMUP) est recalculé.' | t }}</div>
       </dc-factbox>
       <dc-factbox titre="Détails fournisseur">
         @if (fournisseurChoisi(); as f) {
-          <div class="fb-row"><span>N°</span><span class="mono">{{ f.code }}</span></div>
-          <div class="fb-row"><span>Nom</span><span>{{ f.raisonSociale }}</span></div>
-          @if (f.matriculeFiscal) { <div class="fb-row"><span>Matricule fiscal</span><span class="mono">{{ f.matriculeFiscal }}</span></div> }
-          <div class="fb-row"><span>Contact</span><span>{{ f.contact ?? '—' }}</span></div>
-          <div class="fb-row"><span>Téléphone</span><span>{{ f.telephone ?? '—' }}</span></div>
-          <div class="fb-row"><span>Ville</span><span>{{ f.ville ?? '—' }}</span></div>
+          <div class="fb-row"><span>{{ 'N°' | t }}</span><span class="mono">{{ f.code }}</span></div>
+          <div class="fb-row"><span>{{ 'Nom' | t }}</span><span>{{ f.raisonSociale }}</span></div>
+          @if (f.matriculeFiscal) { <div class="fb-row"><span>{{ 'Matricule fiscal' | t }}</span><span class="mono">{{ f.matriculeFiscal }}</span></div> }
+          <div class="fb-row"><span>{{ 'Contact' | t }}</span><span>{{ f.contact ?? '—' }}</span></div>
+          <div class="fb-row"><span>{{ 'Téléphone' | t }}</span><span>{{ f.telephone ?? '—' }}</span></div>
+          <div class="fb-row"><span>{{ 'Ville' | t }}</span><span>{{ f.ville ?? '—' }}</span></div>
         } @else {
-          <div class="fb-empty">Choisissez un fournisseur.</div>
+          <div class="fb-empty">{{ 'Choisissez un fournisseur.' | t }}</div>
         }
       </dc-factbox>
       <dc-produit-factbox [produit]="produitActif()" />

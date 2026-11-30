@@ -2,6 +2,7 @@ import { Component, computed, effect, input, output, signal } from '@angular/cor
 import { Categorie, Produit } from '../core/models';
 import { ModalComponent } from './modal.component';
 import { TndPipe } from './tnd.pipe';
+import { TPipe } from '../core/i18n/t.pipe';
 
 export interface ArticleChoisi {
   produit: Produit;
@@ -11,31 +12,31 @@ export interface ArticleChoisi {
 /** Action « Sélectionner des articles » : choix multiple dans le catalogue avec quantités. */
 @Component({
   selector: 'dc-select-articles',
-  imports: [ModalComponent, TndPipe],
+  imports: [TPipe, ModalComponent, TndPipe],
   template: `
     <dc-modal [ouvert]="ouvert()" titre="Sélectionner des articles" taille="xl" (fermer)="fermer.emit()">
       <div class="flex gap-2 flex-wrap mb-3">
         <div class="cmd-search" style="margin-left: 0">
           <i class="bi bi-search"></i>
-          <input placeholder="Rechercher…" [value]="q()" (input)="q.set($any($event.target).value)" />
+          <input [placeholder]="'Rechercher…' | t" [value]="q()" (input)="q.set($any($event.target).value)" />
         </div>
         <select class="input" style="width: 220px" (change)="categorieId.set(+$any($event.target).value || null)">
-          <option value="">Toutes les catégories</option>
+          <option value="">{{ 'Toutes les catégories' | t }}</option>
           @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
         </select>
-        <span class="ms-auto text-muted small">{{ nbChoisis() }} article(s) sélectionné(s)</span>
+        <span class="ms-auto text-muted small">{{ '{n} article(s) sélectionné(s)' | t: { n: nbChoisis() } }}</span>
       </div>
       <div class="table-wrap" style="max-height: 52vh; overflow-y: auto">
         <table class="table">
           <thead>
             <tr>
               <th style="width: 36px"></th>
-              <th>N°</th>
-              <th>Description</th>
-              <th>Catégorie</th>
-              <th class="num">Stock</th>
-              <th class="num">{{ mode() === 'achat' ? 'Coût unitaire' : 'Prix unitaire' }}</th>
-              <th class="num" style="width: 110px">Quantité</th>
+              <th>{{ 'N°' | t }}</th>
+              <th>{{ 'Description' | t }}</th>
+              <th>{{ 'Catégorie' | t }}</th>
+              <th class="num">{{ 'Stock' | t }}</th>
+              <th class="num">{{ (mode() === 'achat' ? 'Coût unitaire' : 'Prix unitaire') | t }}</th>
+              <th class="num" style="width: 110px">{{ 'Quantité' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -57,8 +58,8 @@ export interface ArticleChoisi {
         </table>
       </div>
       <div modal-footer>
-        <button class="btn btn-primary" [disabled]="!nbChoisis()" (click)="valider()">OK</button>
-        <button class="btn" (click)="fermer.emit()">Annuler</button>
+        <button class="btn btn-primary" [disabled]="!nbChoisis()" (click)="valider()">{{ 'OK' | t }}</button>
+        <button class="btn" (click)="fermer.emit()">{{ 'Annuler' | t }}</button>
       </div>
     </dc-modal>
   `,

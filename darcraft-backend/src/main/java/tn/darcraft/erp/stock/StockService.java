@@ -43,9 +43,8 @@ public class StockService {
         int avant = produit.getQuantiteStock();
         int apres = avant + type.getSens() * quantite;
         if (apres < 0) {
-            throw new BusinessException(String.format(
-                    "Stock insuffisant pour « %s » (%s) : disponible %d, demandé %d",
-                    produit.getDesignation(), produit.getReference(), avant, quantite));
+            throw new BusinessException("Stock insuffisant pour « {0} » ({1}) : disponible {2}, demandé {3}",
+                    produit.getDesignation(), produit.getReference(), avant, quantite);
         }
         produit.setQuantiteStock(apres);
 
@@ -90,10 +89,10 @@ public class StockService {
             m.setStockApres(solde);
         }
         if (solde < 0) {
-            throw new BusinessException(String.format(
-                    "Opération impossible : le stock de « %s » (%s) deviendrait négatif (%d). "
+            throw new BusinessException(
+                    "Opération impossible : le stock de « {0} » ({1}) deviendrait négatif ({2}). "
                             + "Les articles concernés ont déjà été vendus.",
-                    produit.getDesignation(), produit.getReference(), solde));
+                    produit.getDesignation(), produit.getReference(), solde);
         }
         produit.setQuantiteStock(solde);
     }

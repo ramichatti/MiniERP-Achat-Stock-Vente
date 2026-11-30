@@ -1,36 +1,36 @@
 <div class="bc-page">
   <div class="bc-head">
-    <div class="bc-crumb">Achats</div>
+    <div class="bc-crumb">{{ 'Achats' | t }}</div>
     <div class="bc-title">
-      <h1>Fournisseurs</h1>
-      <span class="bc-count">{{ filtres().length }} fournisseurs</span>
+      <h1>{{ 'Fournisseurs' | t }}</h1>
+      <span class="bc-count">{{ '{n} fournisseurs' | t: { n: filtres().length } }}</span>
     </div>
   </div>
 
   <div class="cmdbar">
     @if (auth.estAdmin()) {
-      <button class="cmd" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> Nouveau</button>
-      <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> Modifier</button>
-      <button class="cmd danger" [disabled]="!selection()" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> Supprimer</button>
+      <button class="cmd" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> {{ 'Nouveau' | t }}</button>
+      <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
+      <button class="cmd danger" [disabled]="!selection()" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
       <button class="cmd" [disabled]="!selection()" (click)="basculer(selection()!)">
         <i class="bi" [class.bi-toggle-on]="selection()?.actif !== false" [class.bi-toggle-off]="selection()?.actif === false"></i>
         {{ selection()?.actif === false ? 'Activer' : 'Bloquer' }}
       </button>
       <span class="cmd-sep"></span>
     }
-    <a class="cmd" [class.disabled]="!selection()" routerLink="/achats" [queryParams]="{ fournisseur: selection()?.id }"><i class="bi bi-receipt-cutoff"></i> Factures d’achat</a>
-    <a class="cmd" routerLink="/achats/nouveau" [queryParams]="selection() ? { fournisseur: selection()!.id } : {}"><i class="bi bi-cart-plus"></i> Nouvel achat</a>
-    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+    <a class="cmd" [class.disabled]="!selection()" routerLink="/achats" [queryParams]="{ fournisseur: selection()?.id }"><i class="bi bi-receipt-cutoff"></i> {{ 'Factures d’achat' | t }}</a>
+    <a class="cmd" routerLink="/achats/nouveau" [queryParams]="selection() ? { fournisseur: selection()!.id } : {}"><i class="bi bi-cart-plus"></i> {{ 'Nouvel achat' | t }}</a>
+    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
-      <input placeholder="Rechercher (nom, ville, spécialité, MF)" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+      <input [placeholder]="'Rechercher (nom, ville, spécialité, MF)' | t" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
     </div>
   </div>
 
   <div class="views">
-    <button [class.active]="filtreStatut() === 'actifs'" (click)="filtreStatut.set('actifs')">Actifs</button>
-    <button [class.active]="filtreStatut() === 'inactifs'" (click)="filtreStatut.set('inactifs')">Bloqués</button>
-    <button [class.active]="filtreStatut() === 'tous'" (click)="filtreStatut.set('tous')">Tous</button>
+    <button [class.active]="filtreStatut() === 'actifs'" (click)="filtreStatut.set('actifs')">{{ 'Actifs' | t }}</button>
+    <button [class.active]="filtreStatut() === 'inactifs'" (click)="filtreStatut.set('inactifs')">{{ 'Bloqués' | t }}</button>
+    <button [class.active]="filtreStatut() === 'tous'" (click)="filtreStatut.set('tous')">{{ 'Tous' | t }}</button>
   </div>
 
   @if (chargement()) { <div class="loading-bar"></div> }
@@ -41,14 +41,14 @@
         <table class="table">
           <thead>
             <tr>
-              <th>N°</th>
-              <th>Nom</th>
-              <th>Spécialité</th>
-              <th>Matricule fiscal</th>
-              <th>Contact</th>
-              <th>N° de téléphone</th>
-              <th>Ville</th>
-              <th>Gouvernorat</th>
+              <th>{{ 'N°' | t }}</th>
+              <th>{{ 'Nom' | t }}</th>
+              <th>{{ 'Spécialité' | t }}</th>
+              <th>{{ 'Matricule fiscal' | t }}</th>
+              <th>{{ 'Contact' | t }}</th>
+              <th>{{ 'N° de téléphone' | t }}</th>
+              <th>{{ 'Ville' | t }}</th>
+              <th>{{ 'Gouvernorat' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -64,7 +64,7 @@
                 <td>{{ f.gouvernorat ?? '' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="8"><div class="empty"><i class="bi bi-building"></i>Aucun fournisseur à afficher</div></td></tr>
+              <tr><td colspan="8"><div class="empty"><i class="bi bi-building"></i>{{ 'Aucun fournisseur à afficher' | t }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -74,29 +74,29 @@
     <aside class="factbox-pane">
       <dc-factbox titre="Détails du fournisseur">
         @if (selection(); as f) {
-          <div class="fb-row"><span>N°</span><span class="mono">{{ f.code }}</span></div>
-          <div class="fb-row"><span>Nom</span><span>{{ f.raisonSociale }}</span></div>
-          <div class="fb-row"><span>Statut</span><span>
+          <div class="fb-row"><span>{{ 'N°' | t }}</span><span class="mono">{{ f.code }}</span></div>
+          <div class="fb-row"><span>{{ 'Nom' | t }}</span><span>{{ f.raisonSociale }}</span></div>
+          <div class="fb-row"><span>{{ 'Statut' | t }}</span><span>
             <span class="badge" [class.badge-success]="f.actif" [class.badge-neutral]="!f.actif">{{ f.actif ? 'Actif' : 'Bloqué' }}</span>
           </span></div>
-          @if (f.matriculeFiscal) { <div class="fb-row"><span>Matricule fiscal</span><span class="mono">{{ f.matriculeFiscal }}</span></div> }
-          @if (f.specialite) { <div class="fb-row"><span>Spécialité</span><span>{{ f.specialite }}</span></div> }
+          @if (f.matriculeFiscal) { <div class="fb-row"><span>{{ 'Matricule fiscal' | t }}</span><span class="mono">{{ f.matriculeFiscal }}</span></div> }
+          @if (f.specialite) { <div class="fb-row"><span>{{ 'Spécialité' | t }}</span><span>{{ f.specialite }}</span></div> }
         } @else {
-          <div class="fb-empty">Sélectionnez un fournisseur.</div>
+          <div class="fb-empty">{{ 'Sélectionnez un fournisseur.' | t }}</div>
         }
       </dc-factbox>
       @if (selection(); as f) {
         <dc-factbox titre="Contact">
-          <div class="fb-row"><span>Contact</span><span>{{ f.contact ?? '—' }}</span></div>
-          <div class="fb-row"><span>Téléphone</span><span>{{ f.telephone ?? '—' }}</span></div>
-          <div class="fb-row"><span>Email</span><span>@if (f.email) { <a [href]="'mailto:' + f.email">{{ f.email }}</a> } @else { — }</span></div>
-          <div class="fb-row"><span>Adresse</span><span>{{ f.adresse ?? '—' }}</span></div>
-          <div class="fb-row"><span>Ville</span><span>{{ f.ville ?? '—' }}{{ f.gouvernorat ? ' (' + f.gouvernorat + ')' : '' }}</span></div>
+          <div class="fb-row"><span>{{ 'Contact' | t }}</span><span>{{ f.contact ?? '—' }}</span></div>
+          <div class="fb-row"><span>{{ 'Téléphone' | t }}</span><span>{{ f.telephone ?? '—' }}</span></div>
+          <div class="fb-row"><span>{{ 'Email' | t }}</span><span>@if (f.email) { <a [href]="'mailto:' + f.email">{{ f.email }}</a> } @else { — }</span></div>
+          <div class="fb-row"><span>{{ 'Adresse' | t }}</span><span>{{ f.adresse ?? '—' }}</span></div>
+          <div class="fb-row"><span>{{ 'Ville' | t }}</span><span>{{ f.ville ?? '—' }}{{ f.gouvernorat ? ' (' + f.gouvernorat + ')' : '' }}</span></div>
         </dc-factbox>
         <dc-factbox titre="Achats">
-          <div class="fb-row"><span>Factures d’achat</span><a routerLink="/achats" [queryParams]="{ fournisseur: f.id }">Afficher</a></div>
-          <div class="fb-row"><span>Nouvel achat</span><a routerLink="/achats/nouveau" [queryParams]="{ fournisseur: f.id }">Créer</a></div>
-          @if (f.notes) { <div class="fb-row"><span>Remarques</span><span>{{ f.notes }}</span></div> }
+          <div class="fb-row"><span>{{ 'Factures d’achat' | t }}</span><a routerLink="/achats" [queryParams]="{ fournisseur: f.id }">{{ 'Afficher' | t }}</a></div>
+          <div class="fb-row"><span>{{ 'Nouvel achat' | t }}</span><a routerLink="/achats/nouveau" [queryParams]="{ fournisseur: f.id }">{{ 'Créer' | t }}</a></div>
+          @if (f.notes) { <div class="fb-row"><span>{{ 'Remarques' | t }}</span><span>{{ f.notes }}</span></div> }
         </dc-factbox>
       }
     </aside>
@@ -104,31 +104,31 @@
 </div>
 
 <!-- ================= Fiche fournisseur ================= -->
-<dc-modal [ouvert]="modalOuvert()" [titre]="edition() ? 'Fiche fournisseur ' + edition()!.code : 'Nouveau fournisseur'" taille="lg" (fermer)="modalOuvert.set(false)">
+<dc-modal [ouvert]="modalOuvert()" [titre]="edition() ? ('Fiche fournisseur {code}' | t: { code: edition()!.code }) : 'Nouveau fournisseur'" taille="lg" (fermer)="modalOuvert.set(false)">
   <form [formGroup]="form" (ngSubmit)="enregistrer()" id="form-fournisseur">
     <dc-fasttab titre="Général" [resume]="form.controls.raisonSociale.value">
       <div class="bc-fields">
         <div class="bc-field full">
-          <span class="lbl" style="flex-basis: 21%; max-width: 21%">Nom <span class="req">*</span></span>
+          <span class="lbl" style="flex-basis: 21%; max-width: 21%">{{ 'Nom' | t }} <span class="req">*</span></span>
           <div class="val">
-            <input class="input" formControlName="raisonSociale" placeholder="ex : Atelier Céramique Nabeul" />
-            @if (form.controls.raisonSociale.touched && form.controls.raisonSociale.invalid) { <div class="field-error">Le nom est obligatoire</div> }
+            <input class="input" formControlName="raisonSociale" [placeholder]="'ex : Atelier Céramique Nabeul' | t" />
+            @if (form.controls.raisonSociale.touched && form.controls.raisonSociale.invalid) { <div class="field-error">{{ 'Le nom est obligatoire' | t }}</div> }
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Matricule fiscal</span>
+          <span class="lbl">{{ 'Matricule fiscal' | t }}</span>
           <div class="val">
-            <input class="input mono" formControlName="matriculeFiscal" placeholder="1234567/A/M/000" />
-            @if (form.controls.matriculeFiscal.touched && form.controls.matriculeFiscal.invalid) { <div class="field-error">Format : 1234567/A/M/000</div> }
+            <input class="input mono" formControlName="matriculeFiscal" [placeholder]="'1234567/A/M/000' | t" />
+            @if (form.controls.matriculeFiscal.touched && form.controls.matriculeFiscal.invalid) { <div class="field-error">{{ 'Format : 1234567/A/M/000' | t }}</div> }
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Spécialité</span>
-          <div class="val"><input class="input" formControlName="specialite" placeholder="Poterie, tapis, cuivre…" /></div>
+          <span class="lbl">{{ 'Spécialité' | t }}</span>
+          <div class="val"><input class="input" formControlName="specialite" [placeholder]="'Poterie, tapis, cuivre…' | t" /></div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Bloqué</span>
-          <div class="val"><label class="switch"><input type="checkbox" [checked]="!form.controls.actif.value" (change)="form.controls.actif.setValue(!$any($event.target).checked)" /> Ne plus commander</label></div>
+          <span class="lbl">{{ 'Bloqué' | t }}</span>
+          <div class="val"><label class="switch"><input type="checkbox" [checked]="!form.controls.actif.value" (change)="form.controls.actif.setValue(!$any($event.target).checked)" /> {{ 'Ne plus commander' | t }}</label></div>
         </div>
       </div>
     </dc-fasttab>
@@ -136,26 +136,26 @@
     <dc-fasttab titre="Adresse et contact" [resume]="form.controls.ville.value">
       <div class="bc-fields">
         <div class="bc-field">
-          <span class="lbl">Adresse</span>
+          <span class="lbl">{{ 'Adresse' | t }}</span>
           <div class="val"><input class="input" formControlName="adresse" /></div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Contact</span>
+          <span class="lbl">{{ 'Contact' | t }}</span>
           <div class="val"><input class="input" formControlName="contact" /></div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Ville</span>
+          <span class="lbl">{{ 'Ville' | t }}</span>
           <div class="val"><input class="input" formControlName="ville" /></div>
         </div>
         <div class="bc-field">
-          <span class="lbl">N° de téléphone</span>
+          <span class="lbl">{{ 'N° de téléphone' | t }}</span>
           <div class="val">
             <input class="input" formControlName="telephone" placeholder="72 285 120" />
-            @if (form.controls.telephone.touched && form.controls.telephone.invalid) { <div class="field-error">Numéro invalide</div> }
+            @if (form.controls.telephone.touched && form.controls.telephone.invalid) { <div class="field-error">{{ 'Numéro invalide' | t }}</div> }
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Gouvernorat</span>
+          <span class="lbl">{{ 'Gouvernorat' | t }}</span>
           <div class="val">
             <select class="input" formControlName="gouvernorat">
               <option value=""></option>
@@ -164,21 +164,21 @@
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">E-mail</span>
+          <span class="lbl">{{ 'E-mail' | t }}</span>
           <div class="val">
             <input class="input" type="email" formControlName="email" />
-            @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">Email invalide</div> }
+            @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">{{ 'Email invalide' | t }}</div> }
           </div>
         </div>
         <div class="bc-field full top">
-          <span class="lbl" style="flex-basis: 21%; max-width: 21%">Remarques</span>
+          <span class="lbl" style="flex-basis: 21%; max-width: 21%">{{ 'Remarques' | t }}</span>
           <div class="val"><textarea class="input" formControlName="notes" rows="2"></textarea></div>
         </div>
       </div>
     </dc-fasttab>
   </form>
   <div modal-footer>
-    <button class="btn btn-primary" type="submit" form="form-fournisseur" [disabled]="enregistrement()">OK</button>
-    <button class="btn" type="button" (click)="modalOuvert.set(false)">Annuler</button>
+    <button class="btn btn-primary" type="submit" form="form-fournisseur" [disabled]="enregistrement()">{{ 'OK' | t }}</button>
+    <button class="btn" type="button" (click)="modalOuvert.set(false)">{{ 'Annuler' | t }}</button>
   </div>
 </dc-modal>

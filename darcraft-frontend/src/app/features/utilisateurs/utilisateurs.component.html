@@ -1,26 +1,26 @@
 <div class="bc-page">
   <div class="bc-head">
-    <div class="bc-crumb">Administration</div>
+    <div class="bc-crumb">{{ 'Administration' | t }}</div>
     <div class="bc-title">
-      <h1>Utilisateurs</h1>
-      <span class="bc-count">{{ stats().total }} comptes · {{ stats().admins }} administrateur(s) · {{ stats().employes }} employé(s)</span>
+      <h1>{{ 'Utilisateurs' | t }}</h1>
+      <span class="bc-count">{{ '{total} comptes · {admins} administrateur(s) · {employes} employé(s)' | t: { total: stats().total, admins: stats().admins, employes: stats().employes } }}</span>
     </div>
   </div>
 
   <div class="cmdbar">
-    <button class="cmd" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> Nouveau</button>
-    <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> Modifier</button>
-    <button class="cmd danger" [disabled]="!selection() || estMoi(selection()!)" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> Supprimer</button>
+    <button class="cmd" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> {{ 'Nouveau' | t }}</button>
+    <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
+    <button class="cmd danger" [disabled]="!selection() || estMoi(selection()!)" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
     <span class="cmd-sep"></span>
-    <button class="cmd" [disabled]="!selection()" (click)="ouvrirMdp(selection()!)"><i class="bi bi-key"></i> Réinitialiser le mot de passe</button>
+    <button class="cmd" [disabled]="!selection()" (click)="ouvrirMdp(selection()!)"><i class="bi bi-key"></i> {{ 'Réinitialiser le mot de passe' | t }}</button>
     <button class="cmd" [disabled]="!selection() || estMoi(selection()!)" (click)="basculer(selection()!)">
       <i class="bi" [class.bi-person-check]="selection()?.actif === false" [class.bi-person-slash]="selection()?.actif !== false"></i>
       {{ selection()?.actif === false ? 'Activer' : 'Désactiver' }}
     </button>
-    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
-      <input placeholder="Rechercher un utilisateur" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+      <input [placeholder]="'Rechercher un utilisateur' | t" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
     </div>
   </div>
 
@@ -32,25 +32,25 @@
         <table class="table">
           <thead>
             <tr>
-              <th>Nom d’utilisateur</th>
-              <th>Nom complet</th>
-              <th>E-mail</th>
-              <th>Téléphone</th>
-              <th>Rôle</th>
-              <th>État</th>
-              <th>Dernière connexion</th>
+              <th>{{ 'Nom d’utilisateur' | t }}</th>
+              <th>{{ 'Nom complet' | t }}</th>
+              <th>{{ 'E-mail' | t }}</th>
+              <th>{{ 'Téléphone' | t }}</th>
+              <th>{{ 'Rôle' | t }}</th>
+              <th>{{ 'État' | t }}</th>
+              <th>{{ 'Dernière connexion' | t }}</th>
             </tr>
           </thead>
           <tbody>
             @for (u of filtres(); track u.id) {
               <tr [class.selected]="selection()?.id === u.id" [class.inactive]="!u.actif" (click)="selection.set(u)" (dblclick)="ouvrir(u)">
                 <td><span class="link mono" (click)="ouvrir(u)">{{ u.username }}</span></td>
-                <td>{{ u.nomComplet }} @if (estMoi(u)) { <span class="badge badge-primary">Vous</span> }</td>
+                <td>{{ u.nomComplet }} @if (estMoi(u)) { <span class="badge badge-primary">{{ 'Vous' | t }}</span> }</td>
                 <td>{{ u.email }}</td>
                 <td>{{ u.telephone ?? '' }}</td>
                 <td>
                   <span class="badge" [class.badge-accent]="u.role === 'ADMIN'" [class.badge-info]="u.role === 'EMPLOYE'">
-                    {{ u.role === 'ADMIN' ? 'Administrateur' : 'Employé' }}
+                    {{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}
                   </span>
                 </td>
                 <td>
@@ -59,7 +59,7 @@
                 <td class="nowrap">{{ u.derniereConnexion ? (u.derniereConnexion | date: 'dd/MM/yyyy HH:mm') : 'Jamais' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="7"><div class="empty"><i class="bi bi-people"></i>Aucun utilisateur</div></td></tr>
+              <tr><td colspan="7"><div class="empty"><i class="bi bi-people"></i>{{ 'Aucun utilisateur' | t }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -76,17 +76,17 @@
               <div class="small text-muted">{{ u.email }}</div>
             </div>
           </div>
-          <div class="fb-row"><span>Rôle</span><span>{{ u.role === 'ADMIN' ? 'Administrateur' : 'Employé' }}</span></div>
-          <div class="fb-row"><span>Créé le</span><span>{{ u.createdAt | date: 'dd/MM/yyyy' }}</span></div>
-          <div class="fb-row"><span>Dernière connexion</span><span>{{ u.derniereConnexion ? (u.derniereConnexion | date: 'dd/MM/yyyy HH:mm') : 'Jamais' }}</span></div>
+          <div class="fb-row"><span>{{ 'Rôle' | t }}</span><span>{{ u.role === 'ADMIN' ? 'Administrateur' : 'Employé' }}</span></div>
+          <div class="fb-row"><span>{{ 'Créé le' | t }}</span><span>{{ u.createdAt | date: 'dd/MM/yyyy' }}</span></div>
+          <div class="fb-row"><span>{{ 'Dernière connexion' | t }}</span><span>{{ u.derniereConnexion ? (u.derniereConnexion | date: 'dd/MM/yyyy HH:mm') : 'Jamais' }}</span></div>
         } @else {
-          <div class="fb-empty">Sélectionnez un utilisateur.</div>
+          <div class="fb-empty">{{ 'Sélectionnez un utilisateur.' | t }}</div>
         }
       </dc-factbox>
       <dc-factbox titre="Ensembles d’autorisations">
         <div class="small" style="padding: 4px 0">
-          <p class="mt-0"><strong>Administrateur</strong> : accès complet (utilisateurs, articles, fournisseurs, paramètres de l’application, suppression des ventes et des achats).</p>
-          <p style="margin-bottom: 0"><strong>Employé</strong> : ventes, consultation du stock, préparation et réception des commandes.</p>
+          <p class="mt-0"><strong>{{ 'Administrateur' | t }}</strong> {{ ': accès complet (utilisateurs, articles, fournisseurs, paramètres de l’application, suppression des ventes et des achats).' | t }}</p>
+          <p style="margin-bottom: 0"><strong>{{ 'Employé' | t }}</strong> {{ ': ventes, consultation du stock, préparation et réception des commandes.' | t }}</p>
         </div>
       </dc-factbox>
     </aside>
@@ -94,45 +94,45 @@
 </div>
 
 <!-- ================= Fiche utilisateur ================= -->
-<dc-modal [ouvert]="modalOuvert()" [titre]="edition() ? 'Fiche utilisateur ' + edition()!.username : 'Nouvel utilisateur'" taille="lg" (fermer)="modalOuvert.set(false)">
+<dc-modal [ouvert]="modalOuvert()" [titre]="edition() ? ('Fiche utilisateur {login}' | t: { login: edition()!.username }) : 'Nouvel utilisateur'" taille="lg" (fermer)="modalOuvert.set(false)">
   <form [formGroup]="form" (ngSubmit)="enregistrer()" id="form-utilisateur">
     <dc-fasttab titre="Général" [resume]="form.controls.username.value">
       <div class="bc-fields">
         <div class="bc-field">
-          <span class="lbl">Prénom <span class="req">*</span></span>
+          <span class="lbl">{{ 'Prénom' | t }} <span class="req">*</span></span>
           <div class="val">
             <input class="input" formControlName="prenom" />
-            @if (form.controls.prenom.touched && form.controls.prenom.invalid) { <div class="field-error">Obligatoire</div> }
+            @if (form.controls.prenom.touched && form.controls.prenom.invalid) { <div class="field-error">{{ 'Obligatoire' | t }}</div> }
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Nom <span class="req">*</span></span>
+          <span class="lbl">{{ 'Nom' | t }} <span class="req">*</span></span>
           <div class="val">
             <input class="input" formControlName="nom" />
-            @if (form.controls.nom.touched && form.controls.nom.invalid) { <div class="field-error">Obligatoire</div> }
+            @if (form.controls.nom.touched && form.controls.nom.invalid) { <div class="field-error">{{ 'Obligatoire' | t }}</div> }
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Nom d’utilisateur <span class="req">*</span></span>
+          <span class="lbl">{{ 'Nom d’utilisateur' | t }} <span class="req">*</span></span>
           <div class="val">
             <input class="input mono" formControlName="username" autocomplete="off" />
-            @if (form.controls.username.touched && form.controls.username.invalid) { <div class="field-error">3 caractères min. : lettres, chiffres, . _ -</div> }
+            @if (form.controls.username.touched && form.controls.username.invalid) { <div class="field-error">{{ '3 caractères min. : lettres, chiffres, . _ -' | t }}</div> }
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">Téléphone</span>
+          <span class="lbl">{{ 'Téléphone' | t }}</span>
           <div class="val"><input class="input" formControlName="telephone" /></div>
         </div>
         <div class="bc-field">
-          <span class="lbl">E-mail <span class="req">*</span></span>
+          <span class="lbl">{{ 'E-mail' | t }} <span class="req">*</span></span>
           <div class="val">
             <input class="input" type="email" formControlName="email" />
-            @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">Email invalide</div> }
+            @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">{{ 'Email invalide' | t }}</div> }
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">État</span>
-          <div class="val"><label class="switch"><input type="checkbox" formControlName="actif" /> Compte activé</label></div>
+          <span class="lbl">{{ 'État' | t }}</span>
+          <div class="val"><label class="switch"><input type="checkbox" formControlName="actif" /> {{ 'Compte activé' | t }}</label></div>
         </div>
       </div>
     </dc-fasttab>
@@ -140,36 +140,36 @@
     <dc-fasttab titre="Autorisations et sécurité" [resume]="form.controls.role.value === 'ADMIN' ? 'Administrateur' : 'Employé'">
       <div class="bc-fields">
         <div class="bc-field">
-          <span class="lbl">Rôle <span class="req">*</span></span>
+          <span class="lbl">{{ 'Rôle' | t }} <span class="req">*</span></span>
           <div class="val">
             <select class="input" formControlName="role">
-              <option value="EMPLOYE">Employé</option>
-              <option value="ADMIN">Administrateur</option>
+              <option value="EMPLOYE">{{ 'Employé' | t }}</option>
+              <option value="ADMIN">{{ 'Administrateur' | t }}</option>
             </select>
           </div>
         </div>
         <div class="bc-field">
-          <span class="lbl">{{ edition() ? 'Nouveau mot de passe' : 'Mot de passe' }} @if (!edition()) { <span class="req">*</span> }</span>
+          <span class="lbl">{{ (edition() ? 'Nouveau mot de passe' : 'Mot de passe') | t }} @if (!edition()) { <span class="req">*</span> }</span>
           <div class="val">
-            <input class="input" type="password" formControlName="password" autocomplete="new-password" [placeholder]="edition() ? 'Inchangé si vide' : ''" />
-            @if (form.controls.password.touched && form.controls.password.invalid) { <div class="field-error">6 caractères minimum</div> }
+            <input class="input" type="password" formControlName="password" autocomplete="new-password" [placeholder]="(edition() ? 'Inchangé si vide' : '') | t" />
+            @if (form.controls.password.touched && form.controls.password.invalid) { <div class="field-error">{{ '6 caractères minimum' | t }}</div> }
           </div>
         </div>
       </div>
     </dc-fasttab>
   </form>
   <div modal-footer>
-    <button class="btn btn-primary" type="submit" form="form-utilisateur" [disabled]="enregistrement()">OK</button>
-    <button class="btn" type="button" (click)="modalOuvert.set(false)">Annuler</button>
+    <button class="btn btn-primary" type="submit" form="form-utilisateur" [disabled]="enregistrement()">{{ 'OK' | t }}</button>
+    <button class="btn" type="button" (click)="modalOuvert.set(false)">{{ 'Annuler' | t }}</button>
   </div>
 </dc-modal>
 
 <dc-modal [ouvert]="!!mdpCible()" titre="Réinitialiser le mot de passe" taille="sm" (fermer)="mdpCible.set(null)">
-  <p class="mt-0">Nouveau mot de passe pour <strong>{{ mdpCible()?.nomComplet }}</strong> :</p>
+  <p class="mt-0">{{ 'Nouveau mot de passe pour' | t }} <strong>{{ mdpCible()?.nomComplet }}</strong> :</p>
   <input class="input" type="password" [value]="nouveauMdp()" (input)="nouveauMdp.set($any($event.target).value)" autocomplete="new-password" />
-  <div class="field-hint">6 caractères minimum. Communiquez-le à l’utilisateur.</div>
+  <div class="field-hint">{{ '6 caractères minimum. Communiquez-le à l’utilisateur.' | t }}</div>
   <div modal-footer>
-    <button class="btn btn-primary" [disabled]="nouveauMdp().length < 6" (click)="reinitialiserMdp()">OK</button>
-    <button class="btn" (click)="mdpCible.set(null)">Annuler</button>
+    <button class="btn btn-primary" [disabled]="nouveauMdp().length < 6" (click)="reinitialiserMdp()">{{ 'OK' | t }}</button>
+    <button class="btn" (click)="mdpCible.set(null)">{{ 'Annuler' | t }}</button>
   </div>
 </dc-modal>

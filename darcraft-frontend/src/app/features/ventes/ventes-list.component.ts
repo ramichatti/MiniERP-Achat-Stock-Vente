@@ -8,31 +8,33 @@ import { aujourdhuiIso, debounce } from '../../core/utils';
 import { FactboxComponent } from '../../shared/bc.components';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 type Periode = 'jour' | '7j' | '30j' | 'tout';
 
 /** Liste des factures de vente (toutes validées). */
 @Component({
   selector: 'dc-ventes-list',
-  imports: [RouterLink, DatePipe, TndPipe, PaginatorComponent, FactboxComponent],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe, PaginatorComponent, FactboxComponent],
   template: `
     <div class="bc-page">
       <div class="bc-head">
-        <div class="bc-crumb">Ventes</div>
+        <div class="bc-crumb">{{ 'Ventes' | t }}</div>
         <div class="bc-title">
-          <h1>Factures de vente</h1>
-          <span class="bc-count">{{ resultat()?.totalElements ?? 0 }} factures</span>
+          <h1>{{ 'Factures de vente' | t }}</h1>
+          <span class="bc-count">{{ '{n} factures' | t: { n: resultat()?.totalElements ?? 0 } }}</span>
         </div>
       </div>
 
       <div class="cmdbar">
-        <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> Nouvelle vente</a>
-        <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> Afficher</button>
+        <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
+        <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> {{ 'Afficher' | t }}</button>
         <span class="cmd-sep"></span>
-        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
         <div class="cmd-search">
           <i class="bi bi-search"></i>
-          <input placeholder="Rechercher (n° de facture, remarque)" [value]="q()" (input)="rechercher($any($event.target).value)" />
+          <input [placeholder]="'Rechercher (n° de facture, remarque)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
         </div>
       </div>
 
@@ -43,11 +45,11 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
       </div>
 
       <div class="filters">
-        <span class="lbl">Date de vente du</span>
+        <span class="lbl">{{ 'Date de vente du' | t }}</span>
         <input class="input" type="date" style="min-width: 0; width: 150px" [value]="du() ?? ''" (change)="dates($any($event.target).value, au())" />
-        <span class="lbl">au</span>
+        <span class="lbl">{{ 'au' | t }}</span>
         <input class="input" type="date" style="min-width: 0; width: 150px" [value]="au() ?? ''" (change)="dates(du(), $any($event.target).value)" />
-        <span class="ms-auto lbl">Total de la page : <strong style="color: var(--bc-text)">{{ totalPage() | tnd }}</strong></span>
+        <span class="ms-auto lbl">{{ 'Total de la page :' | t }} <strong style="color: var(--bc-text)">{{ totalPage() | tnd }}</strong></span>
       </div>
 
       @if (chargement()) { <div class="loading-bar"></div> }
@@ -58,13 +60,13 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
             <table class="table">
               <thead>
                 <tr>
-                  <th>N°</th>
-                  <th>Date</th>
-                  <th>Vendeur</th>
-                  <th>Mode de paiement</th>
-                  <th class="num">Articles</th>
-                  <th class="num">Réductions</th>
-                  <th class="num">Montant total</th>
+                  <th>{{ 'N°' | t }}</th>
+                  <th>{{ 'Date' | t }}</th>
+                  <th>{{ 'Vendeur' | t }}</th>
+                  <th>{{ 'Mode de paiement' | t }}</th>
+                  <th class="num">{{ 'Articles' | t }}</th>
+                  <th class="num">{{ 'Réductions' | t }}</th>
+                  <th class="num">{{ 'Montant total' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -79,7 +81,7 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
                     <td class="num fw-600">{{ v.totalTTC | tnd: false }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="7"><div class="empty"><i class="bi bi-receipt"></i>Aucune vente sur cette période</div></td></tr>
+                  <tr><td colspan="7"><div class="empty"><i class="bi bi-receipt"></i>{{ 'Aucune vente sur cette période' | t }}</div></td></tr>
                 }
               </tbody>
             </table>
@@ -90,12 +92,12 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
         <aside class="factbox-pane">
           <dc-factbox titre="Détails de la vente">
             @if (detail(); as v) {
-              <div class="fb-row"><span>N°</span><span class="mono">{{ v.numero }}</span></div>
-              <div class="fb-row"><span>Date</span><span>{{ v.dateVente | date: 'dd/MM/yyyy HH:mm' }}</span></div>
-              <div class="fb-row"><span>Vendeur</span><span>{{ v.vendeur }}</span></div>
-              <div class="fb-row"><span>Paiement</span><span>{{ mode(v) }}</span></div>
+              <div class="fb-row"><span>{{ 'N°' | t }}</span><span class="mono">{{ v.numero }}</span></div>
+              <div class="fb-row"><span>{{ 'Date' | t }}</span><span>{{ v.dateVente | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+              <div class="fb-row"><span>{{ 'Vendeur' | t }}</span><span>{{ v.vendeur }}</span></div>
+              <div class="fb-row"><span>{{ 'Paiement' | t }}</span><span>{{ mode(v) }}</span></div>
             } @else {
-              <div class="fb-empty">Sélectionnez une vente.</div>
+              <div class="fb-empty">{{ 'Sélectionnez une vente.' | t }}</div>
             }
           </dc-factbox>
           @if (detail(); as v) {
@@ -108,8 +110,8 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
               }
             </dc-factbox>
             <dc-factbox titre="Total">
-              @if (v.totalRemise > 0) { <div class="fb-row"><span>Réductions</span><span>−{{ v.totalRemise | tnd }}</span></div> }
-              <div class="fb-row"><span>Montant total</span><span class="fb-big">{{ v.totalTTC | tnd }}</span></div>
+              @if (v.totalRemise > 0) { <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>−{{ v.totalRemise | tnd }}</span></div> }
+              <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ v.totalTTC | tnd }}</span></div>
             </dc-factbox>
           }
         </aside>
@@ -126,10 +128,10 @@ export class VentesListComponent {
   readonly qParam = input<string | undefined>(undefined, { alias: 'q' });
 
   readonly periodes: { valeur: Periode; label: string }[] = [
-    { valeur: 'tout', label: 'Toutes les ventes' },
-    { valeur: 'jour', label: 'Aujourd’hui' },
-    { valeur: '7j', label: '7 derniers jours' },
-    { valeur: '30j', label: '30 derniers jours' },
+    { valeur: 'tout', label: t('Toutes les ventes') },
+    { valeur: 'jour', label: t('Aujourd’hui') },
+    { valeur: '7j', label: t('7 derniers jours') },
+    { valeur: '30j', label: t('30 derniers jours') },
   ];
 
   readonly resultat = signal<Page<Vente> | null>(null);

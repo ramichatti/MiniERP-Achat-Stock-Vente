@@ -1,42 +1,42 @@
 <div class="bc-page">
   <div class="bc-head">
-    <div class="bc-crumb">Stock</div>
+    <div class="bc-crumb">{{ 'Stock' | t }}</div>
     <div class="bc-title">
-      <h1>Écritures de stock</h1>
-      <span class="bc-count">{{ resultat()?.totalElements ?? 0 }} écritures</span>
+      <h1>{{ 'Écritures de stock' | t }}</h1>
+      <span class="bc-count">{{ '{n} écritures' | t: { n: resultat()?.totalElements ?? 0 } }}</span>
     </div>
   </div>
 
   <div class="cmdbar">
-    <a class="cmd" routerLink="/stock"><i class="bi bi-clipboard-data"></i> État du stock</a>
-    <button class="cmd" (click)="reinitialiser()"><i class="bi bi-funnel"></i> Effacer les filtres</button>
-    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+    <a class="cmd" routerLink="/stock"><i class="bi bi-clipboard-data"></i> {{ 'État du stock' | t }}</a>
+    <button class="cmd" (click)="reinitialiser()"><i class="bi bi-funnel"></i> {{ 'Effacer les filtres' | t }}</button>
+    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
-      <input placeholder="Article, n° ou n° de document" [value]="q()" (input)="rechercher($any($event.target).value)" />
+      <input [placeholder]="'Article, n° ou n° de document' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
     </div>
   </div>
 
   <div class="views">
-    <button [class.active]="!type()" (click)="filtrer(() => type.set(null))">Toutes les écritures</button>
-    <button [class.active]="type() === 'ENTREE_ACHAT'" (click)="filtrer(() => type.set('ENTREE_ACHAT'))"><span class="text-success fw-600">+</span> Entrées achat</button>
-    <button [class.active]="type() === 'SORTIE_VENTE'" (click)="filtrer(() => type.set('SORTIE_VENTE'))"><span class="text-danger fw-600">−</span> Sorties vente</button>
+    <button [class.active]="!type()" (click)="filtrer(() => type.set(null))">{{ 'Toutes les écritures' | t }}</button>
+    <button [class.active]="type() === 'ENTREE_ACHAT'" (click)="filtrer(() => type.set('ENTREE_ACHAT'))"><span class="text-success fw-600">+</span> {{ 'Entrées achat' | t }}</button>
+    <button [class.active]="type() === 'SORTIE_VENTE'" (click)="filtrer(() => type.set('SORTIE_VENTE'))"><span class="text-danger fw-600">−</span> {{ 'Sorties vente' | t }}</button>
   </div>
 
   <div class="filters">
-    <span class="lbl">Type d’écriture :</span>
+    <span class="lbl">{{ 'Type d’écriture :' | t }}</span>
     <select class="input" (change)="filtrer(() => type.set($any($event.target).value || null))">
-      <option value="" [selected]="!type()">Tous</option>
+      <option value="" [selected]="!type()">{{ 'Tous' | t }}</option>
       @for (t of types; track t.valeur) { <option [value]="t.valeur" [selected]="type() === t.valeur">{{ t.label }}</option> }
     </select>
-    <span class="lbl">Date comptabilisation du</span>
+    <span class="lbl">{{ 'Date comptabilisation du' | t }}</span>
     <input class="input" type="date" style="min-width: 0; width: 150px" [value]="du() ?? ''" (change)="filtrer(() => du.set($any($event.target).value || null))" />
-    <span class="lbl">au</span>
+    <span class="lbl">{{ 'au' | t }}</span>
     <input class="input" type="date" style="min-width: 0; width: 150px" [value]="au() ?? ''" (change)="filtrer(() => au.set($any($event.target).value || null))" />
     @if (produitRef()) {
       <span class="badge badge-primary">
-        N° article : {{ produitRef() }}
-        <button class="btn-icon" style="width: 18px; height: 18px" (click)="retirerProduit()" aria-label="Retirer le filtre"><i class="bi bi-x"></i></button>
+        {{ 'N° article : {ref}' | t: { ref: produitRef() } }}
+        <button class="btn-icon" style="width: 18px; height: 18px" (click)="retirerProduit()" [attr.aria-label]="'Retirer le filtre' | t"><i class="bi bi-x"></i></button>
       </span>
     }
   </div>
@@ -48,16 +48,16 @@
       <table class="table">
         <thead>
           <tr>
-            <th>Date compta.</th>
-            <th>Type d’écriture</th>
-            <th>N° document</th>
-            <th>N° article</th>
-            <th>Description</th>
-            <th class="num">Quantité</th>
-            <th class="num">Stock avant</th>
-            <th class="num">Stock après</th>
-            <th>Motif</th>
-            <th>Utilisateur</th>
+            <th>{{ 'Date compta.' | t }}</th>
+            <th>{{ 'Type d’écriture' | t }}</th>
+            <th>{{ 'N° document' | t }}</th>
+            <th>{{ 'N° article' | t }}</th>
+            <th>{{ 'Description' | t }}</th>
+            <th class="num">{{ 'Quantité' | t }}</th>
+            <th class="num">{{ 'Stock avant' | t }}</th>
+            <th class="num">{{ 'Stock après' | t }}</th>
+            <th>{{ 'Motif' | t }}</th>
+            <th>{{ 'Utilisateur' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -75,11 +75,11 @@
               <td class="num fw-600" [class.text-success]="m.sens > 0" [class.text-danger]="m.sens < 0">{{ m.sens > 0 ? '+' : '−' }}{{ m.quantite }}</td>
               <td class="num">{{ m.stockAvant }}</td>
               <td class="num">{{ m.stockApres }}</td>
-              <td class="text-muted">{{ m.motif ?? '' }}</td>
+              <td class="text-muted">{{ motif(m.motif) }}</td>
               <td>{{ m.utilisateur }}</td>
             </tr>
           } @empty {
-            <tr><td colspan="10"><div class="empty"><i class="bi bi-arrow-left-right"></i>Aucune écriture à afficher</div></td></tr>
+            <tr><td colspan="10"><div class="empty"><i class="bi bi-arrow-left-right"></i>{{ 'Aucune écriture à afficher' | t }}</div></td></tr>
           }
         </tbody>
       </table>

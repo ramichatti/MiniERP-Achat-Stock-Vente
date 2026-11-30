@@ -7,10 +7,12 @@ import { StockService } from '../../core/services/api.services';
 import { debounce } from '../../core/utils';
 import { BadgeComponent } from '../../shared/badge.component';
 import { PaginatorComponent } from '../../shared/paginator.component';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-mouvements',
-  imports: [DatePipe, RouterLink, BadgeComponent, PaginatorComponent],
+  imports: [TPipe, DatePipe, RouterLink, BadgeComponent, PaginatorComponent],
   templateUrl: './mouvements.component.html',
 })
 export class MouvementsComponent implements OnInit {
@@ -100,5 +102,15 @@ export class MouvementsComponent implements OnInit {
   allerPage(p: number): void {
     this.page.set(p);
     this.charger();
+  }
+
+  /** Libellé de l'écriture (enregistré en français) traduit dans la langue de l'application. */
+  motif(texte: string | null): string {
+    if (!texte) return '';
+    const achat = /^Achat (\S+) - (.+)$/.exec(texte);
+    if (achat) return t('Achat {ref} - {fournisseur}', { ref: achat[1], fournisseur: achat[2] });
+    const vente = /^Vente (\S+)$/.exec(texte);
+    if (vente) return t('Vente {ref}', { ref: vente[1] });
+    return t(texte.replace("'", '’'));
   }
 }

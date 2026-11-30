@@ -1,27 +1,28 @@
+import { t } from './i18n/i18n';
 import { ModePaiement, StatutStock, TypeMouvement } from './models';
 
-/** Libellé + classe CSS de badge. */
+/** Libellé (traduit dans la langue de l'application) + classe CSS de badge. */
 export interface Etiquette {
   label: string;
   cls: string;
 }
 
 export const STATUTS_STOCK: Record<StatutStock, Etiquette> = {
-  DISPONIBLE: { label: 'Disponible', cls: 'badge-success' },
-  ALERTE: { label: 'Stock faible', cls: 'badge-warning' },
-  RUPTURE: { label: 'Rupture', cls: 'badge-danger' },
+  DISPONIBLE: { label: t('Disponible'), cls: 'badge-success' },
+  ALERTE: { label: t('Stock faible'), cls: 'badge-warning' },
+  RUPTURE: { label: t('Rupture'), cls: 'badge-danger' },
 };
 
 export const TYPES_MOUVEMENT: Record<TypeMouvement, Etiquette> = {
-  ENTREE_ACHAT: { label: 'Entrée achat', cls: 'badge-success' },
-  SORTIE_VENTE: { label: 'Sortie vente', cls: 'badge-info' },
+  ENTREE_ACHAT: { label: t('Entrée achat'), cls: 'badge-success' },
+  SORTIE_VENTE: { label: t('Sortie vente'), cls: 'badge-info' },
 };
 
 export const MODES_PAIEMENT: { valeur: ModePaiement; label: string; icone: string }[] = [
-  { valeur: 'ESPECES', label: 'Espèces', icone: 'bi-cash-coin' },
-  { valeur: 'CARTE_BANCAIRE', label: 'Carte bancaire', icone: 'bi-credit-card' },
-  { valeur: 'CHEQUE', label: 'Chèque', icone: 'bi-journal-check' },
-  { valeur: 'VIREMENT', label: 'Virement', icone: 'bi-bank' },
+  { valeur: 'ESPECES', label: t('Espèces'), icone: 'bi-cash-coin' },
+  { valeur: 'CARTE_BANCAIRE', label: t('Carte bancaire'), icone: 'bi-credit-card' },
+  { valeur: 'CHEQUE', label: t('Chèque'), icone: 'bi-journal-check' },
+  { valeur: 'VIREMENT', label: t('Virement'), icone: 'bi-bank' },
 ];
 
 export function libelleModePaiement(mode: ModePaiement | null | undefined): string {

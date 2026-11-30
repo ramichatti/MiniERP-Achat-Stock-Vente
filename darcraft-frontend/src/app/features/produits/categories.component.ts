@@ -7,29 +7,31 @@ import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ModalComponent } from '../../shared/modal.component';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-categories',
-  imports: [ReactiveFormsModule, ModalComponent, RouterLink],
+  imports: [TPipe, ReactiveFormsModule, ModalComponent, RouterLink],
   template: `
     <div class="bc-page">
       <div class="bc-head">
-        <div class="bc-crumb">Stock</div>
+        <div class="bc-crumb">{{ 'Stock' | t }}</div>
         <div class="bc-title">
-          <h1>Catégories d’articles</h1>
-          <span class="bc-count">{{ categories().length }} catégories</span>
+          <h1>{{ 'Catégories d’articles' | t }}</h1>
+          <span class="bc-count">{{ '{n} catégories' | t: { n: categories().length } }}</span>
         </div>
       </div>
 
       <div class="cmdbar">
         @if (auth.estAdmin()) {
-          <button class="cmd" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> Nouveau</button>
-          <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> Modifier</button>
-          <button class="cmd danger" [disabled]="!selection()" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> Supprimer</button>
+          <button class="cmd" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> {{ 'Nouveau' | t }}</button>
+          <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
+          <button class="cmd danger" [disabled]="!selection()" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
           <span class="cmd-sep"></span>
         }
-        <button class="cmd" [disabled]="!selection()" (click)="articles()"><i class="bi bi-box-seam"></i> Articles</button>
-        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+        <button class="cmd" [disabled]="!selection()" (click)="articles()"><i class="bi bi-box-seam"></i> {{ 'Articles' | t }}</button>
+        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
       </div>
 
       @if (chargement()) { <div class="loading-bar"></div> }
@@ -39,10 +41,10 @@ import { ModalComponent } from '../../shared/modal.component';
           <table class="table" style="min-width: 560px">
             <thead>
               <tr>
-                <th>Code</th>
-                <th>Description</th>
-                <th>Détails</th>
-                <th class="num">Nombre d’articles</th>
+                <th>{{ 'Code' | t }}</th>
+                <th>{{ 'Description' | t }}</th>
+                <th>{{ 'Détails' | t }}</th>
+                <th class="num">{{ 'Nombre d’articles' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -56,7 +58,7 @@ import { ModalComponent } from '../../shared/modal.component';
                   </td>
                 </tr>
               } @empty {
-                @if (!chargement()) { <tr><td colspan="4"><div class="empty"><i class="bi bi-tags"></i>Aucune catégorie</div></td></tr> }
+                @if (!chargement()) { <tr><td colspan="4"><div class="empty"><i class="bi bi-tags"></i>{{ 'Aucune catégorie' | t }}</div></td></tr> }
               }
             </tbody>
           </table>
@@ -68,21 +70,21 @@ import { ModalComponent } from '../../shared/modal.component';
       <form [formGroup]="form" (ngSubmit)="enregistrer()" id="form-categorie">
         <div class="bc-fields col-1">
           <div class="bc-field">
-            <span class="lbl" style="flex-basis: 30%; max-width: 30%">Description <span class="req">*</span></span>
+            <span class="lbl" style="flex-basis: 30%; max-width: 30%">{{ 'Description' | t }} <span class="req">*</span></span>
             <div class="val">
-              <input class="input" formControlName="nom" placeholder="ex : Poterie & Céramique" />
-              @if (form.controls.nom.touched && form.controls.nom.invalid) { <div class="field-error">Obligatoire</div> }
+              <input class="input" formControlName="nom" [placeholder]="'ex : Poterie & Céramique' | t" />
+              @if (form.controls.nom.touched && form.controls.nom.invalid) { <div class="field-error">{{ 'Obligatoire' | t }}</div> }
             </div>
           </div>
           <div class="bc-field top">
-            <span class="lbl" style="flex-basis: 30%; max-width: 30%">Détails</span>
+            <span class="lbl" style="flex-basis: 30%; max-width: 30%">{{ 'Détails' | t }}</span>
             <div class="val"><textarea class="input" formControlName="description" rows="3"></textarea></div>
           </div>
         </div>
       </form>
       <div modal-footer>
-        <button class="btn btn-primary" type="submit" form="form-categorie">OK</button>
-        <button class="btn" type="button" (click)="modalOuvert.set(false)">Annuler</button>
+        <button class="btn btn-primary" type="submit" form="form-categorie">{{ 'OK' | t }}</button>
+        <button class="btn" type="button" (click)="modalOuvert.set(false)">{{ 'Annuler' | t }}</button>
       </div>
     </dc-modal>
   `,
@@ -141,7 +143,7 @@ export class CategoriesComponent {
     const requete = { nom: v.nom, description: v.description || null };
     const c = this.edition();
     (c ? this.service.modifier(c.id, requete) : this.service.creer(requete)).subscribe(() => {
-      this.toast.success(c ? 'Catégorie mise à jour' : 'Catégorie créée');
+      this.toast.success(c ? t('Catégorie mise à jour') : t('Catégorie créée'));
       this.modalOuvert.set(false);
       this.charger();
     });
@@ -149,14 +151,14 @@ export class CategoriesComponent {
 
   async supprimer(c: Categorie): Promise<void> {
     const ok = await this.confirm.confirmer({
-      titre: 'Supprimer la catégorie',
-      message: `Voulez-vous supprimer la catégorie « ${c.nom} » ?`,
-      libelleConfirmer: 'Oui',
+      titre: t('Supprimer la catégorie'),
+      message: t('Voulez-vous supprimer la catégorie « {nom} » ?', { nom: c.nom }),
+      libelleConfirmer: t('Oui'),
       danger: true,
     });
     if (!ok) return;
     this.service.supprimer(c.id).subscribe(() => {
-      this.toast.success('Catégorie supprimée');
+      this.toast.success(t('Catégorie supprimée'));
       this.selection.set(null);
       this.charger();
     });

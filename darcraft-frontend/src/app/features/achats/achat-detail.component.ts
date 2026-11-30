@@ -10,11 +10,13 @@ import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { LogoComponent } from '../../shared/logo.component';
 import { ModalComponent } from '../../shared/modal.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Fiche « Facture d'achat » + version imprimable A4. Un achat est toujours réceptionné. */
 @Component({
   selector: 'dc-achat-detail',
-  imports: [RouterLink, DatePipe, TndPipe, LogoComponent, ModalComponent, FasttabComponent, FactboxComponent],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe, LogoComponent, ModalComponent, FasttabComponent, FactboxComponent],
   templateUrl: './achat-detail.component.html',
   styleUrl: '../ventes/document.scss',
 })
@@ -49,7 +51,7 @@ export class AchatDetailComponent implements OnInit {
     this.action.set(true);
     this.service.supprimer(c.id, this.motif().trim() || null).subscribe({
       next: () => {
-        this.toast.success(`Achat ${c.numero} supprimé : ${c.nombreArticles} article(s) retirés du stock`);
+        this.toast.success(t('Achat {numero} supprimé : {n} article(s) retirés du stock', { numero: c.numero, n: c.nombreArticles }));
         this.router.navigate(['/achats']);
       },
       error: () => this.action.set(false),

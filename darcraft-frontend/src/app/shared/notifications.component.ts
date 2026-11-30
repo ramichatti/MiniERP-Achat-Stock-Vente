@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { TPipe } from '../core/i18n/t.pipe';
 import { ConfirmService } from '../core/services/confirm.service';
 import { ToastService } from '../core/services/toast.service';
 import { ModalComponent } from './modal.component';
@@ -13,14 +14,14 @@ const ICONES: Record<string, string> = {
 /** Conteneur global : notifications (barres de message) + boîte de confirmation. */
 @Component({
   selector: 'dc-notifications',
-  imports: [ModalComponent],
+  imports: [ModalComponent, TPipe],
   template: `
     <div class="toasts" aria-live="polite">
       @for (t of toast.toasts(); track t.id) {
         <div class="toast" [attr.data-type]="t.type">
           <i class="bi" [class]="'bi ' + icone(t.type)"></i>
           <span class="grow">{{ t.message }}</span>
-          <button class="btn-icon" (click)="toast.fermer(t.id)" aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+          <button class="btn-icon" (click)="toast.fermer(t.id)" [attr.aria-label]="'Fermer' | t"><i class="bi bi-x-lg"></i></button>
         </div>
       }
     </div>
@@ -30,9 +31,9 @@ const ICONES: Record<string, string> = {
       <p style="margin: 0">{{ d?.message }}</p>
       <div modal-footer>
         <button class="btn" [class.btn-danger]="d?.danger" [class.btn-primary]="!d?.danger" (click)="confirm.repondre(true)">
-          {{ d?.libelleConfirmer ?? 'Oui' }}
+          {{ d?.libelleConfirmer ?? ('Oui' | t) }}
         </button>
-        <button class="btn" (click)="confirm.repondre(false)">Non</button>
+        <button class="btn" (click)="confirm.repondre(false)">{{ 'Non' | t }}</button>
       </div>
     </dc-modal>
   `,

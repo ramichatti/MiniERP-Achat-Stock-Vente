@@ -1,4 +1,5 @@
 import { Component, HostListener, input, output } from '@angular/core';
+import { TPipe } from '../core/i18n/t.pipe';
 
 /**
  * Fenêtre modale générique.
@@ -6,13 +7,14 @@ import { Component, HostListener, input, output } from '@angular/core';
  */
 @Component({
   selector: 'dc-modal',
+  imports: [TPipe],
   template: `
     @if (ouvert()) {
       <div class="modal-backdrop" (mousedown)="clicFond($event)">
         <div class="modal" [attr.data-size]="taille()" role="dialog" aria-modal="true" (mousedown)="$event.stopPropagation()">
           <div class="modal-header">
-            <h3>{{ titre() }}</h3>
-            <button type="button" class="btn-icon" (click)="fermer.emit()" aria-label="Fermer">
+            <h3>{{ titre() | t }}</h3>
+            <button type="button" class="btn-icon" (click)="fermer.emit()" [attr.aria-label]="'Fermer' | t">
               <i class="bi bi-x-lg"></i>
             </button>
           </div>

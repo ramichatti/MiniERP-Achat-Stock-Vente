@@ -11,11 +11,13 @@ import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { LogoComponent } from '../../shared/logo.component';
 import { ModalComponent } from '../../shared/modal.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Fiche « Facture vente » + version imprimable A4. Une vente est toujours validée. */
 @Component({
   selector: 'dc-vente-detail',
-  imports: [RouterLink, DatePipe, TndPipe, LogoComponent, ModalComponent, FasttabComponent, FactboxComponent],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe, LogoComponent, ModalComponent, FasttabComponent, FactboxComponent],
   templateUrl: './vente-detail.component.html',
   styleUrl: './document.scss',
 })
@@ -51,7 +53,7 @@ export class VenteDetailComponent implements OnInit {
     this.action.set(true);
     this.service.supprimer(v.id, this.motif().trim() || null).subscribe({
       next: () => {
-        this.toast.success(`Vente ${v.numero} supprimée : ${v.nombreArticles} article(s) remis en stock`);
+        this.toast.success(t('Vente {numero} supprimée : {n} article(s) remis en stock', { numero: v.numero, n: v.nombreArticles }));
         this.router.navigate(['/ventes']);
       },
       error: () => this.action.set(false),

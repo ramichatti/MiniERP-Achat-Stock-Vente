@@ -124,6 +124,7 @@
   right: 0;
   top: calc(100% + 2px);
   width: 340px;
+  max-width: calc(100vw - 16px);
   background: #fff;
   color: var(--bc-text);
   box-shadow: var(--bc-shadow-64);
@@ -161,6 +162,21 @@
 
 .ab-panel.menu {
   width: 250px;
+}
+
+/* Sélecteur de langue FR / EN */
+.ab-langue {
+  margin: 0 6px;
+}
+
+.menu-langue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-top: 1px solid var(--bc-border-2);
+  font-size: 13px;
+  color: var(--bc-muted);
 }
 
 .ab-panel a i,
@@ -514,6 +530,13 @@ kbd {
     box-shadow: none;
     flex-direction: column;
     padding: 0 0 6px 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Sur téléphone, la langue se choisit dans le menu du profil (avatar) */
+  .ab-langue {
+    display: none;
   }
 }
 

@@ -10,6 +10,8 @@ import { ItemLookupComponent } from '../../shared/item-lookup.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
 import { ArticleChoisi, SelectArticlesComponent } from '../../shared/select-articles.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 interface LigneEdition {
   cle: number;
@@ -27,7 +29,7 @@ interface LigneEdition {
  */
 @Component({
   selector: 'dc-achat-form',
-  imports: [RouterLink, TndPipe, FasttabComponent, FactboxComponent, ItemLookupComponent, ProduitFactboxComponent, SelectArticlesComponent],
+  imports: [TPipe, RouterLink, TndPipe, FasttabComponent, FactboxComponent, ItemLookupComponent, ProduitFactboxComponent, SelectArticlesComponent],
   templateUrl: './achat-form.component.html',
   styleUrl: '../ventes/document.scss',
 })
@@ -114,7 +116,7 @@ export class AchatFormComponent implements OnInit {
       this.majLigne(existante.cle, { quantite: existante.quantite + 1 });
       this.supprimerLigne(cle);
       this.ligneActive.set(existante.cle);
-      this.toast.info(`« ${p.designation} » est déjà dans l'achat : quantité augmentée`);
+      this.toast.info(t('« {article} » est déjà dans l’achat : quantité augmentée', { article: p.designation }));
       return;
     }
     this.majLigne(cle, { produit: p, prixUnitaire: p.prixAchatHT, reduction: 0 });
@@ -161,18 +163,18 @@ export class AchatFormComponent implements OnInit {
     if (!this.fournisseurId() && choix[0]?.produit.fournisseurId) this.fournisseurId.set(choix[0].produit.fournisseurId);
     this.ajouterLigne(false);
     this.ligneActive.set(lignes.at(-1)?.cle ?? null);
-    this.toast.success(`${choix.length} article(s) ajouté(s)`);
+    this.toast.success(t('{n} article(s) ajouté(s)', { n: choix.length }));
   }
 
   enregistrer(): void {
     this.soumis.set(true);
     if (!this.fournisseurId()) {
-      this.toast.warning('Le champ « Fournisseur » doit être renseigné');
+      this.toast.warning(t('Le champ « Fournisseur » doit être renseigné'));
       return;
     }
     const lignes = this.lignesValides();
     if (!lignes.length) {
-      this.toast.warning('Ajoutez au moins un article à l’achat');
+      this.toast.warning(t('Ajoutez au moins un article à l’achat'));
       return;
     }
     const requete: CommandeAchatRequest = {
@@ -189,7 +191,7 @@ export class AchatFormComponent implements OnInit {
     this.enregistrement.set(true);
     this.service.creer(requete).subscribe({
       next: (c) => {
-        this.toast.success(`Achat ${c.numero} enregistré — ${c.nombreArticles} article(s) entrés en stock`);
+        this.toast.success(t('Achat {numero} enregistré — {n} article(s) entrés en stock', { numero: c.numero, n: c.nombreArticles }));
         this.router.navigate(['/achats', c.id]);
       },
       error: () => this.enregistrement.set(false),

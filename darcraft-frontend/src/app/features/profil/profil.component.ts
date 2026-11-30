@@ -5,6 +5,10 @@ import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { initiales } from '../../core/utils';
 import { FasttabComponent } from '../../shared/bc.components';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { ApplicationService } from '../../core/services/application.service';
+import { LangueComponent } from '../../shared/langue.component';
 
 function identiques(groupe: AbstractControl): ValidationErrors | null {
   const a = groupe.get('nouveau')?.value;
@@ -14,15 +18,15 @@ function identiques(groupe: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'dc-profil',
-  imports: [ReactiveFormsModule, DatePipe, FasttabComponent],
+  imports: [TPipe, ReactiveFormsModule, DatePipe, FasttabComponent, LangueComponent],
   template: `
     <div class="bc-page">
       <div class="bc-head">
-        <div class="bc-crumb">Paramètres</div>
-        <div class="bc-title"><h1>Mes paramètres</h1></div>
+        <div class="bc-crumb">{{ 'Paramètres' | t }}</div>
+        <div class="bc-title"><h1>{{ 'Mes paramètres' | t }}</h1></div>
       </div>
       <div class="cmdbar">
-        <button class="cmd" type="submit" form="form-mdp" [disabled]="enregistrement()"><i class="bi bi-key"></i> Changer le mot de passe</button>
+        <button class="cmd" type="submit" form="form-mdp" [disabled]="enregistrement()"><i class="bi bi-key"></i> {{ 'Changer le mot de passe' | t }}</button>
       </div>
 
       @if (auth.utilisateur(); as u) {
@@ -36,12 +40,15 @@ function identiques(groupe: AbstractControl): ValidationErrors | null {
               </div>
             </div>
             <div class="bc-fields">
-              <div class="bc-field"><span class="lbl">Nom d’utilisateur</span><span class="val ro mono">{{ u.username }}</span></div>
-              <div class="bc-field"><span class="lbl">E-mail</span><span class="val ro">{{ u.email }}</span></div>
-              <div class="bc-field"><span class="lbl">Téléphone</span><span class="val ro">{{ u.telephone ?? '' }}</span></div>
-              <div class="bc-field"><span class="lbl">Compte créé le</span><span class="val ro">{{ u.createdAt | date: 'dd/MM/yyyy' }}</span></div>
-              <div class="bc-field"><span class="lbl">Société</span><span class="val ro">Boutique DarCraft</span></div>
-              <div class="bc-field"><span class="lbl">Langue / Région</span><span class="val ro">Français (Tunisie) · TND</span></div>
+              <div class="bc-field"><span class="lbl">{{ 'Nom d’utilisateur' | t }}</span><span class="val ro mono">{{ u.username }}</span></div>
+              <div class="bc-field"><span class="lbl">{{ 'E-mail' | t }}</span><span class="val ro">{{ u.email }}</span></div>
+              <div class="bc-field"><span class="lbl">{{ 'Téléphone' | t }}</span><span class="val ro">{{ u.telephone ?? '' }}</span></div>
+              <div class="bc-field"><span class="lbl">{{ 'Compte créé le' | t }}</span><span class="val ro">{{ u.createdAt | date: 'dd/MM/yyyy' }}</span></div>
+              <div class="bc-field"><span class="lbl">{{ 'Société' | t }}</span><span class="val ro">{{ 'Boutique {nom}' | t: { nom: app.nom() } }}</span></div>
+              <div class="bc-field">
+                <span class="lbl">{{ 'Langue / Région' | t }}</span>
+                <div class="val"><dc-langue /> <span class="text-muted small" style="margin-left: 8px">{{ 'Dinar tunisien (TND)' | t }}</span></div>
+              </div>
             </div>
           </dc-fasttab>
 
@@ -49,26 +56,26 @@ function identiques(groupe: AbstractControl): ValidationErrors | null {
             <form [formGroup]="form" (ngSubmit)="changer()" id="form-mdp">
               <div class="bc-fields">
                 <div class="bc-field">
-                  <span class="lbl">Mot de passe actuel</span>
+                  <span class="lbl">{{ 'Mot de passe actuel' | t }}</span>
                   <div class="val"><input class="input" type="password" formControlName="ancien" autocomplete="current-password" /></div>
                 </div>
                 <div></div>
                 <div class="bc-field">
-                  <span class="lbl">Nouveau mot de passe</span>
+                  <span class="lbl">{{ 'Nouveau mot de passe' | t }}</span>
                   <div class="val">
                     <input class="input" type="password" formControlName="nouveau" autocomplete="new-password" />
-                    @if (form.controls.nouveau.touched && form.controls.nouveau.invalid) { <div class="field-error">6 caractères minimum</div> }
+                    @if (form.controls.nouveau.touched && form.controls.nouveau.invalid) { <div class="field-error">{{ '6 caractères minimum' | t }}</div> }
                   </div>
                 </div>
                 <div class="bc-field">
-                  <span class="lbl">Confirmer</span>
+                  <span class="lbl">{{ 'Confirmer' | t }}</span>
                   <div class="val">
                     <input class="input" type="password" formControlName="confirmation" autocomplete="new-password" />
-                    @if (form.errors?.['differents'] && form.controls.confirmation.touched) { <div class="field-error">Les mots de passe ne correspondent pas</div> }
+                    @if (form.errors?.['differents'] && form.controls.confirmation.touched) { <div class="field-error">{{ 'Les mots de passe ne correspondent pas' | t }}</div> }
                   </div>
                 </div>
               </div>
-              <button class="btn btn-primary mt-3" type="submit" [disabled]="enregistrement()">Changer le mot de passe</button>
+              <button class="btn btn-primary mt-3" type="submit" [disabled]="enregistrement()">{{ 'Changer le mot de passe' | t }}</button>
             </form>
           </dc-fasttab>
         </div>
@@ -78,6 +85,7 @@ function identiques(groupe: AbstractControl): ValidationErrors | null {
 })
 export class ProfilComponent {
   readonly auth = inject(AuthService);
+  readonly app = inject(ApplicationService);
   private readonly toast = inject(ToastService);
   readonly initiales = initiales;
   readonly enregistrement = signal(false);
@@ -100,7 +108,7 @@ export class ProfilComponent {
     this.enregistrement.set(true);
     this.auth.changerMotDePasse(ancien, nouveau).subscribe({
       next: () => {
-        this.toast.success('Mot de passe modifié');
+        this.toast.success(t('Mot de passe modifié'));
         this.form.reset();
         this.enregistrement.set(false);
       },
