@@ -70,7 +70,7 @@ public class AchatService {
     public CommandeAchat creerInterne(CommandeAchatRequest request, Utilisateur utilisateur, LocalDateTime date) {
         Fournisseur fournisseur = fournisseurService.get(request.fournisseurId());
         if (!fournisseur.isActif()) {
-            throw new BusinessException("Le fournisseur « " + fournisseur.getRaisonSociale() + " » est bloqué");
+            throw new BusinessException("Le fournisseur « {0} » est bloqué", fournisseur.getRaisonSociale());
         }
         LocalDate dateAchat = request.dateAchat() == null ? date.toLocalDate() : request.dateAchat();
         CommandeAchat achat = new CommandeAchat();
@@ -124,9 +124,9 @@ public class AchatService {
             BigDecimal reduction = Montants.arrondir(l.reduction());
             BigDecimal brut = Montants.brut(prix, l.quantite());
             if (reduction.compareTo(brut) > 0) {
-                throw new BusinessException(String.format(
-                        "La réduction (%s DT) ne peut pas dépasser le montant de la ligne (%s DT) pour « %s »",
-                        reduction, brut, produit.getDesignation()));
+                throw new BusinessException(
+                        "La réduction ({0} DT) ne peut pas dépasser le montant de la ligne ({1} DT) pour « {2} »",
+                        reduction, brut, produit.getDesignation());
             }
             LigneCommandeAchat ligne = new LigneCommandeAchat();
             ligne.setProduit(produit);

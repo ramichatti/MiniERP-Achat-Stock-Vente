@@ -7,32 +7,34 @@ import { aujourdhuiIso, debounce } from '../../core/utils';
 import { FactboxComponent } from '../../shared/bc.components';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
 
 /** Liste des factures d'achat (toutes réceptionnées : entrées en stock à l'enregistrement). */
 @Component({
   selector: 'dc-achats-list',
-  imports: [RouterLink, DatePipe, TndPipe, PaginatorComponent, FactboxComponent],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe, PaginatorComponent, FactboxComponent],
   template: `
     <div class="bc-page">
       <div class="bc-head">
-        <div class="bc-crumb">Achats</div>
+        <div class="bc-crumb">{{ 'Achats' | t }}</div>
         <div class="bc-title">
-          <h1>Factures d’achat</h1>
-          <span class="bc-count">{{ resultat()?.totalElements ?? 0 }} factures</span>
+          <h1>{{ 'Factures d’achat' | t }}</h1>
+          <span class="bc-count">{{ '{n} factures' | t: { n: resultat()?.totalElements ?? 0 } }}</span>
         </div>
       </div>
 
       <div class="cmdbar">
-        <a class="cmd" routerLink="/achats/nouveau" [queryParams]="fournisseurId() ? { fournisseur: fournisseurId() } : {}"><i class="bi bi-plus-lg"></i> Nouvel achat</a>
-        <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> Afficher</button>
+        <a class="cmd" routerLink="/achats/nouveau" [queryParams]="fournisseurId() ? { fournisseur: fournisseurId() } : {}"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
+        <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> {{ 'Afficher' | t }}</button>
         <span class="cmd-sep"></span>
-        <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> Fournisseurs</a>
-        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+        <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> {{ 'Fournisseurs' | t }}</a>
+        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
         <div class="cmd-search">
           <i class="bi bi-search"></i>
-          <input placeholder="Rechercher (n°, fournisseur, remarque)" [value]="q()" (input)="rechercher($any($event.target).value)" />
+          <input [placeholder]="'Rechercher (n°, fournisseur, remarque)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
         </div>
       </div>
 
@@ -43,18 +45,18 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
       </div>
 
       <div class="filters">
-        <span class="lbl">Fournisseur</span>
+        <span class="lbl">{{ 'Fournisseur' | t }}</span>
         <select class="input" (change)="changerFournisseur(+$any($event.target).value || null)">
-          <option value="">Tous</option>
+          <option value="">{{ 'Tous' | t }}</option>
           @for (f of fournisseurs(); track f.id) {
             <option [value]="f.id" [selected]="f.id === fournisseurId()">{{ f.raisonSociale }}</option>
           }
         </select>
-        <span class="lbl">Date d’achat du</span>
+        <span class="lbl">{{ 'Date d’achat du' | t }}</span>
         <input class="input" type="date" style="min-width: 0; width: 150px" [value]="du() ?? ''" (change)="dates($any($event.target).value, au())" />
-        <span class="lbl">au</span>
+        <span class="lbl">{{ 'au' | t }}</span>
         <input class="input" type="date" style="min-width: 0; width: 150px" [value]="au() ?? ''" (change)="dates(du(), $any($event.target).value)" />
-        <span class="ms-auto lbl">Total de la page : <strong style="color: var(--bc-text)">{{ totalPage() | tnd }}</strong></span>
+        <span class="ms-auto lbl">{{ 'Total de la page :' | t }} <strong style="color: var(--bc-text)">{{ totalPage() | tnd }}</strong></span>
       </div>
 
       @if (chargement()) { <div class="loading-bar"></div> }
@@ -65,14 +67,14 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
             <table class="table">
               <thead>
                 <tr>
-                  <th>N°</th>
-                  <th>Date d’achat</th>
-                  <th>N° fournisseur</th>
-                  <th>Nom du fournisseur</th>
-                  <th>Saisi par</th>
-                  <th class="num">Articles</th>
-                  <th class="num">Réductions</th>
-                  <th class="num">Montant total</th>
+                  <th>{{ 'N°' | t }}</th>
+                  <th>{{ 'Date d’achat' | t }}</th>
+                  <th>{{ 'N° fournisseur' | t }}</th>
+                  <th>{{ 'Nom du fournisseur' | t }}</th>
+                  <th>{{ 'Saisi par' | t }}</th>
+                  <th class="num">{{ 'Articles' | t }}</th>
+                  <th class="num">{{ 'Réductions' | t }}</th>
+                  <th class="num">{{ 'Montant total' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -88,7 +90,7 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
                     <td class="num fw-600">{{ c.montantTotal | tnd: false }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="8"><div class="empty"><i class="bi bi-cart"></i>Aucun achat sur cette période</div></td></tr>
+                  <tr><td colspan="8"><div class="empty"><i class="bi bi-cart"></i>{{ 'Aucun achat sur cette période' | t }}</div></td></tr>
                 }
               </tbody>
             </table>
@@ -99,13 +101,13 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
         <aside class="factbox-pane">
           <dc-factbox titre="Détails fournisseur">
             @if (detail(); as c) {
-              <div class="fb-row"><span>N°</span><span class="mono">{{ c.fournisseurCode }}</span></div>
-              <div class="fb-row"><span>Nom</span><span>{{ c.fournisseurNom }}</span></div>
-              @if (c.fournisseurMatricule) { <div class="fb-row"><span>Matricule fiscal</span><span class="mono">{{ c.fournisseurMatricule }}</span></div> }
-              @if (c.fournisseurTelephone) { <div class="fb-row"><span>Téléphone</span><span>{{ c.fournisseurTelephone }}</span></div> }
-              @if (c.fournisseurAdresse) { <div class="fb-row"><span>Adresse</span><span>{{ c.fournisseurAdresse }}</span></div> }
+              <div class="fb-row"><span>{{ 'N°' | t }}</span><span class="mono">{{ c.fournisseurCode }}</span></div>
+              <div class="fb-row"><span>{{ 'Nom' | t }}</span><span>{{ c.fournisseurNom }}</span></div>
+              @if (c.fournisseurMatricule) { <div class="fb-row"><span>{{ 'Matricule fiscal' | t }}</span><span class="mono">{{ c.fournisseurMatricule }}</span></div> }
+              @if (c.fournisseurTelephone) { <div class="fb-row"><span>{{ 'Téléphone' | t }}</span><span>{{ c.fournisseurTelephone }}</span></div> }
+              @if (c.fournisseurAdresse) { <div class="fb-row"><span>{{ 'Adresse' | t }}</span><span>{{ c.fournisseurAdresse }}</span></div> }
             } @else {
-              <div class="fb-empty">Sélectionnez un achat.</div>
+              <div class="fb-empty">{{ 'Sélectionnez un achat.' | t }}</div>
             }
           </dc-factbox>
           @if (detail(); as c) {
@@ -118,9 +120,9 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
               }
             </dc-factbox>
             <dc-factbox titre="Total">
-              @if (c.totalRemise > 0) { <div class="fb-row"><span>Réductions</span><span>−{{ c.totalRemise | tnd }}</span></div> }
-              <div class="fb-row"><span>Montant total</span><span class="fb-big">{{ c.montantTotal | tnd }}</span></div>
-              <div class="fb-row"><span>Entré en stock le</span><span>{{ c.dateReception | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+              @if (c.totalRemise > 0) { <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>−{{ c.totalRemise | tnd }}</span></div> }
+              <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ c.montantTotal | tnd }}</span></div>
+              <div class="fb-row"><span>{{ 'Entré en stock le' | t }}</span><span>{{ c.dateReception | date: 'dd/MM/yyyy HH:mm' }}</span></div>
             </dc-factbox>
           }
         </aside>
@@ -139,11 +141,11 @@ export class AchatsListComponent {
   readonly fournisseurParam = input<string | undefined>(undefined, { alias: 'fournisseur' });
 
   readonly periodes: { valeur: Periode; label: string }[] = [
-    { valeur: 'tout', label: 'Tous les achats' },
-    { valeur: 'jour', label: 'Aujourd’hui' },
-    { valeur: '7j', label: '7 derniers jours' },
-    { valeur: '30j', label: '30 derniers jours' },
-    { valeur: 'mois', label: 'Ce mois-ci' },
+    { valeur: 'tout', label: t('Tous les achats') },
+    { valeur: 'jour', label: t('Aujourd’hui') },
+    { valeur: '7j', label: t('7 derniers jours') },
+    { valeur: '30j', label: t('30 derniers jours') },
+    { valeur: 'mois', label: t('Ce mois-ci') },
   ];
 
   readonly resultat = signal<Page<CommandeAchat> | null>(null);

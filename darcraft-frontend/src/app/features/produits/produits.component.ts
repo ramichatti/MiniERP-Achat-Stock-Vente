@@ -16,12 +16,14 @@ import { ModalComponent } from '../../shared/modal.component';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 type Vue = 'actifs' | 'alertes' | 'inactifs';
 
 @Component({
   selector: 'dc-produits',
-  imports: [
+  imports: [TPipe, 
     ReactiveFormsModule, ModalComponent, PaginatorComponent, BadgeComponent, TndPipe, DecimalPipe, RouterLink,
     FasttabComponent, ProduitFactboxComponent,
   ],
@@ -219,7 +221,7 @@ export class ProduitsComponent {
     this.enregistrement.set(true);
     (p ? this.service.modifier(p.id, requete) : this.service.creer(requete)).subscribe({
       next: (res) => {
-        this.toast.success(p ? `Article ${res.reference} mis à jour` : `Article ${res.reference} créé`);
+        this.toast.success(t(p ? 'Article {ref} mis à jour' : 'Article {ref} créé', { ref: res.reference }));
         this.modalOuvert.set(false);
         this.enregistrement.set(false);
         this.selection.set(res);
@@ -231,21 +233,21 @@ export class ProduitsComponent {
 
   basculer(p: Produit): void {
     this.service.basculerActif(p.id).subscribe((res) => {
-      this.toast.success(res.actif ? 'Article réactivé' : 'Article désactivé (retiré de la vente)');
+      this.toast.success(res.actif ? t('Article réactivé') : t('Article désactivé (retiré de la vente)'));
       this.charger();
     });
   }
 
   async supprimer(p: Produit): Promise<void> {
     const ok = await this.confirm.confirmer({
-      titre: 'Supprimer l’article',
-      message: `Voulez-vous supprimer l’article ${p.reference} « ${p.designation} » ? Un article ayant des écritures de stock ne peut qu’être désactivé.`,
-      libelleConfirmer: 'Oui',
+      titre: t('Supprimer l’article'),
+      message: t('Voulez-vous supprimer l’article {ref} « {nom} » ? Un article ayant des écritures de stock ne peut qu’être désactivé.', { ref: p.reference, nom: p.designation }),
+      libelleConfirmer: t('Oui'),
       danger: true,
     });
     if (!ok) return;
     this.service.supprimer(p.id).subscribe(() => {
-      this.toast.success('Article supprimé');
+      this.toast.success(t('Article supprimé'));
       this.selection.set(null);
       this.charger();
     });

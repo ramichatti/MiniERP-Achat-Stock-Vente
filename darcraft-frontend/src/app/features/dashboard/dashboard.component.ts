@@ -6,18 +6,20 @@ import { Dashboard, Produit } from '../../core/models';
 import { DashboardService } from '../../core/services/api.services';
 import { AuthService } from '../../core/services/auth.service';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { LOCALE, t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 Chart.register(...registerables);
 
 const COULEURS = ['#00777f', '#c8693d', '#2f8f4e', '#e4a11b', '#6b4fa3', '#0078d4', '#d13438', '#8a6d4b'];
-const FORMAT_DT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
-const FORMAT_DT3 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const FORMAT_PCT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const FORMAT_DT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const FORMAT_DT3 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const FORMAT_PCT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 
 /** Tableau de bord du gérant : indicateurs du jour et du mois, ventes, achats et stock. */
 @Component({
   selector: 'dc-dashboard',
-  imports: [RouterLink, DatePipe, TndPipe],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -39,11 +41,11 @@ export class DashboardComponent implements OnDestroy {
 
   readonly salutation = (() => {
     const h = new Date().getHours();
-    return h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+    return t(h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir');
   })();
 
   readonly aujourdhui = new Date();
-  readonly moisPrecedent = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('fr-FR', { month: 'long' });
+  readonly moisPrecedent = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString(LOCALE, { month: 'long' });
 
   /** Évolution du CA du mois par rapport au mois précédent (en %). */
   readonly evolution = computed(() => {
@@ -57,16 +59,20 @@ export class DashboardComponent implements OnDestroy {
     const d = this.data();
     if (!d) return [];
     const l: string[] = [];
-    l.push(`Aujourd’hui : ${d.ventesJour} vente(s) pour ${FORMAT_DT3.format(d.chiffreAffairesJour)} DT de chiffre d’affaires.`);
+    l.push(t('Aujourd’hui : {n} vente(s) pour {montant} DT de chiffre d’affaires.', { n: d.ventesJour, montant: FORMAT_DT3.format(d.chiffreAffairesJour) }));
     const evo = this.evolution();
     l.push(
       evo === null
-        ? `Le chiffre d’affaires du mois atteint ${FORMAT_DT.format(d.chiffreAffairesMois)} DT.`
-        : `Le chiffre d’affaires du mois atteint ${FORMAT_DT.format(d.chiffreAffairesMois)} DT (${evo >= 0 ? '+' : ''}${FORMAT_PCT.format(evo)} % par rapport à ${this.moisPrecedent}).`,
+        ? t('Le chiffre d’affaires du mois atteint {montant} DT.', { montant: FORMAT_DT.format(d.chiffreAffairesMois) })
+        : t('Le chiffre d’affaires du mois atteint {montant} DT ({evo} % par rapport à {mois}).', {
+            montant: FORMAT_DT.format(d.chiffreAffairesMois),
+            evo: (evo >= 0 ? '+' : '') + FORMAT_PCT.format(evo),
+            mois: this.moisPrecedent,
+          }),
     );
-    if (d.topProduits[0]) l.push(`Meilleure vente des 30 derniers jours : « ${d.topProduits[0].designation} » (${d.topProduits[0].quantite} vendus).`);
-    l.push(`Ce mois-ci, le stock a reçu ${d.entreesMois} pièce(s) par les achats et en a sorti ${d.sortiesMois} par les ventes.`);
-    if (d.produitsEnAlerte) l.push(`${d.produitsEnAlerte} article(s) sont sous le seuil de réapprovisionnement, dont ${d.produitsEnRupture} en rupture.`);
+    if (d.topProduits[0]) l.push(t('Meilleure vente des 30 derniers jours : « {article} » ({n} vendus).', { article: d.topProduits[0].designation, n: d.topProduits[0].quantite }));
+    l.push(t('Ce mois-ci, le stock a reçu {entrees} pièce(s) par les achats et en a sorti {sorties} par les ventes.', { entrees: d.entreesMois, sorties: d.sortiesMois }));
+    if (d.produitsEnAlerte) l.push(t('{n} article(s) sont sous le seuil de réapprovisionnement, dont {rupture} en rupture.', { n: d.produitsEnAlerte, rupture: d.produitsEnRupture }));
     return l;
   });
 
@@ -150,10 +156,10 @@ export class DashboardComponent implements OnDestroy {
       new Chart(ca, {
         type: 'bar',
         data: {
-          labels: d.ventes30Jours.map((p) => new Date(p.label).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })),
+          labels: d.ventes30Jours.map((p) => new Date(p.label).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' })),
           datasets: [
             {
-              label: 'Chiffre d’affaires',
+              label: t('Chiffre d’affaires'),
               data: d.ventes30Jours.map((p) => p.valeur),
               backgroundColor: d.ventes30Jours.map((_, i) => (i === dernier ? '#c8693d' : degrade)),
               hoverBackgroundColor: '#005c63',

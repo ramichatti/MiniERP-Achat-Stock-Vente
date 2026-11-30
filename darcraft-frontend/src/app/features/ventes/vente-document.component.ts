@@ -12,6 +12,8 @@ import { ItemLookupComponent } from '../../shared/item-lookup.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
 import { ArticleChoisi, SelectArticlesComponent } from '../../shared/select-articles.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 interface LigneEdition {
   cle: number;
@@ -27,7 +29,7 @@ interface LigneEdition {
  */
 @Component({
   selector: 'dc-vente-document',
-  imports: [RouterLink, DatePipe, TndPipe, FasttabComponent, FactboxComponent, ItemLookupComponent, ProduitFactboxComponent, SelectArticlesComponent],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe, FasttabComponent, FactboxComponent, ItemLookupComponent, ProduitFactboxComponent, SelectArticlesComponent],
   templateUrl: './vente-document.component.html',
   styleUrl: './document.scss',
 })
@@ -101,7 +103,7 @@ export class VenteDocumentComponent implements OnInit {
       this.majLigne(existante.cle, { quantite: existante.quantite + 1 });
       this.supprimerLigne(cle);
       this.ligneActive.set(existante.cle);
-      this.toast.info(`« ${p.designation} » est déjà dans la vente : quantité augmentée`);
+      this.toast.info(t('« {article} » est déjà dans la vente : quantité augmentée', { article: p.designation }));
       return;
     }
     this.majLigne(cle, { produit: p, reduction: 0 });
@@ -144,17 +146,17 @@ export class VenteDocumentComponent implements OnInit {
     this.lignes.set(lignes);
     this.ajouterLigne(false);
     this.ligneActive.set(lignes.at(-1)?.cle ?? null);
-    this.toast.success(`${choix.length} article(s) ajouté(s)`);
+    this.toast.success(t('{n} article(s) ajouté(s)', { n: choix.length }));
   }
 
   enregistrer(): void {
     const lignes = this.lignesValides();
     if (!lignes.length) {
-      this.toast.warning('Ajoutez au moins un article à la vente');
+      this.toast.warning(t('Ajoutez au moins un article à la vente'));
       return;
     }
     if (this.ruptures().length) {
-      this.toast.warning(`Stock insuffisant pour « ${this.ruptures()[0]!.produit!.designation} »`);
+      this.toast.warning(t('Stock insuffisant pour « {article} »', { article: this.ruptures()[0]!.produit!.designation }));
       return;
     }
     const requete: VenteRequest = {
@@ -170,7 +172,7 @@ export class VenteDocumentComponent implements OnInit {
     this.enregistrement.set(true);
     this.venteService.creer(requete).subscribe({
       next: (v) => {
-        this.toast.success(`Vente ${v.numero} enregistrée — ${v.totalTTC.toFixed(3)} DT`);
+        this.toast.success(t('Vente {numero} enregistrée — {montant} DT', { numero: v.numero, montant: v.totalTTC.toFixed(3) }));
         this.router.navigate(['/ventes', v.id]);
       },
       error: () => this.enregistrement.set(false),

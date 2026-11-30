@@ -1,11 +1,14 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { t } from '../core/i18n/i18n';
+import { TPipe } from '../core/i18n/t.pipe';
 import { Produit } from '../core/models';
 import { ProduitService, StockService } from '../core/services/api.services';
 import { ApplicationService } from '../core/services/application.service';
 import { AuthService } from '../core/services/auth.service';
 import { initiales } from '../core/utils';
+import { LangueComponent } from '../shared/langue.component';
 import { LogoComponent } from '../shared/logo.component';
 
 interface LienMenu {
@@ -36,7 +39,7 @@ interface ResultatRecherche {
 /** Interface principale façon Business Central : barre d'application + barre de navigation. */
 @Component({
   selector: 'dc-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, LangueComponent, TPipe],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
@@ -63,75 +66,75 @@ export class ShellComponent {
   readonly menus: Menu[] = [
     {
       id: 'ventes',
-      libelle: 'Ventes',
+      libelle: t('Ventes'),
       prefixes: ['/ventes'],
       groupes: [
         {
-          titre: 'Ventes',
+          titre: t('Ventes'),
           liens: [
-            { libelle: 'Nouvelle vente', description: 'Saisir une vente au comptoir', icone: 'bi-plus-square', lien: '/ventes/nouvelle' },
-            { libelle: 'Factures de vente', description: 'Historique des ventes', icone: 'bi-receipt', lien: '/ventes' },
-            { libelle: 'Ventes du jour', description: 'Factures d’aujourd’hui', icone: 'bi-calendar-day', lien: '/ventes', params: { periode: 'jour' } },
+            { libelle: t('Nouvelle vente'), description: t('Saisir une vente au comptoir'), icone: 'bi-plus-square', lien: '/ventes/nouvelle' },
+            { libelle: t('Factures de vente'), description: t('Historique des ventes'), icone: 'bi-receipt', lien: '/ventes' },
+            { libelle: t('Ventes du jour'), description: t('Factures d’aujourd’hui'), icone: 'bi-calendar-day', lien: '/ventes', params: { periode: 'jour' } },
           ],
         },
       ],
     },
     {
       id: 'achats',
-      libelle: 'Achats',
+      libelle: t('Achats'),
       prefixes: ['/achats', '/fournisseurs'],
       groupes: [
         {
-          titre: 'Achats',
+          titre: t('Achats'),
           liens: [
-            { libelle: 'Nouvel achat', description: 'Facture fournisseur, entrée en stock', icone: 'bi-plus-square', lien: '/achats/nouveau' },
-            { libelle: 'Factures d’achat', description: 'Historique des achats', icone: 'bi-receipt-cutoff', lien: '/achats' },
-            { libelle: 'Achats du jour', description: 'Achats d’aujourd’hui', icone: 'bi-calendar-day', lien: '/achats', params: { periode: 'jour' } },
+            { libelle: t('Nouvel achat'), description: t('Facture fournisseur, entrée en stock'), icone: 'bi-plus-square', lien: '/achats/nouveau' },
+            { libelle: t('Factures d’achat'), description: t('Historique des achats'), icone: 'bi-receipt-cutoff', lien: '/achats' },
+            { libelle: t('Achats du jour'), description: t('Achats d’aujourd’hui'), icone: 'bi-calendar-day', lien: '/achats', params: { periode: 'jour' } },
           ],
         },
         {
-          titre: 'Référentiel',
-          liens: [{ libelle: 'Fournisseurs', description: 'Ateliers et artisans', icone: 'bi-building', lien: '/fournisseurs' }],
+          titre: t('Référentiel'),
+          liens: [{ libelle: t('Fournisseurs'), description: t('Ateliers et artisans'), icone: 'bi-building', lien: '/fournisseurs' }],
         },
       ],
     },
     {
       id: 'stock',
-      libelle: 'Stock',
+      libelle: t('Stock'),
       prefixes: ['/produits', '/categories', '/stock'],
       groupes: [
         {
-          titre: 'Articles',
+          titre: t('Articles'),
           liens: [
-            { libelle: 'Articles', description: 'Catalogue produits', icone: 'bi-box-seam', lien: '/produits' },
-            { libelle: 'Catégories', description: 'Familles d’articles', icone: 'bi-tags', lien: '/categories' },
+            { libelle: t('Articles'), description: t('Catalogue produits'), icone: 'bi-box-seam', lien: '/produits' },
+            { libelle: t('Catégories'), description: t('Familles d’articles'), icone: 'bi-tags', lien: '/categories' },
           ],
         },
         {
-          titre: 'Stock',
+          titre: t('Stock'),
           liens: [
-            { libelle: 'État du stock', description: 'Niveaux et valorisation', icone: 'bi-clipboard-data', lien: '/stock' },
-            { libelle: 'Écritures de stock', description: 'Journal des mouvements', icone: 'bi-arrow-left-right', lien: '/stock/mouvements' },
+            { libelle: t('État du stock'), description: t('Niveaux et valorisation'), icone: 'bi-clipboard-data', lien: '/stock' },
+            { libelle: t('Écritures de stock'), description: t('Journal des mouvements'), icone: 'bi-arrow-left-right', lien: '/stock/mouvements' },
           ],
         },
       ],
     },
     {
       id: 'admin',
-      libelle: 'Administration',
+      libelle: t('Administration'),
       prefixes: ['/utilisateurs', '/administration'],
       admin: true,
       groupes: [
         {
-          titre: 'Sécurité',
-          liens: [{ libelle: 'Utilisateurs', description: 'Comptes et rôles', icone: 'bi-shield-lock', lien: '/utilisateurs', admin: true }],
+          titre: t('Sécurité'),
+          liens: [{ libelle: t('Utilisateurs'), description: t('Comptes et rôles'), icone: 'bi-shield-lock', lien: '/utilisateurs', admin: true }],
         },
         {
-          titre: 'Gestion de l’application',
+          titre: t('Gestion de l’application'),
           liens: [
             {
-              libelle: 'Paramètres de l’application',
-              description: 'Nom et logo de l’application',
+              libelle: t('Paramètres de l’application'),
+              description: t('Nom et logo de l’application'),
               icone: 'bi-sliders',
               lien: '/administration/application',
               admin: true,
@@ -146,34 +149,34 @@ export class ShellComponent {
 
   /** Pages et tâches proposées par la recherche. */
   private readonly taches = computed<ResultatRecherche[]>(() => {
-    const t: ResultatRecherche[] = [{ libelle: 'Tableau de bord', detail: 'Role Center', icone: 'bi-house', lien: '/tableau-de-bord' }];
+    const liste: ResultatRecherche[] = [{ libelle: t('Tableau de bord'), detail: t('Accueil'), icone: 'bi-house', lien: '/tableau-de-bord' }];
     for (const m of this.menusVisibles()) {
       for (const g of m.groupes) {
         for (const l of g.liens) {
-          t.push({ libelle: l.libelle, detail: `${m.libelle} · ${l.description}`, icone: l.icone, lien: l.lien, params: l.params });
+          liste.push({ libelle: l.libelle, detail: `${m.libelle} · ${l.description}`, icone: l.icone, lien: l.lien, params: l.params });
         }
       }
     }
-    t.push({ libelle: 'Mon profil', detail: 'Paramètres · Mot de passe', icone: 'bi-person-circle', lien: '/profil' });
-    return t;
+    liste.push({ libelle: t('Mon profil'), detail: t('Paramètres · Mot de passe'), icone: 'bi-person-circle', lien: '/profil' });
+    return liste;
   });
 
   readonly resultats = computed(() => {
     const q = this.requete().trim().toLowerCase();
-    const pages = this.taches().filter((t) => !q || t.libelle.toLowerCase().includes(q) || t.detail.toLowerCase().includes(q));
+    const pages = this.taches().filter((r) => !q || r.libelle.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q));
     const articles: ResultatRecherche[] = q.length < 2 ? [] : this.catalogue()
       .filter((p) => p.reference.toLowerCase().includes(q) || p.designation.toLowerCase().includes(q))
       .slice(0, 6)
       .map((p) => ({
         libelle: p.designation,
-        detail: `Article ${p.reference} · stock ${p.quantiteStock}`,
+        detail: t('Article {ref} · stock {stock}', { ref: p.reference, stock: p.quantiteStock }),
         icone: 'bi-box',
         lien: '/produits',
         params: { q: p.reference },
       }));
     const documents: ResultatRecherche[] = [];
-    if (/^fac/i.test(q)) documents.push({ libelle: `Rechercher « ${this.requete().trim()} »`, detail: 'Factures de vente', icone: 'bi-receipt', lien: '/ventes', params: { q: this.requete().trim() } });
-    if (/^ach/i.test(q)) documents.push({ libelle: `Rechercher « ${this.requete().trim()} »`, detail: 'Factures d’achat', icone: 'bi-receipt-cutoff', lien: '/achats', params: { q: this.requete().trim() } });
+    if (/^fac/i.test(q)) documents.push({ libelle: t('Rechercher « {q} »', { q: this.requete().trim() }), detail: t('Factures de vente'), icone: 'bi-receipt', lien: '/ventes', params: { q: this.requete().trim() } });
+    if (/^(ach|pur)/i.test(q)) documents.push({ libelle: t('Rechercher « {q} »', { q: this.requete().trim() }), detail: t('Factures d’achat'), icone: 'bi-receipt-cutoff', lien: '/achats', params: { q: this.requete().trim() } });
     return { pages: pages.slice(0, 8), articles, documents, tous: [...documents, ...pages.slice(0, 8), ...articles] };
   });
 

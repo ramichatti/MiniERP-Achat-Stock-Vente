@@ -35,7 +35,7 @@ public class CategorieService {
     public CategorieResponse creer(CategorieRequest request) {
         String nom = request.nom().trim();
         if (repository.existsByNomIgnoreCase(nom)) {
-            throw new BusinessException("La catégorie « " + nom + " » existe déjà");
+            throw new BusinessException("La catégorie « {0} » existe déjà", nom);
         }
         Categorie c = repository.save(new Categorie(nom, Textes.normaliser(request.description())));
         return CategorieResponse.from(c, 0);
@@ -45,7 +45,7 @@ public class CategorieService {
         Categorie c = get(id);
         String nom = request.nom().trim();
         if (repository.existsByNomIgnoreCaseAndIdNot(nom, id)) {
-            throw new BusinessException("La catégorie « " + nom + " » existe déjà");
+            throw new BusinessException("La catégorie « {0} » existe déjà", nom);
         }
         c.setNom(nom);
         c.setDescription(Textes.normaliser(request.description()));

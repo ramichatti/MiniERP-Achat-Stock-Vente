@@ -1,18 +1,20 @@
 import { Component, computed, input, output } from '@angular/core';
+import { TPipe } from '../core/i18n/t.pipe';
 
 /** Pagination serveur (page indexée à partir de 0). */
 @Component({
   selector: 'dc-paginator',
+  imports: [TPipe],
   template: `
     @if (total() > 0) {
       <div class="paginator">
-        <span class="text-muted small">{{ debut() }}–{{ fin() }} sur {{ total() }} {{ libelle() }}</span>
+        <span class="text-muted small">{{ '{debut}–{fin} sur {total}' | t: { debut: debut(), fin: fin(), total: total() } }} {{ libelle() | t }}</span>
         <div class="flex">
-          <button class="btn-icon" [disabled]="page() === 0" (click)="aller(0)" aria-label="Première page"><i class="bi bi-chevron-bar-left"></i></button>
-          <button class="btn-icon" [disabled]="page() === 0" (click)="aller(page() - 1)" aria-label="Page précédente"><i class="bi bi-chevron-left"></i></button>
-          <span class="small px">Page {{ page() + 1 }} sur {{ pages() || 1 }}</span>
-          <button class="btn-icon" [disabled]="page() >= pages() - 1" (click)="aller(page() + 1)" aria-label="Page suivante"><i class="bi bi-chevron-right"></i></button>
-          <button class="btn-icon" [disabled]="page() >= pages() - 1" (click)="aller(pages() - 1)" aria-label="Dernière page"><i class="bi bi-chevron-bar-right"></i></button>
+          <button class="btn-icon" [disabled]="page() === 0" (click)="aller(0)" [attr.aria-label]="'Première page' | t"><i class="bi bi-chevron-bar-left"></i></button>
+          <button class="btn-icon" [disabled]="page() === 0" (click)="aller(page() - 1)" [attr.aria-label]="'Page précédente' | t"><i class="bi bi-chevron-left"></i></button>
+          <span class="small px">{{ 'Page {page} sur {pages}' | t: { page: page() + 1, pages: pages() || 1 } }}</span>
+          <button class="btn-icon" [disabled]="page() >= pages() - 1" (click)="aller(page() + 1)" [attr.aria-label]="'Page suivante' | t"><i class="bi bi-chevron-right"></i></button>
+          <button class="btn-icon" [disabled]="page() >= pages() - 1" (click)="aller(pages() - 1)" [attr.aria-label]="'Dernière page' | t"><i class="bi bi-chevron-bar-right"></i></button>
         </div>
       </div>
     }

@@ -9,10 +9,12 @@ import { ToastService } from '../../core/services/toast.service';
 import { initiales } from '../../core/utils';
 import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { ModalComponent } from '../../shared/modal.component';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-utilisateurs',
-  imports: [ReactiveFormsModule, ModalComponent, DatePipe, FactboxComponent, FasttabComponent],
+  imports: [TPipe, ReactiveFormsModule, ModalComponent, DatePipe, FactboxComponent, FasttabComponent],
   templateUrl: './utilisateurs.component.html',
 })
 export class UtilisateursComponent {
@@ -111,7 +113,7 @@ export class UtilisateursComponent {
     this.enregistrement.set(true);
     (u ? this.service.modifier(u.id, requete) : this.service.creer(requete)).subscribe({
       next: () => {
-        this.toast.success(u ? 'Utilisateur mis à jour' : 'Utilisateur créé');
+        this.toast.success(u ? t('Utilisateur mis à jour') : t('Utilisateur créé'));
         this.modalOuvert.set(false);
         this.enregistrement.set(false);
         if (u && this.estMoi(u)) this.auth.rafraichirProfil();
@@ -123,7 +125,7 @@ export class UtilisateursComponent {
 
   basculer(u: Utilisateur): void {
     this.service.basculerActif(u.id).subscribe((res) => {
-      this.toast.success(res.actif ? `Compte de ${res.nomComplet} réactivé` : `Compte de ${res.nomComplet} désactivé`);
+      this.toast.success(t(res.actif ? 'Compte de {nom} réactivé' : 'Compte de {nom} désactivé', { nom: res.nomComplet }));
       this.charger();
     });
   }
@@ -137,21 +139,21 @@ export class UtilisateursComponent {
     const u = this.mdpCible();
     if (!u || this.nouveauMdp().length < 6) return;
     this.service.reinitialiserMotDePasse(u.id, this.nouveauMdp()).subscribe(() => {
-      this.toast.success(`Mot de passe de ${u.nomComplet} réinitialisé`);
+      this.toast.success(t('Mot de passe de {nom} réinitialisé', { nom: u.nomComplet }));
       this.mdpCible.set(null);
     });
   }
 
   async supprimer(u: Utilisateur): Promise<void> {
     const ok = await this.confirm.confirmer({
-      titre: 'Supprimer l’utilisateur',
-      message: `Supprimer le compte de ${u.nomComplet} (${u.username}) ? S’il a déjà enregistré des opérations, désactivez-le plutôt.`,
-      libelleConfirmer: 'Supprimer',
+      titre: t('Supprimer l’utilisateur'),
+      message: t('Supprimer le compte de {nom} ({login}) ? S’il a déjà enregistré des opérations, désactivez-le plutôt.', { nom: u.nomComplet, login: u.username }),
+      libelleConfirmer: t('Supprimer'),
       danger: true,
     });
     if (!ok) return;
     this.service.supprimer(u.id).subscribe(() => {
-      this.toast.success('Utilisateur supprimé');
+      this.toast.success(t('Utilisateur supprimé'));
       this.charger();
     });
   }

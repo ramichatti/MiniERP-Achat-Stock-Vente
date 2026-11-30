@@ -1,7 +1,7 @@
 @if (achat(); as c) {
   <div class="bc-page no-print">
     <div class="bc-head">
-      <div class="bc-crumb"><a routerLink="/achats">Factures d’achat</a></div>
+      <div class="bc-crumb"><a routerLink="/achats">{{ 'Factures d’achat' | t }}</a></div>
       <div class="bc-title">
         <h1>{{ c.numero }}</h1>
         <span class="bc-subtitle">{{ c.fournisseurNom }} · {{ c.dateAchat | date: 'dd/MM/yyyy' }}</span>
@@ -9,45 +9,45 @@
     </div>
 
     <div class="cmdbar">
-      <button class="cmd strong" (click)="imprimer()"><i class="bi bi-printer"></i> Imprimer</button>
-      <a class="cmd" routerLink="/achats/nouveau" [queryParams]="{ fournisseur: c.fournisseurId }"><i class="bi bi-plus-lg"></i> Nouvel achat</a>
+      <button class="cmd strong" (click)="imprimer()"><i class="bi bi-printer"></i> {{ 'Imprimer' | t }}</button>
+      <a class="cmd" routerLink="/achats/nouveau" [queryParams]="{ fournisseur: c.fournisseurId }"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
       @if (auth.estAdmin()) {
         <span class="cmd-sep"></span>
-        <button class="cmd danger" (click)="motif.set(''); suppressionOuverte.set(true)"><i class="bi bi-trash"></i> Supprimer l’achat</button>
+        <button class="cmd danger" (click)="motif.set(''); suppressionOuverte.set(true)"><i class="bi bi-trash"></i> {{ 'Supprimer l’achat' | t }}</button>
       }
       <span class="cmd-sep"></span>
-      <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> Fournisseurs</a>
-      <a class="cmd" routerLink="/achats"><i class="bi bi-x-lg"></i> Fermer</a>
+      <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> {{ 'Fournisseurs' | t }}</a>
+      <a class="cmd" routerLink="/achats"><i class="bi bi-x-lg"></i> {{ 'Fermer' | t }}</a>
     </div>
 
     <div class="bc-body">
       <div class="bc-main">
         <dc-fasttab titre="Général" [resume]="c.fournisseurNom">
           <div class="bc-fields">
-            <div class="bc-field"><span class="lbl">N°</span><span class="val ro mono">{{ c.numero }}</span></div>
-            <div class="bc-field"><span class="lbl">Date d’achat</span><span class="val ro">{{ c.dateAchat | date: 'dd/MM/yyyy' }}</span></div>
-            <div class="bc-field"><span class="lbl">N° fournisseur</span><span class="val ro mono">{{ c.fournisseurCode }}</span></div>
-            <div class="bc-field"><span class="lbl">Entré en stock le</span><span class="val ro">{{ c.dateReception | date: 'dd/MM/yyyy HH:mm' }}</span></div>
-            <div class="bc-field"><span class="lbl">Nom du fournisseur</span><span class="val ro">{{ c.fournisseurNom }}</span></div>
-            <div class="bc-field"><span class="lbl">Saisi par</span><span class="val ro">{{ c.creePar }}</span></div>
+            <div class="bc-field"><span class="lbl">{{ 'N°' | t }}</span><span class="val ro mono">{{ c.numero }}</span></div>
+            <div class="bc-field"><span class="lbl">{{ 'Date d’achat' | t }}</span><span class="val ro">{{ c.dateAchat | date: 'dd/MM/yyyy' }}</span></div>
+            <div class="bc-field"><span class="lbl">{{ 'N° fournisseur' | t }}</span><span class="val ro mono">{{ c.fournisseurCode }}</span></div>
+            <div class="bc-field"><span class="lbl">{{ 'Entré en stock le' | t }}</span><span class="val ro">{{ c.dateReception | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+            <div class="bc-field"><span class="lbl">{{ 'Nom du fournisseur' | t }}</span><span class="val ro">{{ c.fournisseurNom }}</span></div>
+            <div class="bc-field"><span class="lbl">{{ 'Saisi par' | t }}</span><span class="val ro">{{ c.creePar }}</span></div>
             <div class="bc-field full">
-              <span class="lbl" style="flex-basis: 21%; max-width: 21%">Remarques</span>
+              <span class="lbl" style="flex-basis: 21%; max-width: 21%">{{ 'Remarques' | t }}</span>
               <span class="val ro">{{ c.notes ?? '' }}</span>
             </div>
           </div>
         </dc-fasttab>
 
-        <dc-fasttab titre="Lignes" [resume]="c.nombreArticles + ' article(s) · ' + (c.montantTotal | tnd)">
+        <dc-fasttab titre="Lignes" [resume]="('{n} article(s)' | t: { n: c.nombreArticles }) + ' · ' + (c.montantTotal | tnd)">
           <div class="table-wrap">
             <table class="table">
               <thead>
                 <tr>
-                  <th>N°</th>
-                  <th>Description</th>
-                  <th class="num">Quantité</th>
-                  <th class="num">Prix unitaire</th>
-                  <th class="num">Réduction</th>
-                  <th class="num">Montant de ligne</th>
+                  <th>{{ 'N°' | t }}</th>
+                  <th>{{ 'Description' | t }}</th>
+                  <th class="num">{{ 'Quantité' | t }}</th>
+                  <th class="num">{{ 'Prix unitaire' | t }}</th>
+                  <th class="num">{{ 'Réduction' | t }}</th>
+                  <th class="num">{{ 'Montant de ligne' | t }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -65,25 +65,25 @@
             </table>
           </div>
           <div class="montant-total">
-            <div class="ligne-total"><span>Montant total</span><span>{{ c.montantTotal | tnd }}</span></div>
+            <div class="ligne-total"><span>{{ 'Montant total' | t }}</span><span>{{ c.montantTotal | tnd }}</span></div>
           </div>
         </dc-fasttab>
       </div>
 
       <aside class="factbox-pane">
         <dc-factbox titre="Statistiques">
-          <div class="fb-row"><span>Lignes</span><span>{{ c.nombreLignes }}</span></div>
-          <div class="fb-row"><span>Articles</span><span>{{ c.nombreArticles }}</span></div>
-          <div class="fb-row"><span>Réductions</span><span>{{ c.totalRemise | tnd }}</span></div>
-          <div class="fb-row"><span>Montant total</span><span class="fb-big">{{ c.montantTotal | tnd }}</span></div>
+          <div class="fb-row"><span>{{ 'Lignes' | t }}</span><span>{{ c.nombreLignes }}</span></div>
+          <div class="fb-row"><span>{{ 'Articles' | t }}</span><span>{{ c.nombreArticles }}</span></div>
+          <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>{{ c.totalRemise | tnd }}</span></div>
+          <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ c.montantTotal | tnd }}</span></div>
         </dc-factbox>
         <dc-factbox titre="Détails fournisseur">
-          <div class="fb-row"><span>N°</span><span class="mono">{{ c.fournisseurCode }}</span></div>
-          <div class="fb-row"><span>Nom</span><span>{{ c.fournisseurNom }}</span></div>
-          @if (c.fournisseurMatricule) { <div class="fb-row"><span>Matricule fiscal</span><span class="mono">{{ c.fournisseurMatricule }}</span></div> }
-          @if (c.fournisseurTelephone) { <div class="fb-row"><span>Téléphone</span><span>{{ c.fournisseurTelephone }}</span></div> }
-          @if (c.fournisseurAdresse) { <div class="fb-row"><span>Adresse</span><span>{{ c.fournisseurAdresse }}</span></div> }
-          <div class="fb-row"><span></span><a routerLink="/achats" [queryParams]="{ fournisseur: c.fournisseurId }">Autres achats</a></div>
+          <div class="fb-row"><span>{{ 'N°' | t }}</span><span class="mono">{{ c.fournisseurCode }}</span></div>
+          <div class="fb-row"><span>{{ 'Nom' | t }}</span><span>{{ c.fournisseurNom }}</span></div>
+          @if (c.fournisseurMatricule) { <div class="fb-row"><span>{{ 'Matricule fiscal' | t }}</span><span class="mono">{{ c.fournisseurMatricule }}</span></div> }
+          @if (c.fournisseurTelephone) { <div class="fb-row"><span>{{ 'Téléphone' | t }}</span><span>{{ c.fournisseurTelephone }}</span></div> }
+          @if (c.fournisseurAdresse) { <div class="fb-row"><span>{{ 'Adresse' | t }}</span><span>{{ c.fournisseurAdresse }}</span></div> }
+          <div class="fb-row"><span></span><a routerLink="/achats" [queryParams]="{ fournisseur: c.fournisseurId }">{{ 'Autres achats' | t }}</a></div>
         </dc-factbox>
         <dc-factbox titre="Montant en lettres">
           <div class="en-lettres">{{ enLettres() }}</div>
@@ -101,34 +101,34 @@
           <div>
             <div class="doc-societe">{{ p.societe.nom }}</div>
             <div>{{ p.societe.adresse }}, {{ p.societe.ville }}</div>
-            <div>Tél. {{ p.societe.telephone }} · {{ p.societe.email }}</div>
-            <div>MF : {{ p.societe.matriculeFiscal }} · RC : {{ p.societe.registreCommerce }}</div>
+            <div>{{ 'Tél.' | t }} {{ p.societe.telephone }} · {{ p.societe.email }}</div>
+            <div>{{ 'MF' | t }} : {{ p.societe.matriculeFiscal }} · {{ 'RC' | t }} : {{ p.societe.registreCommerce }}</div>
           </div>
         }
       </div>
       <div class="doc-titre">
-        <div class="doc-type">Facture d’achat</div>
-        <div class="doc-numero">N° {{ c.numero }}</div>
-        <div>Date : {{ c.dateAchat | date: 'dd/MM/yyyy' }}</div>
-        <div>Saisi par : {{ c.creePar }}</div>
+        <div class="doc-type">{{ 'Facture d’achat' | t }}</div>
+        <div class="doc-numero">{{ 'N°' | t }} {{ c.numero }}</div>
+        <div>{{ 'Date' | t }} : {{ c.dateAchat | date: 'dd/MM/yyyy' }}</div>
+        <div>{{ 'Saisi par' | t }} : {{ c.creePar }}</div>
       </div>
     </div>
 
     <div class="doc-parties">
       <div>
-        <div class="partie-titre">Fournisseur</div>
+        <div class="partie-titre">{{ 'Fournisseur' | t }}</div>
         <div><strong>{{ c.fournisseurNom }}</strong> ({{ c.fournisseurCode }})</div>
-        @if (c.fournisseurMatricule) { <div>MF : {{ c.fournisseurMatricule }}</div> }
+        @if (c.fournisseurMatricule) { <div>{{ 'MF' | t }} : {{ c.fournisseurMatricule }}</div> }
         @if (c.fournisseurAdresse) { <div>{{ c.fournisseurAdresse }}</div> }
-        @if (c.fournisseurTelephone) { <div>Tél. {{ c.fournisseurTelephone }}</div> }
+        @if (c.fournisseurTelephone) { <div>{{ 'Tél.' | t }} {{ c.fournisseurTelephone }}</div> }
       </div>
     </div>
 
     <table class="doc-table">
       <thead>
         <tr>
-          <th>Réf.</th><th>Désignation</th><th class="num">Qté</th><th class="num">Prix unitaire</th>
-          <th class="num">Réduction</th><th class="num">Montant de ligne</th>
+          <th>{{ 'Réf.' | t }}</th><th>{{ 'Désignation' | t }}</th><th class="num">{{ 'Qté' | t }}</th><th class="num">{{ 'Prix unitaire' | t }}</th>
+          <th class="num">{{ 'Réduction' | t }}</th><th class="num">{{ 'Montant de ligne' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -146,33 +146,33 @@
     </table>
 
     <div class="doc-bas">
-      <div class="lettres">Arrêtée la présente facture d’achat à la somme de :<br /><strong>{{ enLettres() }}</strong></div>
+      <div class="lettres">{{ 'Arrêtée la présente facture d’achat à la somme de :' | t }}<br /><strong>{{ enLettres() }}</strong></div>
       <div class="doc-totaux-print">
-        <div class="total"><span>Montant total</span><span>{{ c.montantTotal | tnd }}</span></div>
+        <div class="total"><span>{{ 'Montant total' | t }}</span><span>{{ c.montantTotal | tnd }}</span></div>
       </div>
     </div>
-    @if (c.notes) { <p>Remarques : {{ c.notes }}</p> }
+    @if (c.notes) { <p>{{ 'Remarques' | t }} : {{ c.notes }}</p> }
 
     <div class="signatures">
-      <div>Signature et cachet {{ parametres()?.societe?.nom }}</div>
-      <div>Signature et cachet du fournisseur</div>
+      <div>{{ 'Signature et cachet {nom}' | t: { nom: parametres()?.societe?.nom } }}</div>
+      <div>{{ 'Signature et cachet du fournisseur' | t }}</div>
     </div>
   </div>
 } @else {
-  <div class="bc-page"><div class="loading-bar"></div><div class="empty">Chargement de la facture d’achat…</div></div>
+  <div class="bc-page"><div class="loading-bar"></div><div class="empty">{{ 'Chargement de la facture d’achat…' | t }}</div></div>
 }
 
 <dc-modal [ouvert]="suppressionOuverte()" titre="Supprimer l’achat" taille="sm" (fermer)="suppressionOuverte.set(false)">
   <p class="mt-0">
-    Voulez-vous supprimer l’achat <strong>{{ achat()?.numero }}</strong> ?
-    Ses {{ achat()?.nombreArticles }} article(s) sortent du stock et ses écritures « Entrée achat » sont retirées du journal. Impossible si ces articles ont déjà été vendus.
+    {{ 'Voulez-vous supprimer l’achat' | t }} <strong>{{ achat()?.numero }}</strong>{{ ' ?' | t }}
+    {{ 'Ses {n} article(s) sortent du stock et ses écritures « Entrée achat » sont retirées du journal. Impossible si ces articles ont déjà été vendus.' | t: { n: achat()?.nombreArticles } }}
   </p>
   <div class="field">
-    <label>Motif</label>
-    <input class="input" [value]="motif()" (input)="motif.set($any($event.target).value)" placeholder="Erreur de saisie, retour fournisseur…" />
+    <label>{{ 'Motif' | t }}</label>
+    <input class="input" [value]="motif()" (input)="motif.set($any($event.target).value)" [placeholder]="'Erreur de saisie, retour fournisseur…' | t" />
   </div>
   <div modal-footer>
-    <button class="btn btn-danger" [disabled]="action()" (click)="supprimer()">Oui, supprimer</button>
-    <button class="btn" (click)="suppressionOuverte.set(false)">Non</button>
+    <button class="btn btn-danger" [disabled]="action()" (click)="supprimer()">{{ 'Oui, supprimer' | t }}</button>
+    <button class="btn" (click)="suppressionOuverte.set(false)">{{ 'Non' | t }}</button>
   </div>
 </dc-modal>

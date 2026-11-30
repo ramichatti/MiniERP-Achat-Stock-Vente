@@ -1,40 +1,40 @@
 <div class="bc-page">
   <div class="bc-head">
-    <div class="bc-crumb">Stock</div>
+    <div class="bc-crumb">{{ 'Stock' | t }}</div>
     <div class="bc-title">
-      <h1>État du stock</h1>
-      <span class="bc-count">{{ resultat()?.totalElements ?? 0 }} articles</span>
+      <h1>{{ 'État du stock' | t }}</h1>
+      <span class="bc-count">{{ '{n} articles' | t: { n: resultat()?.totalElements ?? 0 } }}</span>
     </div>
   </div>
 
   <div class="cmdbar">
-    <a class="cmd" routerLink="/achats/nouveau" [queryParams]="selection()?.fournisseurId ? { fournisseur: selection()!.fournisseurId } : {}"><i class="bi bi-cart-plus"></i> Réapprovisionner (achat)</a>
-    <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-receipt"></i> Nouvelle vente</a>
-    <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> Écritures de stock</button>
+    <a class="cmd" routerLink="/achats/nouveau" [queryParams]="selection()?.fournisseurId ? { fournisseur: selection()!.fournisseurId } : {}"><i class="bi bi-cart-plus"></i> {{ 'Réapprovisionner (achat)' | t }}</a>
+    <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-receipt"></i> {{ 'Nouvelle vente' | t }}</a>
+    <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
     <span class="cmd-sep"></span>
-    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
-      <input placeholder="Rechercher un article" [value]="q()" (input)="rechercher($any($event.target).value)" />
+      <input [placeholder]="'Rechercher un article' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
     </div>
   </div>
 
   <div class="views">
-    <button [class.active]="!enAlerte()" (click)="filtrer(() => enAlerte.set(false))">Tous les articles</button>
-    <button [class.active]="enAlerte()" (click)="filtrer(() => enAlerte.set(true))">À réapprovisionner</button>
+    <button [class.active]="!enAlerte()" (click)="filtrer(() => enAlerte.set(false))">{{ 'Tous les articles' | t }}</button>
+    <button [class.active]="enAlerte()" (click)="filtrer(() => enAlerte.set(true))">{{ 'À réapprovisionner' | t }}</button>
   </div>
 
   <div class="filters">
-    <span class="lbl">Catégorie :</span>
+    <span class="lbl">{{ 'Catégorie :' | t }}</span>
     <select class="input" (change)="filtrer(() => categorieId.set(+$any($event.target).value || null))">
-      <option value="">Toutes</option>
+      <option value="">{{ 'Toutes' | t }}</option>
       @for (c of categories(); track c.id) { <option [value]="c.id">{{ c.nom }}</option> }
     </select>
     @if (resume(); as r) {
       <span class="ms-auto lbl">
-        Valeur au coût : <strong style="color: var(--bc-text)">{{ r.valeurStockAchat | tnd }}</strong>
-        · au prix de vente : <strong style="color: var(--bc-text)">{{ r.valeurStockVente | tnd }}</strong>
-        · {{ r.totalArticles }} pièces
+        {{ 'Valeur au coût :' | t }} <strong style="color: var(--bc-text)">{{ r.valeurStockAchat | tnd }}</strong>
+        {{ '· au prix de vente :' | t }} <strong style="color: var(--bc-text)">{{ r.valeurStockVente | tnd }}</strong>
+        · {{ '{n} pièces' | t: { n: r.totalArticles } }}
       </span>
     }
   </div>
@@ -47,19 +47,19 @@
         <table class="table">
           <thead>
             <tr>
-              <th>N°</th>
-              <th>Description</th>
-              <th>Fournisseur</th>
-              <th class="num">Stock</th>
-              <th class="num">Stock de sécurité</th>
-              <th class="num">Coût unitaire</th>
-              <th class="num">Valeur stock</th>
-              <th>État</th>
+              <th>{{ 'N°' | t }}</th>
+              <th>{{ 'Description' | t }}</th>
+              <th>{{ 'Fournisseur' | t }}</th>
+              <th class="num">{{ 'Stock' | t }}</th>
+              <th class="num">{{ 'Stock de sécurité' | t }}</th>
+              <th class="num">{{ 'Coût unitaire' | t }}</th>
+              <th class="num">{{ 'Valeur stock' | t }}</th>
+              <th>{{ 'État' | t }}</th>
             </tr>
           </thead>
           <tbody>
             @for (p of resultat()?.content ?? []; track p.id) {
-              <tr [class.selected]="selection()?.id === p.id" (click)="selection.set(p)" (dblclick)="ecritures()" title="Double-cliquez pour voir les écritures de stock">
+              <tr [class.selected]="selection()?.id === p.id" (click)="selection.set(p)" (dblclick)="ecritures()" [title]="'Double-cliquez pour voir les écritures de stock' | t">
                 <td class="mono">{{ p.reference }}</td>
                 <td>{{ p.designation }}</td>
                 <td class="text-muted">{{ p.fournisseurNom ?? '' }}</td>
@@ -70,7 +70,7 @@
                 <td><dc-badge domaine="stock" [valeur]="p.statutStock" /></td>
               </tr>
             } @empty {
-              <tr><td colspan="8"><div class="empty"><i class="bi bi-clipboard-check"></i>Aucun article à afficher</div></td></tr>
+              <tr><td colspan="8"><div class="empty"><i class="bi bi-clipboard-check"></i>{{ 'Aucun article à afficher' | t }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -81,15 +81,15 @@
     <aside class="factbox-pane">
       @if (resume(); as r) {
         <dc-factbox titre="Synthèse du stock">
-          <div class="fb-row"><span>Références actives</span><span>{{ r.nombreProduits }}</span></div>
-          <div class="fb-row"><span>Sous le seuil</span><span class="text-warning">{{ r.produitsEnAlerte }}</span></div>
-          <div class="fb-row"><span>En rupture</span><span class="text-danger">{{ r.produitsEnRupture }}</span></div>
-          <div class="fb-row"><span>Marge potentielle</span><span>{{ r.valeurStockVente - r.valeurStockAchat | tnd }}</span></div>
+          <div class="fb-row"><span>{{ 'Références actives' | t }}</span><span>{{ r.nombreProduits }}</span></div>
+          <div class="fb-row"><span>{{ 'Sous le seuil' | t }}</span><span class="text-warning">{{ r.produitsEnAlerte }}</span></div>
+          <div class="fb-row"><span>{{ 'En rupture' | t }}</span><span class="text-danger">{{ r.produitsEnRupture }}</span></div>
+          <div class="fb-row"><span>{{ 'Marge potentielle' | t }}</span><span>{{ r.valeurStockVente - r.valeurStockAchat | tnd }}</span></div>
         </dc-factbox>
         <dc-factbox titre="Comment bouge le stock ?">
           <div class="small text-muted" style="padding: 4px 0">
-            <div><span class="text-success fw-600">+ Entrée achat</span> : chaque facture d’achat ajoute ses articles.</div>
-            <div class="mt-1"><span class="text-danger fw-600">− Sortie vente</span> : chaque vente retire ses articles.</div>
+            <div><span class="text-success fw-600">{{ '+ Entrée achat' | t }}</span> {{ ': chaque facture d’achat ajoute ses articles.' | t }}</div>
+            <div class="mt-1"><span class="text-danger fw-600">{{ '− Sortie vente' | t }}</span> {{ ': chaque vente retire ses articles.' | t }}</div>
           </div>
         </dc-factbox>
       }

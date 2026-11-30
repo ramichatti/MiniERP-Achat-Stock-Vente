@@ -1,17 +1,19 @@
 import { Component, computed, input, model } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TPipe } from '../core/i18n/t.pipe';
 
 /**
  * FastTab Business Central : section repliable d'une fiche ou d'un document.
- * Le résumé s'affiche à droite de l'en-tête quand l'onglet est replié.
+ * Le résumé s'affiche à droite de l'en-tête quand l'onglet est replié. Le titre (texte français) est traduit.
  */
 @Component({
   selector: 'dc-fasttab',
+  imports: [TPipe],
   template: `
     <section class="fasttab">
       <button type="button" class="fasttab-head" [class.ferme]="!ouvert()" (click)="ouvert.set(!ouvert())" [attr.aria-expanded]="ouvert()">
         <i class="bi bi-chevron-down chev"></i>
-        <span class="titre">{{ titre() }}</span>
+        <span class="titre">{{ titre() | t }}</span>
         @if (!ouvert() && resume()) { <span class="resume">{{ resume() }}</span> }
       </button>
       @if (ouvert()) {
@@ -26,13 +28,14 @@ export class FasttabComponent {
   readonly ouvert = model(true);
 }
 
-/** FactBox : bloc d'informations contextuelles dans le volet de droite. */
+/** FactBox : bloc d'informations contextuelles dans le volet de droite (titre traduit). */
 @Component({
   selector: 'dc-factbox',
+  imports: [TPipe],
   template: `
     <div class="factbox">
       <button type="button" class="factbox-head" (click)="ouvert.set(!ouvert())">
-        {{ titre() }}
+        {{ titre() | t }}
         <i class="bi chev" [class.bi-chevron-up]="ouvert()" [class.bi-chevron-down]="!ouvert()"></i>
       </button>
       @if (ouvert()) {
@@ -51,10 +54,10 @@ export type StyleCue = 'favorable' | 'ambigu' | 'defavorable' | 'neutre' | 'stan
 /** Cue (tuile d'indicateur) du Role Center, cliquable vers la liste filtrée. */
 @Component({
   selector: 'dc-cue',
-  imports: [RouterLink],
+  imports: [RouterLink, TPipe],
   template: `
-    <a class="cue" [class]="'cue ' + style()" [routerLink]="lien()" [queryParams]="params()" [title]="libelle()">
-      <span class="cue-label">{{ libelle() }}</span>
+    <a class="cue" [class]="'cue ' + style()" [routerLink]="lien()" [queryParams]="params()" [title]="libelle() | t">
+      <span class="cue-label">{{ libelle() | t }}</span>
       <span class="cue-valeur" [class.long]="longue()">{{ valeur() }}</span>
     </a>
   `,

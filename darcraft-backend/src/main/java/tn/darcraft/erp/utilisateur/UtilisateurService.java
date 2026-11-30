@@ -128,13 +128,13 @@ public class UtilisateurService {
                 ? repository.existsByUsernameIgnoreCase(username)
                 : repository.existsByUsernameIgnoreCaseAndIdNot(username, id);
         if (usernamePris) {
-            throw new BusinessException("Le nom d'utilisateur « " + username + " » est déjà utilisé");
+            throw new BusinessException("Le nom d'utilisateur « {0} » est déjà utilisé", username);
         }
         boolean emailPris = id == null
                 ? repository.existsByEmailIgnoreCase(email)
                 : repository.existsByEmailIgnoreCaseAndIdNot(email, id);
         if (emailPris) {
-            throw new BusinessException("L'email « " + email + " » est déjà utilisé");
+            throw new BusinessException("L'email « {0} » est déjà utilisé", email);
         }
     }
 

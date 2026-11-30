@@ -9,10 +9,11 @@ import { FactboxComponent } from '../../shared/bc.components';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-etat-stock',
-  imports: [RouterLink, TndPipe, BadgeComponent, PaginatorComponent, FactboxComponent, ProduitFactboxComponent],
+  imports: [TPipe, RouterLink, TndPipe, BadgeComponent, PaginatorComponent, FactboxComponent, ProduitFactboxComponent],
   templateUrl: './etat-stock.component.html',
 })
 export class EtatStockComponent {

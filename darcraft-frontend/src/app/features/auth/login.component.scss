@@ -1,9 +1,18 @@
 // Page de connexion : panneau de marque (gauche) + formulaire (droite).
 .login {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr);
   min-height: 100vh;
   background: #fff;
+}
+
+/* Sélecteur de langue en haut à droite */
+.login-langue {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  z-index: 2;
 }
 
 /* ---------------------------------------------------------------- Marque */

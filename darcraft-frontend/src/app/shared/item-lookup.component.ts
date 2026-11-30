@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Produit } from '../core/models';
 import { TndPipe } from './tnd.pipe';
+import { TPipe } from '../core/i18n/t.pipe';
 
 const LARGEUR_PANNEAU = 520;
 
@@ -11,7 +12,7 @@ const LARGEUR_PANNEAU = 520;
  */
 @Component({
   selector: 'dc-item-lookup',
-  imports: [TndPipe],
+  imports: [TPipe, TndPipe],
   template: `
     <div class="lookup">
       <input
@@ -19,8 +20,8 @@ const LARGEUR_PANNEAU = 520;
         class="cell-input"
         [class.invalide]="invalide()"
         [value]="ouvert() ? texte() : libelle()"
-        placeholder="N° ou nom de l'article…"
-        aria-label="Article"
+        [placeholder]="'N° ou nom de l’article…' | t"
+        [attr.aria-label]="'Article' | t"
         (focus)="ouvrir()"
         (input)="texte.set($any($event.target).value); ouvert.set(true); actif.set(0)"
         (keydown)="clavier($event)"
@@ -30,10 +31,10 @@ const LARGEUR_PANNEAU = 520;
           <table>
             <thead>
               <tr>
-                <th>N°</th>
-                <th>Description</th>
-                <th class="num">Stock</th>
-                <th class="num">{{ mode() === 'achat' ? 'Coût unitaire' : 'Prix unitaire' }}</th>
+                <th>{{ 'N°' | t }}</th>
+                <th>{{ 'Description' | t }}</th>
+                <th class="num">{{ 'Stock' | t }}</th>
+                <th class="num">{{ (mode() === 'achat' ? 'Coût unitaire' : 'Prix unitaire') | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -45,7 +46,7 @@ const LARGEUR_PANNEAU = 520;
                   <td class="num">{{ (mode() === 'achat' ? p.prixAchatHT : p.prixVenteTTC) | tnd: false }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="text-muted">Aucun article trouvé</td></tr>
+                <tr><td colspan="4" class="text-muted">{{ 'Aucun article trouvé' | t }}</td></tr>
               }
             </tbody>
           </table>

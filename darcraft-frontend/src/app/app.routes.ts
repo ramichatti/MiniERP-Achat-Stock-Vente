@@ -76,7 +76,7 @@ export const routes: Routes = [
       },
       {
         path: 'stock/mouvements',
-        title: 'Mouvements de stock · DarCraft',
+        title: 'Écritures de stock · DarCraft',
         loadComponent: () => import('./features/stock/mouvements.component').then((m) => m.MouvementsComponent),
       },
       // ---------- Administration

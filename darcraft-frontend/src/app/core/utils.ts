@@ -1,4 +1,5 @@
 import { HttpParams } from '@angular/common/http';
+import { LANGUE } from './i18n/i18n';
 
 /** Construit des HttpParams en ignorant les valeurs nulles / vides. */
 export function toParams(valeurs: Record<string, string | number | boolean | null | undefined>): HttpParams {
@@ -102,12 +103,50 @@ export function nombreEnLettres(valeur: number): string {
   return parties.join(' ');
 }
 
-/** Ex. 1234.5 → « Mille deux cent trente-quatre dinars et cinq cents millimes ». */
+// Anglais : « one thousand two hundred thirty-four »
+const EN_UNITES = [
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven',
+  'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
+];
+const EN_DIZAINES = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+function enMoinsDeMille(n: number): string {
+  const c = Math.floor(n / 100);
+  const r = n % 100;
+  const mots: string[] = [];
+  if (c > 0) mots.push(`${EN_UNITES[c]} hundred`);
+  if (r > 0) {
+    mots.push(r < 20 ? EN_UNITES[r]! : EN_DIZAINES[Math.floor(r / 10)]! + (r % 10 ? '-' + EN_UNITES[r % 10] : ''));
+  }
+  return mots.join(' ');
+}
+
+export function nombreEnLettresAnglais(valeur: number): string {
+  let n = Math.floor(Math.abs(valeur));
+  if (n === 0) return 'zero';
+  const parties: string[] = [];
+  const millions = Math.floor(n / 1_000_000);
+  n %= 1_000_000;
+  const milliers = Math.floor(n / 1000);
+  const reste = n % 1000;
+  if (millions) parties.push(`${enMoinsDeMille(millions)} million`);
+  if (milliers) parties.push(`${enMoinsDeMille(milliers)} thousand`);
+  if (reste) parties.push(enMoinsDeMille(reste));
+  return parties.join(' ');
+}
+
+/**
+ * Montant en toutes lettres dans la langue de l'application.
+ * FR : 1234.5 → « Mille deux cent trente-quatre dinars et cinq cents millimes ».
+ * EN : 1234.5 → « One thousand two hundred thirty-four dinars and five hundred millimes ».
+ */
 export function montantEnLettres(montant: number): string {
   const totalMillimes = Math.round(Math.abs(montant) * 1000);
   const dinars = Math.floor(totalMillimes / 1000);
   const millimes = totalMillimes % 1000;
-  let texte = `${nombreEnLettres(dinars)} dinar${dinars > 1 ? 's' : ''}`;
-  if (millimes > 0) texte += ` et ${nombreEnLettres(millimes)} millime${millimes > 1 ? 's' : ''}`;
+  const anglais = LANGUE === 'en';
+  const enLettres = anglais ? nombreEnLettresAnglais : nombreEnLettres;
+  let texte = `${enLettres(dinars)} dinar${dinars > 1 ? 's' : ''}`;
+  if (millimes > 0) texte += ` ${anglais ? 'and' : 'et'} ${enLettres(millimes)} millime${millimes > 1 ? 's' : ''}`;
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }

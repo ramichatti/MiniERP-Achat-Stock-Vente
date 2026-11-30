@@ -9,13 +9,15 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { ModalComponent } from '../../shared/modal.component';
+import { t } from '../../core/i18n/i18n';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const MATRICULE = /^$|^[0-9]{7}[A-Za-z]?(\/[A-Za-z0-9]{1,3}){0,4}$/;
 const TELEPHONE = /^$|^[+0-9 ()-]{8,20}$/;
 
 @Component({
   selector: 'dc-fournisseurs',
-  imports: [ReactiveFormsModule, ModalComponent, RouterLink, FactboxComponent, FasttabComponent],
+  imports: [TPipe, ReactiveFormsModule, ModalComponent, RouterLink, FactboxComponent, FasttabComponent],
   templateUrl: './fournisseurs.component.html',
 })
 export class FournisseursComponent {
@@ -124,7 +126,7 @@ export class FournisseursComponent {
     this.enregistrement.set(true);
     (f ? this.service.modifier(f.id, requete) : this.service.creer(requete)).subscribe({
       next: (res) => {
-        this.toast.success(f ? 'Fournisseur mis à jour' : `Fournisseur ${res.code} créé`);
+        this.toast.success(f ? t('Fournisseur mis à jour') : t('Fournisseur {code} créé', { code: res.code }));
         this.modalOuvert.set(false);
         this.enregistrement.set(false);
         this.charger();
@@ -135,21 +137,21 @@ export class FournisseursComponent {
 
   basculer(f: Fournisseur): void {
     this.service.basculerActif(f.id).subscribe((res) => {
-      this.toast.success(res.actif ? 'Fournisseur réactivé' : 'Fournisseur désactivé');
+      this.toast.success(res.actif ? t('Fournisseur réactivé') : t('Fournisseur désactivé'));
       this.charger();
     });
   }
 
   async supprimer(f: Fournisseur): Promise<void> {
     const ok = await this.confirm.confirmer({
-      titre: 'Supprimer le fournisseur',
-      message: `Supprimer définitivement « ${f.raisonSociale} » ? Cette action est irréversible.`,
-      libelleConfirmer: 'Supprimer',
+      titre: t('Supprimer le fournisseur'),
+      message: t('Supprimer définitivement « {nom} » ? Cette action est irréversible.', { nom: f.raisonSociale }),
+      libelleConfirmer: t('Supprimer'),
       danger: true,
     });
     if (!ok) return;
     this.service.supprimer(f.id).subscribe(() => {
-      this.toast.success('Fournisseur supprimé');
+      this.toast.success(t('Fournisseur supprimé'));
       this.charger();
     });
   }

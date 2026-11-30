@@ -67,7 +67,7 @@ public class ProduitService {
         }
         reference = reference.toUpperCase();
         if (repository.existsByReferenceIgnoreCase(reference)) {
-            throw new BusinessException("La référence « " + reference + " » existe déjà");
+            throw new BusinessException("La référence « {0} » existe déjà", reference);
         }
         Produit p = new Produit();
         p.setReference(reference);
@@ -81,7 +81,7 @@ public class ProduitService {
         String reference = Textes.normaliser(request.reference());
         if (reference != null && !reference.equalsIgnoreCase(p.getReference())) {
             if (repository.existsByReferenceIgnoreCaseAndIdNot(reference, id)) {
-                throw new BusinessException("La référence « " + reference + " » existe déjà");
+                throw new BusinessException("La référence « {0} » existe déjà", reference);
             }
             p.setReference(reference.toUpperCase());
         }

@@ -94,7 +94,7 @@ public class FournisseurService {
                 ? repository.existsByMatriculeFiscalIgnoreCase(mf)
                 : repository.existsByMatriculeFiscalIgnoreCaseAndIdNot(mf, id);
         if (existe) {
-            throw new BusinessException("Un fournisseur possède déjà le matricule fiscal " + mf);
+            throw new BusinessException("Un fournisseur possède déjà le matricule fiscal {0}", mf);
         }
     }
 }

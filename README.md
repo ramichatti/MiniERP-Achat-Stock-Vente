@@ -103,6 +103,14 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - Le logo importé (PNG, JPEG ou GIF, 5 Mo max.) est redimensionné automatiquement et stocké en base ; bouton « Logo par défaut » pour revenir au logo DarCraft.
 - Le nom et le logo sont utilisés partout : barre d'application, barre de navigation, page de connexion, titre et icône de l'onglet, en-tête des factures de vente et d'achat.
 
+### 🌍 Langues : français / anglais
+- Toute l'application existe en **français** et en **anglais** : menus, pages, formulaires, messages, factures imprimées, montant en toutes lettres, titres des onglets.
+- Sélecteur **FR / EN** : barre d'application, page de connexion, menu Paramètres, menu du profil (sur téléphone) et page « Mon profil ». Le choix est mémorisé dans le navigateur.
+- Les **dates, nombres et montants** suivent la langue : `1 234,500 DT` en français, `1,234.500 DT` en anglais.
+- Les **messages du backend** (erreurs, contrôles de saisie) sont traduits selon l'en-tête `Accept-Language` envoyé par l'application.
+- Les **données saisies** (noms des articles, fournisseurs, remarques…) restent telles qu'elles ont été saisies.
+- Fonctionnement : le texte français sert de clé ; le dictionnaire anglais est dans `darcraft-frontend/src/app/core/i18n/en.ts` (côté serveur : `common/i18n/Messages.java`). Un texte sans traduction reste en français et est signalé dans la console en développement.
+
 ---
 
 ## 👥 Rôles et permissions
@@ -348,7 +356,7 @@ Frontend : l'URL de l'API se trouve dans `darcraft-frontend/src/environments/env
 ## 🌐 API REST
 
 Toutes les routes (sauf `/api/auth/login`) exigent l'en-tête `Authorization: Bearer <jeton>`.
-Les erreurs sont renvoyées au format `{ status, error, message, path, errors }` avec des messages en français.
+Les erreurs sont renvoyées au format `{ status, error, message, path, errors }`, avec des messages en français par défaut ou en anglais si la requête envoie `Accept-Language: en`.
 
 | Méthode | URL | Description | Rôle |
 |---|---|---|---|
@@ -410,9 +418,10 @@ PFE_WissemChamakhi/
         ├── environments/            # URL de l'API
         ├── styles.scss              # design system (couleurs, tableaux, formulaires, impression)
         └── app/
-            ├── core/                # modèles, services HTTP, intercepteur JWT, guards, utilitaires
+            ├── core/                # modèles, services HTTP, intercepteur JWT, guards, utilitaires,
+            │                        # i18n/ (traduction FR / EN : pipe « t », dictionnaire anglais)
             ├── shared/              # FastTab, FactBox, cues, lookup d'articles, « Sélectionner des articles »,
-            │                        # dialogues, pagination, badges, pipe TND, logo, notifications
+            │                        # dialogues, pagination, badges, pipe TND, logo, notifications, sélecteur de langue
             ├── layout/              # barre d'application + barre de navigation + recherche Alt+Q
             └── features/            # auth, dashboard, ventes, achats, fournisseurs,
                                      # produits, stock, utilisateurs, profil
@@ -426,7 +435,7 @@ PFE_WissemChamakhi/
 cd darcraft-backend; .\mvnw.cmd test
 ```
 
-Tests unitaires des calculs monétaires (HT, réduction sur la ligne, TVA, TTC, arrondi au millime) et du CMUP.
+Tests unitaires des calculs monétaires (HT, réduction sur la ligne, TVA, TTC, arrondi au millime), du CMUP et des messages FR / EN de l'API.
 
 ```powershell
 cd darcraft-frontend; npx ng build
