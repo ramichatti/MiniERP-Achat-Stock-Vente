@@ -30,6 +30,10 @@ public class Produit extends BaseEntity {
     @Column(nullable = false, length = 150)
     private String designation;
 
+    /** Code-barres EAN-13 (13 chiffres), unique ; attribué automatiquement s'il n'est pas saisi. */
+    @Column(name = "code_barres", length = 13, unique = true)
+    private String codeBarres;
+
     @Column(length = 1000)
     private String description;
 
@@ -73,6 +77,10 @@ public class Produit extends BaseEntity {
 
     @Column(nullable = false)
     private int quantiteStock = 0;
+
+    /** Seuil de quantité saisi par l'utilisateur : stock à surveiller quand il descend à ce niveau. */
+    @Column(name = "seuil_quantite", nullable = false)
+    private int seuilQuantite = 0;
 
     @Column(nullable = false)
     private boolean actif = true;

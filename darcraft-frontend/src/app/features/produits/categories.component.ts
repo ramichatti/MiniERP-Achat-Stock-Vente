@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -12,7 +13,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-categories',
-  imports: [TPipe, ReactiveFormsModule, ModalComponent, RouterLink],
+  imports: [TPipe, ReactiveFormsModule, ModalComponent, RouterLink, DatePipe],
   template: `
     <div class="bc-page">
       <div class="bc-head">
@@ -45,6 +46,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
                 <th>{{ 'Description' | t }}</th>
                 <th>{{ 'Détails' | t }}</th>
                 <th class="num">{{ 'Nombre d’articles' | t }}</th>
+                <th class="nowrap">{{ 'Date d’ajout' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -56,9 +58,10 @@ import { TPipe } from '../../core/i18n/t.pipe';
                   <td class="num">
                     <a routerLink="/produits" [queryParams]="{ categorie: c.id }" (click)="$event.stopPropagation()">{{ c.nombreProduits }}</a>
                   </td>
+                  <td class="text-muted nowrap" [title]="c.createdAt | date: 'dd/MM/yyyy HH:mm'">{{ c.createdAt | date: 'dd/MM/yyyy' }}</td>
                 </tr>
               } @empty {
-                @if (!chargement()) { <tr><td colspan="4"><div class="empty"><i class="bi bi-tags"></i>{{ 'Aucune catégorie' | t }}</div></td></tr> }
+                @if (!chargement()) { <tr><td colspan="5"><div class="empty"><i class="bi bi-tags"></i>{{ 'Aucune catégorie' | t }}</div></td></tr> }
               }
             </tbody>
           </table>

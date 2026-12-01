@@ -89,6 +89,10 @@ public class AchatService {
             if (produit.getFournisseur() == null) {
                 produit.setFournisseur(fournisseur);
             }
+            // Prix de vente saisi à l'achat (TTC) : devient le prix de vente de l'article (proposé à la vente).
+            if (ligne.getPrixVente() != null && ligne.getPrixVente().signum() > 0) {
+                produit.setPrixVenteHT(Montants.htDepuisTtc(ligne.getPrixVente(), produit.getTauxTva()));
+            }
             stockService.enregistrer(produit, TypeMouvement.ENTREE_ACHAT, ligne.getQuantite(), achat.getNumero(),
                     "Achat " + achat.getNumero() + " - " + fournisseur.getRaisonSociale(), utilisateur, date);
         }
@@ -128,6 +132,7 @@ public class AchatService {
             ligne.setProduit(produit);
             ligne.setQuantite(l.quantite());
             ligne.setPrixUnitaire(Montants.arrondir(l.prixUnitaire()));
+            ligne.setPrixVente(l.prixVente() == null ? null : Montants.arrondir(l.prixVente()));
             ligne.calculer();
             achat.ajouterLigne(ligne);
         }

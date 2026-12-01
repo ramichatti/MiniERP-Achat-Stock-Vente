@@ -228,12 +228,12 @@ public class DataInitializer implements CommandLineRunner {
     private void produit(String ref, String designation, String description, Categorie categorie, Long fournisseurId,
                          String origine, String matiere, String achat, String vente, int stockOuverture) {
         ProduitRequest req = new ProduitRequest(ref, designation, description, categorie.getId(), fournisseurId,
-                origine, matiere, null, null, "Pièce", new BigDecimal(achat), new BigDecimal(vente), TVA_19, true);
+                origine, matiere, null, null, "Pièce", new BigDecimal(achat), new BigDecimal(vente), TVA_19, true, null, null);
         Produit p = produitService.creerInterne(req);
         produits.put(ref, p);
         if (stockOuverture > 0) {
             ouverture.computeIfAbsent(fournisseurId, k -> new ArrayList<>())
-                    .add(new LigneCommandeAchatRequest(p.getId(), stockOuverture, new BigDecimal(achat)));
+                    .add(new LigneCommandeAchatRequest(p.getId(), stockOuverture, new BigDecimal(achat), null));
         }
     }
 
@@ -270,7 +270,7 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private LigneCommandeAchatRequest ligne(String ref, int qte, String prix) {
-        return new LigneCommandeAchatRequest(produits.get(ref).getId(), qte, new BigDecimal(prix));
+        return new LigneCommandeAchatRequest(produits.get(ref).getId(), qte, new BigDecimal(prix), null);
     }
 
     // ------------------------------------------------------------------ ventes

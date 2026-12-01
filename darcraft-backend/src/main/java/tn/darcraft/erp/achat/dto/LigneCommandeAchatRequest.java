@@ -12,5 +12,7 @@ public record LigneCommandeAchatRequest(
         Integer quantite,
         @NotNull(message = "Le prix unitaire est obligatoire")
         /* Pas de réduction : montant de ligne = quantité x prix unitaire. */
-        @DecimalMin(value = "0.0", message = "Le prix unitaire doit être positif") BigDecimal prixUnitaire) {
+        @DecimalMin(value = "0.0", message = "Le prix unitaire doit être positif") BigDecimal prixUnitaire,
+        /* Prix de vente TTC saisi par l'administrateur (facultatif) : devient le prix de vente de l'article. */
+        @DecimalMin(value = "0.0", message = "Le prix de vente doit être positif") BigDecimal prixVente) {
 }

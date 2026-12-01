@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -17,7 +18,7 @@ const TELEPHONE = /^$|^[+0-9 ()-]{8,20}$/;
 
 @Component({
   selector: 'dc-fournisseurs',
-  imports: [TPipe, ReactiveFormsModule, ModalComponent, RouterLink, FactboxComponent, FasttabComponent],
+  imports: [TPipe, ReactiveFormsModule, ModalComponent, RouterLink, FactboxComponent, FasttabComponent, DatePipe],
   templateUrl: './fournisseurs.component.html',
 })
 export class FournisseursComponent {
@@ -29,6 +30,8 @@ export class FournisseursComponent {
 
   /** ?nouveau=1 : ouvre directement la fiche de création. */
   readonly nouveau = input<string>();
+  /** ?q=… : recherche pré-remplie (lien depuis un article). */
+  readonly qParam = input<string | undefined>(undefined, { alias: 'q' });
 
   readonly fournisseurs = signal<Fournisseur[]>([]);
   readonly chargement = signal(false);
@@ -70,6 +73,10 @@ export class FournisseursComponent {
     this.charger();
     effect(() => {
       if (this.nouveau() && this.auth.estAdmin()) untracked(() => this.ouvrir());
+    });
+    effect(() => {
+      const q = this.qParam();
+      if (q) untracked(() => this.recherche.set(q));
     });
   }
 

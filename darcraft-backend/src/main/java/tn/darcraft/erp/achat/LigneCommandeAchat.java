@@ -42,6 +42,10 @@ public class LigneCommandeAchat extends BaseEntity {
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal montantLigne;
 
+    /** Prix de vente TTC fixé à l'achat par l'administrateur (null : non saisi). */
+    @Column(precision = 12, scale = 3)
+    private BigDecimal prixVente;
+
     public void calculer() {
         this.montantLigne = Montants.brut(prixUnitaire, quantite);
     }

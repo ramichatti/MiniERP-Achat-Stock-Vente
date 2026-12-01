@@ -2,6 +2,7 @@ package tn.darcraft.erp.produit.dto;
 
 import tn.darcraft.erp.common.Montants;
 import tn.darcraft.erp.produit.Produit;
+import tn.darcraft.erp.produit.Sku;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -10,6 +11,10 @@ import java.time.LocalDateTime;
 public record ProduitResponse(
         Long id,
         String reference,
+        /* NOM-DESIGN-FOURNISSEUR abrégés (calculé, voir Sku). */
+        String sku,
+        /* Code-barres EAN-13. */
+        String codeBarres,
         String designation,
         String description,
         Long categorieId,
@@ -28,6 +33,7 @@ public record ProduitResponse(
         BigDecimal margeHT,
         BigDecimal tauxMarge,
         int quantiteStock,
+        int seuilQuantite,
         BigDecimal valeurStock,
         String statutStock,
         boolean actif,
@@ -40,14 +46,14 @@ public record ProduitResponse(
                 : BigDecimal.ZERO;
         String statut = p.isEnRupture() ? "RUPTURE" : "DISPONIBLE";
         return new ProduitResponse(
-                p.getId(), p.getReference(), p.getDesignation(), p.getDescription(),
+                p.getId(), p.getReference(), Sku.de(p), p.getCodeBarres(), p.getDesignation(), p.getDescription(),
                 p.getCategorie().getId(), p.getCategorie().getNom(),
                 p.getFournisseur() != null ? p.getFournisseur().getId() : null,
                 p.getFournisseur() != null ? p.getFournisseur().getRaisonSociale() : null,
                 p.getOrigine(), p.getMatiere(), p.getCouleur(), p.getDesign(), p.getUnite(),
                 p.getPrixAchatHT(), p.getPrixVenteHT(), p.getTauxTva(), p.getPrixVenteTTC(),
                 marge, tauxMarge,
-                p.getQuantiteStock(),
+                p.getQuantiteStock(), p.getSeuilQuantite(),
                 Montants.arrondir(p.getPrixAchatHT().multiply(BigDecimal.valueOf(p.getQuantiteStock()))),
                 statut, p.isActif(), p.getCreatedAt());
     }

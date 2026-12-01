@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Produit } from '../core/models';
@@ -10,11 +11,13 @@ import { AuthService } from '../core/services/auth.service';
 /** FactBox « Détails de l'article » réutilisée dans les listes et les documents. */
 @Component({
   selector: 'dc-produit-factbox',
-  imports: [TPipe, FactboxComponent, TndPipe, BadgeComponent, RouterLink],
+  imports: [TPipe, FactboxComponent, TndPipe, DatePipe, BadgeComponent, RouterLink],
   template: `
     <dc-factbox titre="Détails de l'article">
       @if (produit(); as p) {
         <div class="fb-row"><span>{{ 'N°' | t }}</span><span class="mono">{{ p.reference }}</span></div>
+        <div class="fb-row"><span>{{ 'SKU' | t }}</span><span class="mono small" style="word-break: break-all">{{ p.sku }}</span></div>
+        @if (p.codeBarres) { <div class="fb-row"><span>{{ 'Code-barres' | t }}</span><span class="mono">{{ p.codeBarres }}</span></div> }
         <div class="fb-row"><span>{{ 'Nom' | t }}</span><span class="fw-600">{{ p.designation }}</span></div>
         @if (p.description) { <div class="fb-row"><span>{{ 'Description' | t }}</span><span>{{ p.description }}</span></div> }
         <div class="fb-row"><span>{{ 'Catégorie' | t }}</span><span>{{ p.categorieNom }}</span></div>
@@ -23,6 +26,7 @@ import { AuthService } from '../core/services/auth.service';
         @if (p.origine) { <div class="fb-row"><span>{{ 'Origine' | t }}</span><span>{{ p.origine }}</span></div> }
         @if (p.matiere) { <div class="fb-row"><span>{{ 'Matière' | t }}</span><span>{{ p.matiere }}</span></div> }
         <div class="fb-row"><span>{{ 'Fournisseur' | t }}</span><span>{{ p.fournisseurNom ?? '—' }}</span></div>
+        <div class="fb-row"><span>{{ 'Date d’ajout' | t }}</span><span>{{ p.createdAt | date: 'dd/MM/yyyy' }}</span></div>
       } @else {
         <div class="fb-empty">{{ 'Sélectionnez un article.' | t }}</div>
       }
@@ -31,6 +35,7 @@ import { AuthService } from '../core/services/auth.service';
     @if (produit(); as p) {
       <dc-factbox titre="Disponibilité">
         <div class="fb-row"><span>{{ 'Stock' | t }}</span><span class="fb-big">{{ p.quantiteStock }}</span></div>
+        <div class="fb-row"><span>{{ 'Seuil de quantité' | t }}</span><span [class.text-warning]="p.quantiteStock > 0 && p.quantiteStock <= p.seuilQuantite">{{ p.seuilQuantite }}</span></div>
         <div class="fb-row"><span>{{ 'État' | t }}</span><span><dc-badge domaine="stock" [valeur]="p.statutStock" /></span></div>
         <div class="fb-row"><span>{{ 'Coût unitaire (CMUP)' | t }}</span><span>{{ p.prixAchatHT | tnd }}</span></div>
         <div class="fb-row"><span>{{ 'Valeur du stock' | t }}</span><span>{{ p.valeurStock | tnd }}</span></div>

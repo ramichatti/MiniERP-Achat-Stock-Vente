@@ -2,8 +2,10 @@ package tn.darcraft.erp.produit.dto;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -31,5 +33,9 @@ public record ProduitRequest(
         /* Prix de vente proposé : le prix réel est saisi sur chaque ligne de vente. */
         @DecimalMin(value = "0.0", message = "Le prix de vente doit être positif") BigDecimal prixVenteHT,
         @DecimalMin(value = "0.0") @DecimalMax(value = "100.0") BigDecimal tauxTva,
-        Boolean actif) {
+        Boolean actif,
+        /* Seuil de quantité (saisi dans la fiche article), 0 si absent. */
+        @Min(value = 0, message = "Le seuil de quantité doit être positif ou nul") Integer seuilQuantite,
+        /* Code-barres EAN-13 ; vide : code interne attribué automatiquement. */
+        @Pattern(regexp = "^$|^[0-9]{13}$", message = "Le code-barres doit contenir 13 chiffres (EAN-13)") String codeBarres) {
 }
