@@ -107,10 +107,24 @@ export class VenteDocumentComponent implements OnInit {
       this.toast.info(t('« {article} » est déjà dans la vente : quantité augmentée', { article: p.designation }));
       return;
     }
-    // Prix proposé : prix de vente de l'article (0 s'il n'est pas défini) ; l'utilisateur peut le modifier.
-    this.majLigne(cle, { produit: p, prixUnitaire: p.prixVenteTTC });
+        // Le prix unitaire est saisi par le vendeur (le prix vendeur est affiché comme repère sous la description)
+    this.majLigne(cle, { produit: p, prixUnitaire: 0 });
     this.ligneActive.set(cle);
     if (this.lignes().at(-1)?.cle === cle) this.ajouterLigne(false);
+  }
+
+  /** Lignes dont le prix vendeur est affiché (masqué par défaut, comme un mot de passe, pour que le client ne le voie pas). */
+  private readonly prixAffiches = signal<ReadonlySet<number>>(new Set());
+
+  prixVisible(cle: number): boolean {
+    return this.prixAffiches().has(cle);
+  }
+
+  basculerPrix(cle: number): void {
+    const s = new Set(this.prixAffiches());
+    if (s.has(cle)) s.delete(cle);
+    else s.add(cle);
+    this.prixAffiches.set(s);
   }
 
   majLigne(cle: number, modif: Partial<LigneEdition>): void {
@@ -134,7 +148,7 @@ export class VenteDocumentComponent implements OnInit {
       if (existante) {
         lignes = lignes.map((l) => (l === existante ? { ...l, quantite: l.quantite + c.quantite } : l));
       } else {
-        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaire: c.produit.prixVenteTTC }];
+        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaire: 0 }];
       }
     }
     this.lignes.set(lignes);

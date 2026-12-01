@@ -13,6 +13,7 @@ export interface ArticleChoisi {
 @Component({
   selector: 'dc-select-articles',
   imports: [TPipe, ModalComponent, TndPipe],
+  styles: `.oeil { margin-left: 4px; padding: 0 2px; border: none; background: transparent; color: var(--bc-muted); cursor: pointer; } .oeil:hover { color: var(--bc-accent); }`,
   template: `
     <dc-modal [ouvert]="ouvert()" titre="Sélectionner des articles" taille="xl" (fermer)="fermer.emit()">
       <div class="flex gap-2 flex-wrap mb-3">
@@ -36,7 +37,15 @@ export interface ArticleChoisi {
               <th>{{ 'Catégorie' | t }}</th>
               @if (mode() === 'vente') { <th>{{ 'Fournisseur' | t }}</th> }
               <th class="num">{{ 'Stock' | t }}</th>
-              <th class="num">{{ 'Coût unitaire' | t }}</th>
+              <th class="num">
+                {{ (mode() === 'vente' ? 'Prix vendeur' : 'Coût unitaire') | t }}
+                @if (mode() === 'vente') {
+                  <button type="button" class="oeil" (mousedown)="$event.preventDefault()" (click)="$event.stopPropagation(); prixVisibles.set(!prixVisibles())"
+                    [title]="(prixVisibles() ? 'Masquer le prix vendeur' : 'Afficher le prix vendeur') | t">
+                    <i class="bi" [class.bi-eye]="!prixVisibles()" [class.bi-eye-slash]="prixVisibles()"></i>
+                  </button>
+                }
+              </th>
               <th class="num" style="width: 110px">{{ 'Quantité' | t }}</th>
             </tr>
           </thead>
@@ -49,7 +58,7 @@ export interface ArticleChoisi {
                 <td class="text-muted">{{ p.categorieNom }}</td>
                 @if (mode() === 'vente') { <td class="text-muted">{{ p.fournisseurNom ?? '—' }}</td> }
                 <td class="num"><span class="stock-pill" [class]="'stock-pill stock-' + p.statutStock">{{ p.quantiteStock }}</span></td>
-                <td class="num">{{ p.prixAchatHT | tnd }}</td>
+                <td class="num">{{ mode() === 'vente' ? (prixVisibles() ? (p.prixVenteTTC | tnd) : '•••••') : (p.prixAchatHT | tnd) }}</td>
                 <td (click)="$event.stopPropagation()">
                   <input class="cell-input num" type="number" min="0" [value]="quantites()[p.id] || ''" placeholder="0"
                     (input)="definir(p, +$any($event.target).value || 0)" />
@@ -71,6 +80,8 @@ export class SelectArticlesComponent {
   readonly produits = input.required<Produit[]>();
   readonly categories = input<Categorie[]>([]);
   readonly mode = input<'vente' | 'achat'>('vente');
+  /** Prix vendeur affiché (vente) : masqué par défaut pour que le client ne le voie pas. */
+  readonly prixVisibles = signal(false);
   readonly fermer = output<void>();
   readonly ajouter = output<ArticleChoisi[]>();
 
@@ -84,7 +95,7 @@ export class SelectArticlesComponent {
     return this.produits().filter(
       (p) =>
         (!cat || p.categorieId === cat) &&
-        (!q || [p.reference, p.designation, p.couleur, p.design, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q))),
+        (!q || [p.reference, p.codeBarres, p.designation, p.couleur, p.design, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q))),
     );
   });
 

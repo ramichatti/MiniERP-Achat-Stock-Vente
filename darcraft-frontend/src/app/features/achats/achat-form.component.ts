@@ -19,6 +19,8 @@ interface LigneEdition {
   quantite: number;
   /** Prix unitaire d'achat (proposé : coût actuel de l'article). */
   prixUnitaire: number;
+  /** Prix de vente TTC saisi par l'administrateur (proposé : prix de vente actuel ; 0 = non saisi). */
+  prixVente: number;
 }
 
 /**
@@ -44,6 +46,8 @@ export class AchatFormComponent implements OnInit {
 
   /** ?fournisseur=ID : présélection depuis la fiche fournisseur. */
   readonly fournisseur = input<string>();
+  /** ?articles=12:5,13:2 : lignes pré-remplies (page « À commander »). */
+  readonly articlesParam = input<string | undefined>(undefined, { alias: 'articles' });
 
   readonly fournisseurs = signal<Fournisseur[]>([]);
   readonly produits = signal<Produit[]>([]);
@@ -63,14 +67,12 @@ export class AchatFormComponent implements OnInit {
   readonly lignesValides = computed(() => this.lignes().filter((l) => l.produit));
   readonly produitActif = computed(() => this.lignes().find((l) => l.cle === this.ligneActive())?.produit ?? null);
 
-  /** Articles du fournisseur choisi proposés en premier. */
+  /** Articles proposés : seulement ceux du fournisseur choisi (tous tant qu'aucun fournisseur n'est choisi). */
   readonly produitsTries = computed(() => {
     const fid = this.fournisseurId();
-    return [...this.produits()].sort((a, b) => {
-      const pa = a.fournisseurId === fid ? 0 : 1;
-      const pb = b.fournisseurId === fid ? 0 : 1;
-      return pa - pb || a.designation.localeCompare(b.designation);
-    });
+    return this.produits()
+      .filter((p) => !fid || p.fournisseurId === fid)
+      .sort((a, b) => a.designation.localeCompare(b.designation));
   });
 
   /** Montant de chaque ligne : quantité x prix unitaire (null pour une ligne vide). */
@@ -85,15 +87,36 @@ export class AchatFormComponent implements OnInit {
   ngOnInit(): void {
     this.fournisseurService.lister(true).subscribe((l) => this.fournisseurs.set(l));
     this.categorieService.lister().subscribe((l) => this.categories.set(l));
-    this.produitService.selection().subscribe((l) => this.produits.set(l));
     const f = Number(this.fournisseur());
     if (f) this.fournisseurId.set(f);
+    this.produitService.selection().subscribe((l) => {
+      this.produits.set(l);
+      this.preRemplir(l);
+    });
     this.ajouterLigne();
+  }
+
+  /** Lignes demandées par ?articles=id:qte,… (prix d'achat proposé : coût actuel ; prix vendeur actuel). */
+  private preRemplir(catalogue: Produit[]): void {
+    const demande = this.articlesParam();
+    if (!demande) return;
+    const lignes: LigneEdition[] = [];
+    for (const morceau of demande.split(',')) {
+      const [id, qte] = morceau.split(':').map(Number);
+      const p = catalogue.find((x) => x.id === id);
+      if (p && qte > 0) {
+        lignes.push({ cle: ++this.compteur, produit: p, quantite: Math.floor(qte), prixUnitaire: p.prixAchatHT, prixVente: p.prixVenteTTC });
+      }
+    }
+    if (!lignes.length) return;
+    this.lignes.set(lignes);
+    this.ajouterLigne(false);
+    this.ligneActive.set(lignes[0].cle);
   }
 
   ajouterLigne(activer = true): void {
     const cle = ++this.compteur;
-    this.lignes.update((l) => [...l, { cle, produit: null, quantite: 1, prixUnitaire: 0 }]);
+    this.lignes.update((l) => [...l, { cle, produit: null, quantite: 1, prixUnitaire: 0, prixVente: 0 }]);
     if (activer) this.ligneActive.set(cle);
   }
 
@@ -113,7 +136,7 @@ export class AchatFormComponent implements OnInit {
       this.toast.info(t('« {article} » est déjà dans l’achat : quantité augmentée', { article: p.designation }));
       return;
     }
-    this.majLigne(cle, { produit: p, prixUnitaire: p.prixAchatHT });
+    this.majLigne(cle, { produit: p, prixUnitaire: p.prixAchatHT, prixVente: p.prixVenteTTC });
     this.ligneActive.set(cle);
     if (!this.fournisseurId() && p.fournisseurId) this.fournisseurId.set(p.fournisseurId);
     if (this.lignes().at(-1)?.cle === cle) this.ajouterLigne(false);
@@ -125,6 +148,11 @@ export class AchatFormComponent implements OnInit {
 
   majQuantite(l: LigneEdition, valeur: number): void {
     this.majLigne(l.cle, { quantite: Math.max(1, Math.floor(valeur) || 1) });
+  }
+
+  /** Prix de vente TTC saisi par l'administrateur. */
+  majPrixVente(l: LigneEdition, valeur: number): void {
+    this.majLigne(l.cle, { prixVente: arrondi3(Math.max(0, valeur || 0)) });
   }
 
   majPrix(l: LigneEdition, valeur: number): void {
@@ -139,7 +167,7 @@ export class AchatFormComponent implements OnInit {
       if (existante) {
         lignes = lignes.map((l) => (l === existante ? { ...l, quantite: l.quantite + c.quantite } : l));
       } else {
-        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaire: c.produit.prixAchatHT }];
+        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaire: c.produit.prixAchatHT, prixVente: c.produit.prixVenteTTC }];
       }
     }
     this.lignes.set(lignes);
@@ -168,6 +196,7 @@ export class AchatFormComponent implements OnInit {
         produitId: l.produit!.id,
         quantite: l.quantite,
         prixUnitaire: l.prixUnitaire,
+        prixVente: l.prixVente > 0 ? l.prixVente : null,
       })),
     };
     this.enregistrement.set(true);

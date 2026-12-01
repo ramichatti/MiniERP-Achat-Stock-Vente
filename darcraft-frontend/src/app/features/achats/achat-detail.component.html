@@ -42,20 +42,22 @@
             <table class="table">
               <thead>
                 <tr>
-                  <th>{{ 'N°' | t }}</th>
+                  <th>{{ 'SKU' | t }}</th>
                   <th>{{ 'Description' | t }}</th>
                   <th class="num">{{ 'Quantité' | t }}</th>
                   <th class="num">{{ 'Prix unitaire' | t }}</th>
+                  <th class="num">{{ 'Prix vendeur' | t }}</th>
                   <th class="num">{{ 'Montant de ligne' | t }}</th>
                 </tr>
               </thead>
               <tbody>
                 @for (l of c.lignes; track l.id) {
                   <tr>
-                    <td><a class="mono" routerLink="/produits" [queryParams]="{ q: l.produitReference }">{{ l.produitReference }}</a></td>
+                    <td><a class="mono nowrap" routerLink="/produits" [queryParams]="{ q: l.produitReference }" [title]="l.produitReference">{{ l.produitSku }}</a></td>
                     <td>{{ l.produitDesignation }}</td>
                     <td class="num">{{ l.quantite }}</td>
                     <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
+                    <td class="num text-muted">{{ l.prixVente !== null ? (l.prixVente | tnd: false) : '—' }}</td>
                     <td class="num fw-600">{{ l.montantLigne | tnd: false }}</td>
                   </tr>
                 }
@@ -130,14 +132,14 @@
     <table class="doc-table">
       <thead>
         <tr>
-          <th>{{ 'Réf.' | t }}</th><th>{{ 'Désignation' | t }}</th><th class="num">{{ 'Qté' | t }}</th><th class="num">{{ 'Prix unitaire' | t }}</th>
+          <th>{{ 'SKU' | t }}</th><th>{{ 'Désignation' | t }}</th><th class="num">{{ 'Qté' | t }}</th><th class="num">{{ 'Prix unitaire' | t }}</th>
           <th class="num">{{ 'Montant de ligne' | t }}</th>
         </tr>
       </thead>
       <tbody>
         @for (l of c.lignes; track l.id) {
           <tr>
-            <td>{{ l.produitReference }}</td>
+            <td>{{ l.produitSku }}</td>
             <td>{{ l.produitDesignation }}</td>
             <td class="num">{{ l.quantite }}</td>
             <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
