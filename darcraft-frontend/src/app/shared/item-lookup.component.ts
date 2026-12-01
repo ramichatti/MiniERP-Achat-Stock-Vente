@@ -3,7 +3,8 @@ import { Produit } from '../core/models';
 import { TndPipe } from './tnd.pipe';
 import { TPipe } from '../core/i18n/t.pipe';
 
-const LARGEUR_PANNEAU = 520;
+/** Largeur de la liste : plus large en vente (colonne Fournisseur en plus). */
+const LARGEUR_PANNEAU = { achat: 520, vente: 680 };
 
 /**
  * Champ de recherche d'article (lookup Business Central) :
@@ -32,21 +33,23 @@ const LARGEUR_PANNEAU = 520;
             <thead>
               <tr>
                 <th>{{ 'N°' | t }}</th>
-                <th>{{ 'Description' | t }}</th>
+                <th>{{ 'Nom' | t }}</th>
+                @if (mode() === 'vente') { <th>{{ 'Fournisseur' | t }}</th> }
                 <th class="num">{{ 'Stock' | t }}</th>
-                <th class="num">{{ (mode() === 'achat' ? 'Coût unitaire' : 'Prix unitaire') | t }}</th>
+                <th class="num">{{ 'Coût unitaire' | t }}</th>
               </tr>
             </thead>
             <tbody>
               @for (p of resultats(); track p.id; let i = $index) {
                 <tr [class.actif]="i === actif()" (mousedown)="$event.preventDefault(); choisir(p)">
                   <td class="mono">{{ p.reference }}</td>
-                  <td>{{ p.designation }}</td>
+                  <td>{{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }</td>
+                  @if (mode() === 'vente') { <td class="text-muted">{{ p.fournisseurNom ?? '—' }}</td> }
                   <td class="num" [class.text-danger]="p.quantiteStock <= 0">{{ p.quantiteStock }}</td>
-                  <td class="num">{{ (mode() === 'achat' ? p.prixAchatHT : p.prixVenteTTC) | tnd: false }}</td>
+                  <td class="num">{{ p.prixAchatHT | tnd: false }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="text-muted">{{ 'Aucun article trouvé' | t }}</td></tr>
+                <tr><td [attr.colspan]="mode() === 'vente' ? 5 : 4" class="text-muted">{{ 'Aucun article trouvé' | t }}</td></tr>
               }
             </tbody>
           </table>
@@ -93,7 +96,7 @@ export class ItemLookupComponent {
   readonly resultats = computed(() => {
     const q = this.texte().trim().toLowerCase();
     return this.produits()
-      .filter((p) => !q || p.reference.toLowerCase().includes(q) || p.designation.toLowerCase().includes(q))
+      .filter((p) => !q || [p.reference, p.designation, p.couleur, p.design, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q)))
       .slice(0, 30);
   });
 
@@ -130,7 +133,7 @@ export class ItemLookupComponent {
   /** Calcule la position de la liste sous le champ, sans dépasser de l'écran. */
   private placer(): void {
     const r = this.champ().nativeElement.getBoundingClientRect();
-    const largeur = Math.min(LARGEUR_PANNEAU, window.innerWidth - 16);
+    const largeur = Math.min(LARGEUR_PANNEAU[this.mode()], window.innerWidth - 16);
     const left = Math.max(8, Math.min(r.left, window.innerWidth - largeur - 8));
     this.position.set({ top: r.bottom + 2, left, largeur });
   }

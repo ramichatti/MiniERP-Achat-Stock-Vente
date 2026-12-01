@@ -116,12 +116,11 @@ public class StockService {
                 Montants.arrondir(produitRepository.valeurStockVente()),
                 produitRepository.totalArticles(),
                 produitRepository.countByActifTrue(),
-                produitRepository.compterEnAlerte(),
                 produitRepository.compterEnRupture());
     }
 
     @Transactional(readOnly = true)
     public List<ProduitResponse> alertes() {
-        return produitRepository.enAlerte().stream().map(ProduitResponse::from).toList();
+        return produitRepository.enRupture().stream().map(ProduitResponse::from).toList();
     }
 }

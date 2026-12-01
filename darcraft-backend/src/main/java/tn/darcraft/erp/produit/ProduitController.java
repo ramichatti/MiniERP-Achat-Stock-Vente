@@ -33,12 +33,12 @@ public class ProduitController {
     public PageResponse<ProduitResponse> rechercher(@RequestParam(required = false) String q,
                                                     @RequestParam(required = false) Long categorieId,
                                                     @RequestParam(required = false) Boolean actif,
-                                                    @RequestParam(required = false) Boolean enAlerte,
+                                                    @RequestParam(required = false) Boolean enRupture,
                                                     @RequestParam(defaultValue = "0") int page,
                                                     @RequestParam(defaultValue = "10") int size,
                                                     @RequestParam(defaultValue = "designation") String tri,
                                                     @RequestParam(defaultValue = "asc") String sens) {
-        return service.rechercher(q, categorieId, actif, enAlerte, page, size, tri, sens);
+        return service.rechercher(q, categorieId, actif, enRupture, page, size, tri, sens);
     }
 
     @GetMapping("/selection")

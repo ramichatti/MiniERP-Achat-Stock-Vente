@@ -6,7 +6,7 @@ import { libelleModePaiement, MODES_PAIEMENT } from '../../core/referentiels';
 import { CategorieService, ParametresService, ProduitService, VenteService } from '../../core/services/api.services';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { arrondi3, calculerLigneVente } from '../../core/utils';
+import { arrondi3 } from '../../core/utils';
 import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { ItemLookupComponent } from '../../shared/item-lookup.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
@@ -19,13 +19,14 @@ interface LigneEdition {
   cle: number;
   produit: Produit | null;
   quantite: number;
-  /** Réduction en dinars sur le total de la ligne. */
-  reduction: number;
+  /** Prix unitaire TTC saisi par l'utilisateur (proposé à partir du prix de vente de l'article). */
+  prixUnitaire: number;
 }
 
 /**
  * Nouvelle vente au comptoir : validée dès l'enregistrement (stock déduit immédiatement).
- * Prix TTC : montant total = somme des montants de ligne.
+ * Le prix unitaire (TTC) de chaque ligne est saisi par l'utilisateur, sans réduction :
+ * montant de ligne = quantité x prix unitaire ; montant total = somme des montants de ligne.
  */
 @Component({
   selector: 'dc-vente-document',
@@ -60,21 +61,21 @@ export class VenteDocumentComponent implements OnInit {
 
   readonly lignesValides = computed(() => this.lignes().filter((l) => l.produit));
 
-  readonly calculs = computed(() =>
-    this.lignes().map((l) => (l.produit ? calculerLigneVente(l.produit.prixVenteTTC, l.quantite, l.reduction) : null)),
-  );
+  /** Montant de chaque ligne : quantité x prix unitaire (null pour une ligne vide). */
+  readonly montants = computed(() => this.lignes().map((l) => (l.produit ? arrondi3(l.prixUnitaire * l.quantite) : null)));
 
   readonly totaux = computed(() => {
-    const c = this.calculs().filter((x) => !!x);
-    const reduction = arrondi3(c.reduce((s, x) => s + x!.remise, 0));
-    const lignes = arrondi3(c.reduce((s, x) => s + x!.montant, 0));
-    const timbre = c.length ? this.timbre() : 0;
-    return { reduction, timbre, total: arrondi3(lignes + timbre) };
+    const m = this.montants().filter((x): x is number => x !== null);
+    const lignes = arrondi3(m.reduce((s, x) => s + x, 0));
+    const timbre = m.length ? this.timbre() : 0;
+    return { timbre, total: arrondi3(lignes + timbre) };
   });
 
   readonly articles = computed(() => this.lignesValides().reduce((s, l) => s + l.quantite, 0));
   readonly produitActif = computed(() => this.lignes().find((l) => l.cle === this.ligneActive())?.produit ?? null);
   readonly ruptures = computed(() => this.lignesValides().filter((l) => l.quantite > l.produit!.quantiteStock));
+  /** Lignes dont le prix unitaire n'a pas encore été saisi. */
+  readonly sansPrix = computed(() => this.lignesValides().filter((l) => l.prixUnitaire <= 0));
   readonly libelleMode = computed(() => libelleModePaiement(this.modePaiement()));
 
   ngOnInit(): void {
@@ -86,7 +87,7 @@ export class VenteDocumentComponent implements OnInit {
 
   ajouterLigne(activer = true): void {
     const cle = ++this.compteur;
-    this.lignes.update((l) => [...l, { cle, produit: null, quantite: 1, reduction: 0 }]);
+    this.lignes.update((l) => [...l, { cle, produit: null, quantite: 1, prixUnitaire: 0 }]);
     if (activer) this.ligneActive.set(cle);
   }
 
@@ -106,7 +107,8 @@ export class VenteDocumentComponent implements OnInit {
       this.toast.info(t('« {article} » est déjà dans la vente : quantité augmentée', { article: p.designation }));
       return;
     }
-    this.majLigne(cle, { produit: p, reduction: 0 });
+    // Prix proposé : prix de vente de l'article (0 s'il n'est pas défini) ; l'utilisateur peut le modifier.
+    this.majLigne(cle, { produit: p, prixUnitaire: p.prixVenteTTC });
     this.ligneActive.set(cle);
     if (this.lignes().at(-1)?.cle === cle) this.ajouterLigne(false);
   }
@@ -115,21 +117,13 @@ export class VenteDocumentComponent implements OnInit {
     this.lignes.update((l) => l.map((x) => (x.cle === cle ? { ...x, ...modif } : x)));
   }
 
-  /** Montant maximal de la réduction : prix unitaire x quantité. */
-  maxReduction(l: LigneEdition): number {
-    return arrondi3((l.produit?.prixVenteTTC ?? 0) * l.quantite);
+  /** Prix unitaire saisi par l'utilisateur (jamais négatif). */
+  majPrix(l: LigneEdition, valeur: number): void {
+    this.majLigne(l.cle, { prixUnitaire: arrondi3(Math.max(0, valeur || 0)) });
   }
 
-  /** Réduction globale de la ligne, bornée entre 0 et le montant de la ligne. */
-  majReduction(l: LigneEdition, valeur: number): void {
-    this.majLigne(l.cle, { reduction: Math.min(Math.max(valeur || 0, 0), this.maxReduction(l)) });
-  }
-
-  /** Changement de quantité : la réduction reste inférieure au nouveau montant de la ligne. */
   majQuantite(l: LigneEdition, valeur: number): void {
-    const quantite = Math.max(1, Math.floor(valeur) || 1);
-    const max = arrondi3((l.produit?.prixVenteTTC ?? 0) * quantite);
-    this.majLigne(l.cle, { quantite, reduction: Math.min(l.reduction, max) });
+    this.majLigne(l.cle, { quantite: Math.max(1, Math.floor(valeur) || 1) });
   }
 
   ajouterArticles(choix: ArticleChoisi[]): void {
@@ -140,7 +134,7 @@ export class VenteDocumentComponent implements OnInit {
       if (existante) {
         lignes = lignes.map((l) => (l === existante ? { ...l, quantite: l.quantite + c.quantite } : l));
       } else {
-        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, reduction: 0 }];
+        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaire: c.produit.prixVenteTTC }];
       }
     }
     this.lignes.set(lignes);
@@ -155,6 +149,10 @@ export class VenteDocumentComponent implements OnInit {
       this.toast.warning(t('Ajoutez au moins un article à la vente'));
       return;
     }
+    if (this.sansPrix().length) {
+      this.toast.warning(t('Saisissez le prix unitaire de « {article} »', { article: this.sansPrix()[0]!.produit!.designation }));
+      return;
+    }
     if (this.ruptures().length) {
       this.toast.warning(t('Stock insuffisant pour « {article} »', { article: this.ruptures()[0]!.produit!.designation }));
       return;
@@ -165,8 +163,7 @@ export class VenteDocumentComponent implements OnInit {
       lignes: lignes.map((l) => ({
         produitId: l.produit!.id,
         quantite: l.quantite,
-        prixUnitaire: l.produit!.prixVenteTTC,
-        reduction: l.reduction,
+        prixUnitaire: l.prixUnitaire,
       })),
     };
     this.enregistrement.set(true);

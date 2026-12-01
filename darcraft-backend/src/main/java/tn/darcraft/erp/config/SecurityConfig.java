@@ -55,7 +55,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/login", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/application", "/api/application/logo").permitAll()
-                        .requestMatchers("/api/utilisateurs/**").hasRole("ADMIN")
+                        // Employé : ventes, factures d'achat (consultation), fournisseurs, articles, catégories et état du stock
+                        .requestMatchers("/api/utilisateurs/**", "/api/dashboard/**", "/api/stock/mouvements/**")
+                                .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/achats/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(oauth2 -> oauth2

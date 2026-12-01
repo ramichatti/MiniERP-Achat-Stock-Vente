@@ -8,7 +8,10 @@ import tn.darcraft.erp.vente.dto.VenteResponse;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Indicateurs clés (cues du Role Center). */
+/**
+ * Indicateurs du tableau de bord. Gain net = ventes (TTC encaissé) - achats (montant payé aux fournisseurs),
+ * calculé par l'écran à partir des totaux de chaque période.
+ */
 public record DashboardResponse(
         BigDecimal chiffreAffairesJour,
         BigDecimal chiffreAffairesMois,
@@ -17,20 +20,27 @@ public record DashboardResponse(
         long ventesMois,
         BigDecimal panierMoyen,
         BigDecimal achatsMois,
+        BigDecimal achatsMoisPrecedent,
         long nombreAchatsMois,
         long achatsJour,
         BigDecimal valeurStock,
         long produitsActifs,
-        long produitsEnAlerte,
         long produitsEnRupture,
         long fournisseursActifs,
         /* Pièces entrées par les achats / sorties par les ventes depuis le début du mois. */
         long entreesMois,
         long sortiesMois,
+        /* Totaux pour le bilan « Cette année » et « Depuis le début ». */
+        BigDecimal ventesAnnee,
+        BigDecimal achatsAnnee,
+        BigDecimal ventesTotal,
+        BigDecimal achatsTotal,
         List<SerieDto> ventes30Jours,
+        List<SerieDto> achats30Jours,
         List<SerieDto> ventesParCategorie,
         List<TopProduitDto> topProduits,
         List<VenteResponse> dernieresVentes,
+        /* Articles en rupture (stock à 0), à racheter. */
         List<ProduitResponse> alertesStock,
         List<CommandeAchatResponse> derniersAchats,
         List<MouvementStockResponse> derniersMouvements) {

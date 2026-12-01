@@ -65,7 +65,6 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
                   <th>{{ 'Vendeur' | t }}</th>
                   <th>{{ 'Mode de paiement' | t }}</th>
                   <th class="num">{{ 'Articles' | t }}</th>
-                  <th class="num">{{ 'Réductions' | t }}</th>
                   <th class="num">{{ 'Montant total' | t }}</th>
                 </tr>
               </thead>
@@ -77,11 +76,10 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
                     <td>{{ v.vendeur }}</td>
                     <td>{{ mode(v) }}</td>
                     <td class="num">{{ v.nombreArticles }}</td>
-                    <td class="num text-muted">{{ v.totalRemise > 0 ? (v.totalRemise | tnd: false) : '' }}</td>
                     <td class="num fw-600">{{ v.totalTTC | tnd: false }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="7"><div class="empty"><i class="bi bi-receipt"></i>{{ 'Aucune vente sur cette période' | t }}</div></td></tr>
+                  <tr><td colspan="6"><div class="empty"><i class="bi bi-receipt"></i>{{ 'Aucune vente sur cette période' | t }}</div></td></tr>
                 }
               </tbody>
             </table>
@@ -104,13 +102,12 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
             <dc-factbox titre="Lignes">
               @for (l of v.lignes; track l.id) {
                 <div class="fb-row">
-                  <span>{{ l.quantite }} × {{ l.designation }}@if (l.reduction > 0) { <span class="text-success"> (−{{ l.reduction | tnd: false }})</span> }</span>
+                  <span>{{ l.quantite }} × {{ l.designation }}</span>
                   <span>{{ l.montantLigne | tnd: false }}</span>
                 </div>
               }
             </dc-factbox>
             <dc-factbox titre="Total">
-              @if (v.totalRemise > 0) { <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>−{{ v.totalRemise | tnd }}</span></div> }
               <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ v.totalTTC | tnd }}</span></div>
             </dc-factbox>
           }

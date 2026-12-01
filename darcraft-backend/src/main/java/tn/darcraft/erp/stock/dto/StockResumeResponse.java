@@ -7,6 +7,5 @@ public record StockResumeResponse(
         BigDecimal valeurStockVente,
         long totalArticles,
         long nombreProduits,
-        long produitsEnAlerte,
         long produitsEnRupture) {
 }

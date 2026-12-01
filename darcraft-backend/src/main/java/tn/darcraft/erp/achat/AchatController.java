@@ -20,7 +20,7 @@ import tn.darcraft.erp.common.PageResponse;
 
 import java.time.LocalDate;
 
-/** Factures d'achat : saisie pour tous (réception immédiate) ; suppression réservée à l'administrateur. */
+/** Factures d'achat : consultation pour tous ; saisie (réception immédiate) et suppression réservées à l'administrateur. */
 @RestController
 @RequestMapping("/api/achats")
 @RequiredArgsConstructor
@@ -46,6 +46,7 @@ public class AchatController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     public CommandeAchatResponse creer(@Valid @RequestBody CommandeAchatRequest request) {
         return service.creer(request);
     }

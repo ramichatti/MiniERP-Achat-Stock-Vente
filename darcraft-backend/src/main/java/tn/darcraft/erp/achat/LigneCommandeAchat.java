@@ -16,7 +16,7 @@ import tn.darcraft.erp.produit.Produit;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** Ligne d'achat : montant de ligne = prix unitaire x quantité - réduction (pas de TVA). */
+/** Ligne d'achat : montant de ligne = prix unitaire x quantité (pas de TVA ni de réduction). */
 @Entity
 @Table(name = "lignes_commande_achat")
 @Getter
@@ -39,18 +39,14 @@ public class LigneCommandeAchat extends BaseEntity {
     @Column(nullable = false, precision = 12, scale = 3)
     private BigDecimal prixUnitaire;
 
-    /** Réduction en dinars sur le total de la ligne. */
-    @Column(nullable = false, precision = 12, scale = 3)
-    private BigDecimal reduction = BigDecimal.ZERO;
-
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal montantLigne;
 
     public void calculer() {
-        this.montantLigne = Montants.montantApresReduction(prixUnitaire, quantite, reduction);
+        this.montantLigne = Montants.brut(prixUnitaire, quantite);
     }
 
-    /** Coût unitaire réel après réduction (utilisé pour le CMUP). */
+    /** Coût unitaire réel de la ligne (utilisé pour le CMUP). */
     public BigDecimal getCoutUnitaireNet() {
         return quantite <= 0 ? BigDecimal.ZERO
                 : montantLigne.divide(BigDecimal.valueOf(quantite), Montants.ECHELLE, RoundingMode.HALF_UP);

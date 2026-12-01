@@ -23,6 +23,12 @@ export class AuthService {
   readonly utilisateur = computed(() => this.session()?.utilisateur ?? null);
   readonly estAdmin = computed(() => this.utilisateur()?.role === 'ADMIN');
 
+  /**
+   * Page d'accueil selon le rôle : l'administrateur arrive sur le tableau de bord,
+   * l'employé (ventes, achats, fournisseurs, articles, catégories, état du stock) sur les factures d'achat.
+   */
+  readonly accueil = computed(() => (this.estAdmin() ? '/tableau-de-bord' : '/achats'));
+
   get token(): string | null {
     return this.session()?.token ?? null;
   }

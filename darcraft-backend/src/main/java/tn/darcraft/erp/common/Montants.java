@@ -20,7 +20,7 @@ public final class Montants {
         return valeur == null ? BigDecimal.ZERO : valeur;
     }
 
-    /** Montant brut HT = prix unitaire x quantité. */
+    /** Montant de ligne = prix unitaire x quantité (arrondi au millime). */
     public static BigDecimal brut(BigDecimal prixUnitaire, int quantite) {
         return arrondir(nz(prixUnitaire).multiply(BigDecimal.valueOf(quantite)));
     }
@@ -33,12 +33,6 @@ public final class Montants {
             brut = brut.multiply(CENT.subtract(remise)).divide(CENT, 6, RoundingMode.HALF_UP);
         }
         return arrondir(brut);
-    }
-
-    /** Montant d'une ligne après une réduction globale en dinars : PU x quantité - réduction (jamais négatif). */
-    public static BigDecimal montantApresReduction(BigDecimal prixUnitaire, int quantite, BigDecimal reductionLigne) {
-        BigDecimal brut = nz(prixUnitaire).multiply(BigDecimal.valueOf(quantite));
-        return arrondir(brut.subtract(nz(reductionLigne)).max(BigDecimal.ZERO));
     }
 
     /** Part HT d'un montant TTC : TTC / (1 + taux / 100). */

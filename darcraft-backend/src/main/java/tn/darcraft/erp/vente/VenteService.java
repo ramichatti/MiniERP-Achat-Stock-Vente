@@ -104,15 +104,11 @@ public class VenteService {
             if (!produit.isActif()) {
                 throw new BusinessException("Le produit « {0} » est désactivé", produit.getDesignation());
             }
-            // Prix TTC (TVA incluse) : c'est le prix affiché en boutique.
+            // Prix unitaire TTC saisi par l'utilisateur (à défaut : prix de vente de la fiche article).
             BigDecimal prix = Montants.arrondir(l.prixUnitaire() != null ? l.prixUnitaire() : produit.getPrixVenteTTC());
-            // Réduction globale de la ligne : elle ne peut pas dépasser prix unitaire x quantité.
-            BigDecimal reduction = Montants.arrondir(l.reduction());
-            BigDecimal brut = Montants.brut(prix, l.quantite());
-            if (reduction.compareTo(brut) > 0) {
-                throw new BusinessException(
-                        "La réduction ({0} DT) ne peut pas dépasser le montant de la ligne ({1} DT) pour « {2} »",
-                        reduction, brut, produit.getDesignation());
+            if (prix.signum() <= 0) {
+                throw new BusinessException("Saisissez le prix unitaire de « {0} » ({1})",
+                        produit.getDesignation(), produit.getReference());
             }
             LigneVente ligne = new LigneVente();
             ligne.setProduit(produit);
@@ -120,7 +116,6 @@ public class VenteService {
             ligne.setDesignation(produit.getDesignation());
             ligne.setQuantite(l.quantite());
             ligne.setPrixUnitaire(prix);
-            ligne.setReduction(reduction);
             ligne.setTauxTva(produit.getTauxTva());
             ligne.calculer();
             vente.ajouterLigne(ligne);

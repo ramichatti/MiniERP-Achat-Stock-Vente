@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './core/guards';
+import { accueilRedirect, adminGuard, authGuard, guestGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -14,9 +14,11 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
+      // Accueil selon le rôle : tableau de bord (ADMIN) ou factures d'achat (EMPLOYE)
+      { path: '', pathMatch: 'full', redirectTo: accueilRedirect },
       {
         path: 'tableau-de-bord',
+        canActivate: [adminGuard],
         title: 'Tableau de bord · DarCraft',
         loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
@@ -44,6 +46,7 @@ export const routes: Routes = [
       },
       {
         path: 'achats/nouveau',
+        canActivate: [adminGuard],
         title: 'Nouvel achat · DarCraft',
         loadComponent: () => import('./features/achats/achat-form.component').then((m) => m.AchatFormComponent),
       },
@@ -76,8 +79,24 @@ export const routes: Routes = [
       },
       {
         path: 'stock/mouvements',
+        canActivate: [adminGuard],
         title: 'Écritures de stock · DarCraft',
         loadComponent: () => import('./features/stock/mouvements.component').then((m) => m.MouvementsComponent),
+      },
+      // ---------- Reporting (tableaux de bord Power BI à intégrer)
+      {
+        path: 'reporting/achats',
+        canActivate: [adminGuard],
+        title: 'Dashboard Achat · DarCraft',
+        data: { type: 'achats' },
+        loadComponent: () => import('./features/reporting/reporting.component').then((m) => m.ReportingComponent),
+      },
+      {
+        path: 'reporting/ventes',
+        canActivate: [adminGuard],
+        title: 'Dashboard Vente · DarCraft',
+        data: { type: 'ventes' },
+        loadComponent: () => import('./features/reporting/reporting.component').then((m) => m.ReportingComponent),
       },
       // ---------- Administration
       {

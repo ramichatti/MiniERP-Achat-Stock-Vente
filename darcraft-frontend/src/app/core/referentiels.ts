@@ -9,7 +9,6 @@ export interface Etiquette {
 
 export const STATUTS_STOCK: Record<StatutStock, Etiquette> = {
   DISPONIBLE: { label: t('Disponible'), cls: 'badge-success' },
-  ALERTE: { label: t('Stock faible'), cls: 'badge-warning' },
   RUPTURE: { label: t('Rupture'), cls: 'badge-danger' },
 };
 

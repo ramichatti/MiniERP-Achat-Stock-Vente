@@ -32,10 +32,11 @@ export interface ArticleChoisi {
             <tr>
               <th style="width: 36px"></th>
               <th>{{ 'N°' | t }}</th>
-              <th>{{ 'Description' | t }}</th>
+              <th>{{ 'Nom' | t }}</th>
               <th>{{ 'Catégorie' | t }}</th>
+              @if (mode() === 'vente') { <th>{{ 'Fournisseur' | t }}</th> }
               <th class="num">{{ 'Stock' | t }}</th>
-              <th class="num">{{ (mode() === 'achat' ? 'Coût unitaire' : 'Prix unitaire') | t }}</th>
+              <th class="num">{{ 'Coût unitaire' | t }}</th>
               <th class="num" style="width: 110px">{{ 'Quantité' | t }}</th>
             </tr>
           </thead>
@@ -44,10 +45,11 @@ export interface ArticleChoisi {
               <tr [class.selected]="quantites()[p.id]" class="clickable" (click)="basculer(p)">
                 <td><input type="checkbox" [checked]="!!quantites()[p.id]" (click)="$event.stopPropagation(); basculer(p)" /></td>
                 <td class="mono">{{ p.reference }}</td>
-                <td>{{ p.designation }}</td>
+                <td>{{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }</td>
                 <td class="text-muted">{{ p.categorieNom }}</td>
+                @if (mode() === 'vente') { <td class="text-muted">{{ p.fournisseurNom ?? '—' }}</td> }
                 <td class="num"><span class="stock-pill" [class]="'stock-pill stock-' + p.statutStock">{{ p.quantiteStock }}</span></td>
-                <td class="num">{{ (mode() === 'achat' ? p.prixAchatHT : p.prixVenteTTC) | tnd }}</td>
+                <td class="num">{{ p.prixAchatHT | tnd }}</td>
                 <td (click)="$event.stopPropagation()">
                   <input class="cell-input num" type="number" min="0" [value]="quantites()[p.id] || ''" placeholder="0"
                     (input)="definir(p, +$any($event.target).value || 0)" />
@@ -82,7 +84,7 @@ export class SelectArticlesComponent {
     return this.produits().filter(
       (p) =>
         (!cat || p.categorieId === cat) &&
-        (!q || p.reference.toLowerCase().includes(q) || p.designation.toLowerCase().includes(q)),
+        (!q || [p.reference, p.designation, p.couleur, p.design, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q))),
     );
   });
 

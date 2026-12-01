@@ -1,6 +1,7 @@
 package tn.darcraft.erp.stock;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,7 +22,9 @@ public class StockController {
 
     private final StockService service;
 
+    /** Journal des écritures de stock : réservé à l'administrateur. */
     @GetMapping("/mouvements")
+    @PreAuthorize("hasRole('ADMIN')")
     public PageResponse<MouvementStockResponse> mouvements(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Long produitId,

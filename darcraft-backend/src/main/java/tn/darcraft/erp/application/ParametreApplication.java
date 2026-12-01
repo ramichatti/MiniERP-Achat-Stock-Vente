@@ -9,7 +9,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import tn.darcraft.erp.common.BaseEntity;
 
-/** Paramètres de l'application modifiables par l'administrateur : nom, slogan et logo (une seule ligne). */
+/**
+ * Paramètres de l'application modifiables par l'administrateur (une seule ligne) :
+ * nom, description, logo et coordonnées imprimées sur les factures.
+ */
 @Entity
 @Table(name = "parametres_application")
 @Getter
@@ -20,8 +23,19 @@ public class ParametreApplication extends BaseEntity {
     @Column(nullable = false, length = 60)
     private String nom;
 
+    /** Description de la boutique (affichée « Description » : page de connexion, factures). */
     @Column(length = 150)
     private String slogan;
+
+    /** Matricule fiscal de la boutique (1234567/A/M/000). */
+    @Column(length = 30)
+    private String matriculeFiscal;
+
+    @Column(length = 120)
+    private String email;
+
+    @Column(length = 30)
+    private String telephone;
 
     /** Logo personnalisé (PNG redimensionné), null = logo par défaut. */
     @Lob

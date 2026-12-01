@@ -52,7 +52,7 @@ export class ShellComponent {
   readonly initiales = initiales;
 
   readonly menuOuvert = signal<string | null>(null);
-  readonly panneau = signal<'alertes' | 'reglages' | 'aide' | 'profil' | null>(null);
+  readonly panneau = signal<'alertes' | 'reglages' | 'profil' | null>(null);
   readonly navMobile = signal(false);
   readonly urlCourante = signal(this.router.url);
   readonly alertes = signal<Produit[]>([]);
@@ -87,7 +87,7 @@ export class ShellComponent {
         {
           titre: t('Achats'),
           liens: [
-            { libelle: t('Nouvel achat'), description: t('Facture fournisseur, entrée en stock'), icone: 'bi-plus-square', lien: '/achats/nouveau' },
+            { libelle: t('Nouvel achat'), description: t('Facture fournisseur, entrée en stock'), icone: 'bi-plus-square', lien: '/achats/nouveau', admin: true },
             { libelle: t('Factures d’achat'), description: t('Historique des achats'), icone: 'bi-receipt-cutoff', lien: '/achats' },
             { libelle: t('Achats du jour'), description: t('Achats d’aujourd’hui'), icone: 'bi-calendar-day', lien: '/achats', params: { periode: 'jour' } },
           ],
@@ -114,7 +114,22 @@ export class ShellComponent {
           titre: t('Stock'),
           liens: [
             { libelle: t('État du stock'), description: t('Niveaux et valorisation'), icone: 'bi-clipboard-data', lien: '/stock' },
-            { libelle: t('Écritures de stock'), description: t('Journal des mouvements'), icone: 'bi-arrow-left-right', lien: '/stock/mouvements' },
+            { libelle: t('Écritures de stock'), description: t('Journal des mouvements'), icone: 'bi-arrow-left-right', lien: '/stock/mouvements', admin: true },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'reporting',
+      libelle: t('Reporting'),
+      prefixes: ['/reporting'],
+      admin: true,
+      groupes: [
+        {
+          titre: t('Tableaux de bord'),
+          liens: [
+            { libelle: t('Dashboard Achat'), description: t('Analyse des achats (Power BI)'), icone: 'bi-bar-chart-line', lien: '/reporting/achats', admin: true },
+            { libelle: t('Dashboard Vente'), description: t('Analyse des ventes (Power BI)'), icone: 'bi-graph-up-arrow', lien: '/reporting/ventes', admin: true },
           ],
         },
       ],
@@ -145,11 +160,27 @@ export class ShellComponent {
     },
   ];
 
-  readonly menusVisibles = computed(() => this.menus.filter((m) => !m.admin || this.auth.estAdmin()));
+  /**
+   * Menus selon le rôle. L'employé voit les ventes, les factures d'achat (sans en créer), les fournisseurs,
+   * les articles, les catégories et l'état du stock (pas d'écritures de stock ni d'administration).
+   */
+  readonly menusVisibles = computed<Menu[]>(() => {
+    const admin = this.auth.estAdmin();
+    return this.menus
+      .filter((m) => admin || !m.admin)
+      .map((m) => ({
+        ...m,
+        groupes: m.groupes
+          .map((g) => ({ ...g, liens: g.liens.filter((l) => admin || !l.admin) }))
+          .filter((g) => g.liens.length),
+      }));
+  });
 
   /** Pages et tâches proposées par la recherche. */
   private readonly taches = computed<ResultatRecherche[]>(() => {
-    const liste: ResultatRecherche[] = [{ libelle: t('Tableau de bord'), detail: t('Accueil'), icone: 'bi-house', lien: '/tableau-de-bord' }];
+    const liste: ResultatRecherche[] = this.auth.estAdmin()
+      ? [{ libelle: t('Tableau de bord'), detail: t('Accueil'), icone: 'bi-house', lien: '/tableau-de-bord' }]
+      : [];
     for (const m of this.menusVisibles()) {
       for (const g of m.groupes) {
         for (const l of g.liens) {
@@ -200,7 +231,7 @@ export class ShellComponent {
     this.menuOuvert.set(this.menuOuvert() === id ? null : id);
   }
 
-  basculerPanneau(p: 'alertes' | 'reglages' | 'aide' | 'profil'): void {
+  basculerPanneau(p: 'alertes' | 'reglages' | 'profil'): void {
     this.menuOuvert.set(null);
     this.panneau.set(this.panneau() === p ? null : p);
   }

@@ -20,7 +20,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.ZoneId;
 
-/** Gestion de l'identité de l'application : nom, slogan et logo (Administration). */
+/** Gestion de l'identité de l'application : nom, description, logo et coordonnées (Administration). */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -40,6 +40,9 @@ public class ApplicationService {
         ParametreApplication p = parametres();
         p.setNom(request.nom().trim());
         p.setSlogan(Textes.normaliser(request.slogan()));
+        p.setMatriculeFiscal(majuscules(Textes.normaliser(request.matriculeFiscal())));
+        p.setEmail(Textes.normaliser(request.email()));
+        p.setTelephone(Textes.normaliser(request.telephone()));
         return versReponse(repository.saveAndFlush(p));
     }
 
@@ -86,6 +89,9 @@ public class ApplicationService {
             ParametreApplication p = new ParametreApplication();
             p.setNom(societe.nom() != null ? societe.nom() : "DarCraft");
             p.setSlogan(societe.slogan());
+            p.setMatriculeFiscal(societe.matriculeFiscal());
+            p.setEmail(societe.email());
+            p.setTelephone(societe.telephone());
             return repository.saveAndFlush(p);
         });
     }
@@ -94,6 +100,10 @@ public class ApplicationService {
         long version = p.getUpdatedAt() == null ? 0
                 : p.getUpdatedAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         return new ApplicationResponse(p.getNom(), p.getSlogan(), p.getLogo() != null, version);
+    }
+
+    private static String majuscules(String texte) {
+        return texte == null ? null : texte.toUpperCase();
     }
 
     private static byte[] redimensionner(BufferedImage source) {

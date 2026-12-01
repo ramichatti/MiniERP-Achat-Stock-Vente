@@ -158,7 +158,7 @@ $carte-radius: 10px;
 /* Indicateurs clés */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 16px;
   margin-top: 18px;
 }
@@ -206,6 +206,17 @@ $carte-radius: 10px;
 .kpi-icone.bleu { background: var(--bc-blue-bg); color: var(--bc-blue); }
 .kpi-icone.terre { background: #fbe9df; color: #a4502a; }
 .kpi-icone.ambre { background: var(--bc-amber-bg); color: var(--bc-amber); }
+.kpi-icone.vert { background: var(--bc-green-bg); color: var(--bc-green); }
+.kpi-icone.rouge { background: var(--bc-red-bg); color: var(--bc-red); }
+
+/* Gain net : vert si positif, rouge si négatif */
+.kpi.gain { border-left: 4px solid var(--bc-green); }
+.kpi.gain:hover { transform: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); border-color: var(--bc-border-2); border-left-color: var(--bc-green); }
+.kpi.gain .montant-gain { color: var(--bc-green); }
+.kpi.gain.negatif, .kpi.gain.negatif:hover { border-left-color: var(--bc-red); }
+.kpi.gain.negatif .montant-gain { color: var(--bc-red); }
+.positif { color: var(--bc-green); }
+.negatif { color: var(--bc-red); }
 
 .kpi-label {
   font-size: 13.5px;
@@ -364,6 +375,105 @@ $carte-radius: 10px;
 
 .pastille.teal { background: var(--bc-accent); }
 .pastille.terre { background: $terre; }
+
+.trait {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  margin-left: 10px;
+  border-radius: 2px;
+  background: var(--bc-green);
+}
+
+/* Bilan : ventes - achats = gain net */
+.segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bc-bg);
+}
+
+.segments button {
+  flex: 1;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bc-muted);
+  cursor: pointer;
+}
+
+.segments button.on {
+  background: var(--bc-surface);
+  color: var(--bc-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.bilan-lignes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+.bilan-lignes > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bilan-lignes span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bc-muted);
+}
+
+.bilan-barre {
+  display: flex;
+  height: 10px;
+  margin: 16px 0 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bc-green);
+}
+
+.bilan-barre .part-achats { background: $terre; }
+.bilan-barre.perte { background: var(--bc-red); }
+
+.bilan-gain {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 12px;
+  border-top: 1px solid var(--bc-border-2);
+  font-weight: 600;
+}
+
+.bilan-gain strong {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  color: var(--bc-green);
+}
+
+.bilan-gain strong small {
+  font-size: 13px;
+  color: var(--bc-muted);
+}
+
+.bilan-gain.negatif strong { color: var(--bc-red); }
+
+.bilan-marge {
+  margin-top: 6px;
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--bc-muted);
+}
 
 /* Donut des catégories */
 .donut-zone {
@@ -638,6 +748,8 @@ $carte-radius: 10px;
 
 .doc-icone.vente { background: var(--bc-accent-light); color: var(--bc-accent); }
 .doc-icone.achat { background: #fbe9df; color: #a4502a; }
+.doc-icone.rupture { background: var(--bc-red-bg); color: var(--bc-red); }
+a.doc-num { color: var(--bc-text); }
 
 .doc-montant {
   font-size: 13.5px;
@@ -646,78 +758,6 @@ $carte-radius: 10px;
 }
 
 /* Réapprovisionnement */
-.table-scroll {
-  overflow-x: auto;
-}
-
-table.reappro {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-}
-
-table.reappro th {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--bc-border);
-  font-size: 12px;
-  font-weight: 600;
-  text-align: left;
-  color: var(--bc-muted);
-}
-
-table.reappro td {
-  padding: 9px 8px;
-  border-bottom: 1px solid var(--bc-border-2);
-  vertical-align: middle;
-}
-
-table.reappro tr:last-child td {
-  border-bottom: none;
-}
-
-table.reappro a.fw-600 {
-  color: var(--bc-text);
-}
-
-.jauge-cell {
-  min-width: 150px;
-}
-
-.jauge {
-  display: inline-block;
-  width: 90px;
-  height: 7px;
-  margin-right: 8px;
-  border-radius: 999px;
-  background: var(--bc-bg);
-  vertical-align: middle;
-  overflow: hidden;
-}
-
-.jauge span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--bc-amber-bar);
-}
-
-.jauge.rupture {
-  background: var(--bc-red-bg);
-}
-
-.jauge.rupture span {
-  background: var(--bc-red-bar);
-}
-
-.jauge-txt {
-  font-size: 12.5px;
-  color: var(--bc-muted);
-}
-
-.jauge-txt strong {
-  color: var(--bc-text);
-}
-
 .btn-commander {
   display: inline-flex;
   align-items: center;
@@ -737,10 +777,6 @@ table.reappro a.fw-600 {
   color: #fff;
 }
 
-.num {
-  text-align: right;
-}
-
 .vide-msg {
   padding: 12px 0;
   font-size: 13px;
@@ -748,10 +784,6 @@ table.reappro a.fw-600 {
 }
 
 /* ---------------------------------------------------------------- Responsive */
-@media (max-width: 1280px) {
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 @media (max-width: 1100px) {
   .g-2-1,
   .g-3 { grid-template-columns: minmax(0, 1fr); }
@@ -769,7 +801,6 @@ table.reappro a.fw-600 {
   .hb:not(.hb-icone) { flex: 1; justify-content: center; padding: 0 10px; }
   .hero-insight { font-size: 15px; }
   .db-body { padding: 0 16px 28px; }
-  .kpis { grid-template-columns: minmax(0, 1fr); }
   .chiffres { gap: 14px; }
   .masquer-mobile { display: none; }
   .spark { display: none; }

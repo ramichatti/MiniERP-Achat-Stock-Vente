@@ -14,7 +14,6 @@ public record VenteResponse(
         ModePaiement modePaiement,
         String vendeur,
         BigDecimal totalHT,
-        BigDecimal totalRemise,
         BigDecimal totalTVA,
         BigDecimal timbreFiscal,
         BigDecimal totalTTC,
@@ -27,7 +26,7 @@ public record VenteResponse(
         int articles = v.getLignes().stream().mapToInt(l -> l.getQuantite()).sum();
         return new VenteResponse(v.getId(), v.getNumero(), v.getDateVente(), v.getModePaiement(),
                 v.getVendeur() != null ? v.getVendeur().getNomComplet() : null,
-                v.getTotalHT(), v.getTotalRemise(), v.getTotalTVA(), v.getTimbreFiscal(), v.getTotalTTC(),
+                v.getTotalHT(), v.getTotalTVA(), v.getTimbreFiscal(), v.getTotalTTC(),
                 v.getNotes(), articles, v.getLignes().size(),
                 avecLignes ? v.getLignes().stream().map(LigneVenteResponse::from).toList() : List.of());
     }

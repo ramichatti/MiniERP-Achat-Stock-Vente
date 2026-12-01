@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { Router, RouterLink } from '@angular/router';
 import { CommandeAchat, Fournisseur, Page } from '../../core/models';
 import { AchatService, FournisseurService } from '../../core/services/api.services';
+import { AuthService } from '../../core/services/auth.service';
 import { aujourdhuiIso, debounce } from '../../core/utils';
 import { FactboxComponent } from '../../shared/bc.components';
 import { PaginatorComponent } from '../../shared/paginator.component';
@@ -27,7 +28,9 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
       </div>
 
       <div class="cmdbar">
-        <a class="cmd" routerLink="/achats/nouveau" [queryParams]="fournisseurId() ? { fournisseur: fournisseurId() } : {}"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
+        @if (auth.estAdmin()) {
+          <a class="cmd" routerLink="/achats/nouveau" [queryParams]="fournisseurId() ? { fournisseur: fournisseurId() } : {}"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
+        }
         <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> {{ 'Afficher' | t }}</button>
         <span class="cmd-sep"></span>
         <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> {{ 'Fournisseurs' | t }}</a>
@@ -73,7 +76,6 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
                   <th>{{ 'Nom du fournisseur' | t }}</th>
                   <th>{{ 'Saisi par' | t }}</th>
                   <th class="num">{{ 'Articles' | t }}</th>
-                  <th class="num">{{ 'Réductions' | t }}</th>
                   <th class="num">{{ 'Montant total' | t }}</th>
                 </tr>
               </thead>
@@ -86,11 +88,10 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
                     <td>{{ c.fournisseurNom }}</td>
                     <td>{{ c.creePar }}</td>
                     <td class="num">{{ c.nombreArticles }}</td>
-                    <td class="num text-muted">{{ c.totalRemise > 0 ? (c.totalRemise | tnd: false) : '' }}</td>
                     <td class="num fw-600">{{ c.montantTotal | tnd: false }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="8"><div class="empty"><i class="bi bi-cart"></i>{{ 'Aucun achat sur cette période' | t }}</div></td></tr>
+                  <tr><td colspan="7"><div class="empty"><i class="bi bi-cart"></i>{{ 'Aucun achat sur cette période' | t }}</div></td></tr>
                 }
               </tbody>
             </table>
@@ -114,13 +115,12 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
             <dc-factbox titre="Lignes">
               @for (l of c.lignes; track l.id) {
                 <div class="fb-row">
-                  <span>{{ l.quantite }} × {{ l.produitDesignation }}@if (l.reduction > 0) { <span class="text-success"> (−{{ l.reduction | tnd: false }})</span> }</span>
+                  <span>{{ l.quantite }} × {{ l.produitDesignation }}</span>
                   <span>{{ l.montantLigne | tnd: false }}</span>
                 </div>
               }
             </dc-factbox>
             <dc-factbox titre="Total">
-              @if (c.totalRemise > 0) { <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>−{{ c.totalRemise | tnd }}</span></div> }
               <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ c.montantTotal | tnd }}</span></div>
               <div class="fb-row"><span>{{ 'Entré en stock le' | t }}</span><span>{{ c.dateReception | date: 'dd/MM/yyyy HH:mm' }}</span></div>
             </dc-factbox>
@@ -134,6 +134,7 @@ export class AchatsListComponent {
   private readonly service = inject(AchatService);
   private readonly fournisseurService = inject(FournisseurService);
   private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
 
   /** Paramètres d'URL : ?periode=jour, ?q=ACH-…, ?fournisseur=ID */
   readonly periodeParam = input<string | undefined>(undefined, { alias: 'periode' });

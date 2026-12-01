@@ -37,6 +37,14 @@ public interface CommandeAchatRepository extends JpaRepository<CommandeAchat, Lo
     @Query("select coalesce(sum(c.montantTotal), 0) from CommandeAchat c where c.dateAchat >= :du and c.dateAchat <= :au")
     BigDecimal somme(@Param("du") LocalDate du, @Param("au") LocalDate au);
 
+    /** Total des achats depuis le début (gain net « depuis le début »). */
+    @Query("select coalesce(sum(c.montantTotal), 0) from CommandeAchat c")
+    BigDecimal sommeTotale();
+
+    /** Montant de chaque achat depuis une date (courbe des achats jour par jour). */
+    @Query("select c.dateAchat, c.montantTotal from CommandeAchat c where c.dateAchat >= :du")
+    List<Object[]> montantsDepuis(@Param("du") LocalDate du);
+
     @Query("select count(c) from CommandeAchat c where c.dateAchat >= :du and c.dateAchat <= :au")
     long compter(@Param("du") LocalDate du, @Param("au") LocalDate au);
 }

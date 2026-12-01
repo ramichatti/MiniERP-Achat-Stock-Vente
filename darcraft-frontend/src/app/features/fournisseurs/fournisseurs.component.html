@@ -14,12 +14,14 @@
       <button class="cmd danger" [disabled]="!selection()" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
       <button class="cmd" [disabled]="!selection()" (click)="basculer(selection()!)">
         <i class="bi" [class.bi-toggle-on]="selection()?.actif !== false" [class.bi-toggle-off]="selection()?.actif === false"></i>
-        {{ selection()?.actif === false ? 'Activer' : 'Bloquer' }}
+        {{ (selection()?.actif === false ? 'Activer' : 'Bloquer') | t }}
       </button>
       <span class="cmd-sep"></span>
     }
     <a class="cmd" [class.disabled]="!selection()" routerLink="/achats" [queryParams]="{ fournisseur: selection()?.id }"><i class="bi bi-receipt-cutoff"></i> {{ 'Factures d’achat' | t }}</a>
-    <a class="cmd" routerLink="/achats/nouveau" [queryParams]="selection() ? { fournisseur: selection()!.id } : {}"><i class="bi bi-cart-plus"></i> {{ 'Nouvel achat' | t }}</a>
+    @if (auth.estAdmin()) {
+      <a class="cmd" routerLink="/achats/nouveau" [queryParams]="selection() ? { fournisseur: selection()!.id } : {}"><i class="bi bi-cart-plus"></i> {{ 'Nouvel achat' | t }}</a>
+    }
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
@@ -95,7 +97,9 @@
         </dc-factbox>
         <dc-factbox titre="Achats">
           <div class="fb-row"><span>{{ 'Factures d’achat' | t }}</span><a routerLink="/achats" [queryParams]="{ fournisseur: f.id }">{{ 'Afficher' | t }}</a></div>
-          <div class="fb-row"><span>{{ 'Nouvel achat' | t }}</span><a routerLink="/achats/nouveau" [queryParams]="{ fournisseur: f.id }">{{ 'Créer' | t }}</a></div>
+          @if (auth.estAdmin()) {
+            <div class="fb-row"><span>{{ 'Nouvel achat' | t }}</span><a routerLink="/achats/nouveau" [queryParams]="{ fournisseur: f.id }">{{ 'Créer' | t }}</a></div>
+          }
           @if (f.notes) { <div class="fb-row"><span>{{ 'Remarques' | t }}</span><span>{{ f.notes }}</span></div> }
         </dc-factbox>
       }

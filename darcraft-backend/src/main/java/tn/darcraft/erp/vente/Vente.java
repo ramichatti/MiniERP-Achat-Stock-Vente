@@ -42,13 +42,9 @@ public class Vente extends BaseEntity {
     @Column(nullable = false, length = 20)
     private ModePaiement modePaiement = ModePaiement.ESPECES;
 
-    /** Total HT net (après réductions). */
+    /** Total HT (part hors taxe des montants TTC). */
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal totalHT = BigDecimal.ZERO;
-
-    /** Montant total des réductions accordées (HT). */
-    @Column(nullable = false, precision = 14, scale = 3)
-    private BigDecimal totalRemise = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal totalTVA = BigDecimal.ZERO;
@@ -78,15 +74,12 @@ public class Vente extends BaseEntity {
 
     public void recalculerTotaux(BigDecimal timbre) {
         BigDecimal ht = BigDecimal.ZERO;
-        BigDecimal remise = BigDecimal.ZERO;
         BigDecimal tva = BigDecimal.ZERO;
         for (LigneVente l : lignes) {
             ht = ht.add(l.getMontantHT());
-            remise = remise.add(l.getMontantRemise());
             tva = tva.add(l.getMontantTVA());
         }
         this.totalHT = Montants.arrondir(ht);
-        this.totalRemise = Montants.arrondir(remise);
         this.totalTVA = Montants.arrondir(tva);
         this.timbreFiscal = Montants.arrondir(timbre);
         this.totalTTC = Montants.arrondir(ht.add(tva).add(Montants.nz(timbre)));

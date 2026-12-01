@@ -50,6 +50,14 @@ public class Produit extends BaseEntity {
     @Column(length = 80)
     private String matiere;
 
+    /** Couleur de l'article : bleu, rouge et or, naturel... */
+    @Column(length = 50)
+    private String couleur;
+
+    /** Design / motif : berbère, fleuri, géométrique, poisson... */
+    @Column(length = 80)
+    private String design;
+
     @Column(nullable = false, length = 20)
     private String unite = "Pièce";
 
@@ -67,9 +75,6 @@ public class Produit extends BaseEntity {
     private int quantiteStock = 0;
 
     @Column(nullable = false)
-    private int stockMinimum = 0;
-
-    @Column(nullable = false)
     private boolean actif = true;
 
     /** Verrou optimiste : évite les incohérences de stock en cas d'accès concurrents. */
@@ -80,7 +85,8 @@ public class Produit extends BaseEntity {
         return Montants.ttc(prixVenteHT, tauxTva);
     }
 
-    public boolean isEnAlerte() {
-        return quantiteStock <= stockMinimum;
+    /** Deux états seulement : « Disponible » (stock > 0) ou « Rupture » (stock à 0). */
+    public boolean isEnRupture() {
+        return quantiteStock <= 0;
     }
 }

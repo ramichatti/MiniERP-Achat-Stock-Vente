@@ -18,6 +18,8 @@ public record ProduitResponse(
         String fournisseurNom,
         String origine,
         String matiere,
+        String couleur,
+        String design,
         String unite,
         BigDecimal prixAchatHT,
         BigDecimal prixVenteHT,
@@ -26,7 +28,6 @@ public record ProduitResponse(
         BigDecimal margeHT,
         BigDecimal tauxMarge,
         int quantiteStock,
-        int stockMinimum,
         BigDecimal valeurStock,
         String statutStock,
         boolean actif,
@@ -37,16 +38,16 @@ public record ProduitResponse(
         BigDecimal tauxMarge = p.getPrixAchatHT().signum() > 0
                 ? marge.multiply(BigDecimal.valueOf(100)).divide(p.getPrixAchatHT(), 1, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
-        String statut = p.getQuantiteStock() <= 0 ? "RUPTURE" : (p.isEnAlerte() ? "ALERTE" : "DISPONIBLE");
+        String statut = p.isEnRupture() ? "RUPTURE" : "DISPONIBLE";
         return new ProduitResponse(
                 p.getId(), p.getReference(), p.getDesignation(), p.getDescription(),
                 p.getCategorie().getId(), p.getCategorie().getNom(),
                 p.getFournisseur() != null ? p.getFournisseur().getId() : null,
                 p.getFournisseur() != null ? p.getFournisseur().getRaisonSociale() : null,
-                p.getOrigine(), p.getMatiere(), p.getUnite(),
+                p.getOrigine(), p.getMatiere(), p.getCouleur(), p.getDesign(), p.getUnite(),
                 p.getPrixAchatHT(), p.getPrixVenteHT(), p.getTauxTva(), p.getPrixVenteTTC(),
                 marge, tauxMarge,
-                p.getQuantiteStock(), p.getStockMinimum(),
+                p.getQuantiteStock(),
                 Montants.arrondir(p.getPrixAchatHT().multiply(BigDecimal.valueOf(p.getQuantiteStock()))),
                 statut, p.isActif(), p.getCreatedAt());
     }

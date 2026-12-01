@@ -99,7 +99,7 @@ export interface FiltresProduit {
   q?: string;
   categorieId?: number | null;
   actif?: boolean | null;
-  enAlerte?: boolean | null;
+  enRupture?: boolean | null;
   page?: number;
   size?: number;
   tri?: string;
@@ -227,5 +227,10 @@ export class ParametresService {
   parametres(): Observable<Parametres> {
     this.cache$ ??= this.http.get<Parametres>(`${API}/parametres`).pipe(shareReplay(1));
     return this.cache$;
+  }
+
+  /** À appeler après une modification des paramètres : la prochaine lecture repart du serveur. */
+  invalider(): void {
+    this.cache$ = undefined;
   }
 }
