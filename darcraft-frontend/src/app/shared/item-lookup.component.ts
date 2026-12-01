@@ -32,21 +32,29 @@ const LARGEUR_PANNEAU = { achat: 520, vente: 680 };
           <table>
             <thead>
               <tr>
-                <th>{{ 'N°' | t }}</th>
+                <th>{{ (mode() === 'achat' ? 'SKU' : 'N°') | t }}</th>
                 <th>{{ 'Nom' | t }}</th>
                 @if (mode() === 'vente') { <th>{{ 'Fournisseur' | t }}</th> }
                 <th class="num">{{ 'Stock' | t }}</th>
-                <th class="num">{{ 'Coût unitaire' | t }}</th>
+                <th class="num">
+                {{ (mode() === 'vente' ? 'Prix vendeur' : 'Coût unitaire') | t }}
+                @if (mode() === 'vente') {
+                  <button type="button" class="oeil" (mousedown)="$event.preventDefault()" (click)="$event.stopPropagation(); prixVisibles.set(!prixVisibles())"
+                    [title]="(prixVisibles() ? 'Masquer le prix vendeur' : 'Afficher le prix vendeur') | t">
+                    <i class="bi" [class.bi-eye]="!prixVisibles()" [class.bi-eye-slash]="prixVisibles()"></i>
+                  </button>
+                }
+              </th>
               </tr>
             </thead>
             <tbody>
               @for (p of resultats(); track p.id; let i = $index) {
                 <tr [class.actif]="i === actif()" (mousedown)="$event.preventDefault(); choisir(p)">
-                  <td class="mono">{{ p.reference }}</td>
+                  <td class="mono nowrap">{{ mode() === 'achat' ? p.sku : p.reference }}</td>
                   <td>{{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }</td>
                   @if (mode() === 'vente') { <td class="text-muted">{{ p.fournisseurNom ?? '—' }}</td> }
                   <td class="num" [class.text-danger]="p.quantiteStock <= 0">{{ p.quantiteStock }}</td>
-                  <td class="num">{{ p.prixAchatHT | tnd: false }}</td>
+                  <td class="num">{{ mode() === 'vente' ? (prixVisibles() ? (p.prixVenteTTC | tnd: false) : '•••••') : (p.prixAchatHT | tnd: false) }}</td>
                 </tr>
               } @empty {
                 <tr><td [attr.colspan]="mode() === 'vente' ? 5 : 4" class="text-muted">{{ 'Aucun article trouvé' | t }}</td></tr>
@@ -58,6 +66,8 @@ const LARGEUR_PANNEAU = { achat: 520, vente: 680 };
     </div>
   `,
   styles: `
+    .oeil { margin-left: 4px; padding: 0 2px; border: none; background: transparent; color: var(--bc-muted); cursor: pointer; }
+    .oeil:hover { color: var(--bc-accent); }
     .lookup { position: relative; }
     .cell-input.invalide { border-color: var(--bc-red-bar); }
     .lookup-panel {
@@ -83,6 +93,8 @@ export class ItemLookupComponent {
   readonly produits = input.required<Produit[]>();
   readonly produit = input<Produit | null | undefined>(null);
   readonly mode = input<'vente' | 'achat'>('vente');
+  /** Prix vendeur affiché (vente) : masqué par défaut pour que le client ne le voie pas. */
+  readonly prixVisibles = signal(false);
   readonly invalide = input(false);
   readonly choix = output<Produit>();
 
@@ -91,12 +103,16 @@ export class ItemLookupComponent {
   readonly actif = signal(0);
   readonly position = signal<{ top: number; left: number; largeur: number } | null>(null);
 
-  readonly libelle = computed(() => this.produit()?.reference ?? '');
+  /** Texte du champ une fois l'article choisi : SKU en achat, n° en vente. */
+  readonly libelle = computed(() => {
+    const p = this.produit();
+    return p ? (this.mode() === 'achat' ? p.sku : p.reference) : '';
+  });
 
   readonly resultats = computed(() => {
     const q = this.texte().trim().toLowerCase();
     return this.produits()
-      .filter((p) => !q || [p.reference, p.designation, p.couleur, p.design, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q)))
+      .filter((p) => !q || [p.reference, p.codeBarres, p.sku, p.designation, p.couleur, p.design, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q)))
       .slice(0, 30);
   });
 

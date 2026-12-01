@@ -25,12 +25,16 @@
         <div class="ab-panel">
           <div class="ab-panel-head">{{ 'Notifications' | t }}</div>
           @for (p of alertes().slice(0, 6); track p.id) {
-            <a class="notif" routerLink="/stock" [queryParams]="{ vue: 'rupture' }">
-              <i class="bi bi-x-octagon text-danger"></i>
+            <a class="notif" routerLink="/produits" [queryParams]="{ q: p.reference }">
+              @if (p.quantiteStock <= 0) {
+                <i class="bi bi-x-octagon text-danger"></i>
+              } @else {
+                <i class="bi bi-exclamation-triangle text-warning"></i>
+              }
               <span>
                 <strong>{{ p.designation }}</strong><br />
                 <span class="small text-muted">
-                  {{ 'Rupture de stock' | t }} · {{ p.reference }}
+                  {{ (p.quantiteStock <= 0 ? 'Rupture de stock' : 'Stock sous le seuil') | t }} · {{ 'Stock {stock} · seuil {seuil}' | t: { stock: p.quantiteStock, seuil: p.seuilQuantite } }}
                 </span>
               </span>
             </a>
@@ -38,7 +42,7 @@
             <div class="notif text-muted"><i class="bi bi-check-circle text-success"></i> {{ 'Aucune notification.' | t }}</div>
           }
           @if (alertes().length) {
-            <a class="ab-panel-foot" routerLink="/stock" [queryParams]="{ vue: 'rupture' }">{{ 'Afficher les {n} articles en rupture' | t: { n: alertes().length } }}</a>
+            <a class="ab-panel-foot" routerLink="/stock">{{ 'Voir l’état du stock ({n} alertes)' | t: { n: alertes().length } }}</a>
           }
         </div>
       }
@@ -114,6 +118,13 @@
         </div>
       }
     </div>
+    @if (m.id === 'stock') {
+      <!-- Articles au seuil de quantité ou en rupture, regroupés par fournisseur -->
+      <a class="nb-item" routerLink="/a-commander" routerLinkActive="actif">
+        {{ 'À commander' | t }}
+        @if (alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
+      </a>
+    }
   }
   <a class="nb-quick" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
 </nav>

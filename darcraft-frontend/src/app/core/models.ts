@@ -81,11 +81,17 @@ export interface Categorie {
   nom: string;
   description: string | null;
   nombreProduits: number;
+  /** Date d'ajout dans le système. */
+  createdAt: string;
 }
 
 export interface Produit {
   id: number;
   reference: string;
+  /** NOM-DESIGN-FOURNISSEUR abrégés (calculé par le serveur). */
+  sku: string;
+  /** Code-barres EAN-13 (unique). */
+  codeBarres: string | null;
   designation: string;
   description: string | null;
   categorieId: number;
@@ -104,6 +110,8 @@ export interface Produit {
   margeHT: number;
   tauxMarge: number;
   quantiteStock: number;
+  /** Seuil de quantité saisi dans la fiche article. */
+  seuilQuantite: number;
   valeurStock: number;
   statutStock: StatutStock;
   actif: boolean;
@@ -117,8 +125,13 @@ export interface ProduitRequest {
   designation: string;
   description: string | null;
   categorieId: number | null;
+  /** Fournisseur de l'article (null : inchangé ; renseigné sinon par le premier achat). */
+  fournisseurId: number | null;
   couleur: string | null;
   design: string | null;
+  seuilQuantite: number;
+  /** Code-barres EAN-13 ; null : code interne attribué automatiquement. */
+  codeBarres: string | null;
 }
 
 // ---------- Stock ----------
@@ -153,11 +166,15 @@ export interface LigneCommandeAchat {
   id: number;
   produitId: number;
   produitReference: string;
+  /** SKU de l'article. */
+  produitSku: string;
   produitDesignation: string;
   unite: string;
   quantite: number;
   prixUnitaire: number;
   montantLigne: number;
+  /** Prix de vente TTC saisi à l'achat (null si non saisi). */
+  prixVente: number | null;
 }
 
 /** Facture d'achat fournisseur : réceptionnée (entrée en stock) dès l'enregistrement. */
@@ -185,7 +202,7 @@ export interface CommandeAchatRequest {
   fournisseurId: number;
   dateAchat: string | null;
   notes: string | null;
-  lignes: { produitId: number; quantite: number; prixUnitaire: number }[];
+  lignes: { produitId: number; quantite: number; prixUnitaire: number; prixVente: number | null }[];
 }
 
 // ---------- Ventes ----------

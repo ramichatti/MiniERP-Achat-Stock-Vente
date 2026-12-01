@@ -247,6 +247,27 @@ table.lignes tr.vide td {
   background: var(--bc-red-bg);
 }
 
+/* Prix vendeur masqué (œil pour l'afficher) */
+.prix-masque {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+
+.oeil {
+  margin-left: 4px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--bc-muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.oeil:hover {
+  color: var(--bc-accent);
+}
+
 .alerte-stock {
   color: var(--bc-red-bar);
   font-size: 12px;

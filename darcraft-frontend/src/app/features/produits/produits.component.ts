@@ -1,8 +1,9 @@
+import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Categorie, Page, Produit, ProduitRequest } from '../../core/models';
-import { CategorieService, ProduitService } from '../../core/services/api.services';
+import { Categorie, Fournisseur, Page, Produit, ProduitRequest } from '../../core/models';
+import { CategorieService, FournisseurService, ProduitService } from '../../core/services/api.services';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -18,9 +19,10 @@ type Vue = 'actifs' | 'inactifs';
 
 @Component({
   selector: 'dc-produits',
-  imports: [TPipe, ReactiveFormsModule, ModalComponent, PaginatorComponent, TndPipe, RouterLink, ProduitFactboxComponent],
+  imports: [TPipe, ReactiveFormsModule, ModalComponent, PaginatorComponent, TndPipe, DatePipe, RouterLink, ProduitFactboxComponent],
   templateUrl: './produits.component.html',
   styles: `
+    .sku { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .desc-courte { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .infos-article { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--bc-border-2); }
     .infos-titre { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--bc-muted); margin-bottom: 4px; }
@@ -29,6 +31,7 @@ type Vue = 'actifs' | 'inactifs';
 export class ProduitsComponent {
   private readonly service = inject(ProduitService);
   private readonly categorieService = inject(CategorieService);
+  private readonly fournisseurService = inject(FournisseurService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
@@ -41,6 +44,7 @@ export class ProduitsComponent {
 
   readonly resultat = signal<Page<Produit> | null>(null);
   readonly chargement = signal(false);
+  readonly fournisseurs = signal<Fournisseur[]>([]);
   readonly categories = signal<Categorie[]>([]);
   readonly selection = signal<Produit | null>(null);
 
@@ -63,9 +67,12 @@ export class ProduitsComponent {
   readonly form = inject(FormBuilder).nonNullable.group({
     designation: ['', [Validators.required, Validators.maxLength(150)]],
     categorieId: [null as number | null, Validators.required],
+    fournisseurId: [null as number | null],
     description: ['', Validators.maxLength(1000)],
     couleur: ['', Validators.maxLength(50)],
     design: ['', Validators.maxLength(80)],
+    seuilQuantite: [0, [Validators.required, Validators.min(0)]],
+    codeBarres: ['', Validators.pattern(/^$|^[0-9]{13}$/)],
   });
 
   private readonly rechercheDifferee = debounce(() => {
@@ -75,6 +82,7 @@ export class ProduitsComponent {
 
   constructor() {
     this.categorieService.lister().subscribe((l) => this.categories.set(l));
+    this.fournisseurService.lister(true).subscribe((l) => this.fournisseurs.set(l));
     // Réagit aux paramètres d'URL (liens du Role Center, de la recherche, des catégories…)
     effect(() => {
       const q = this.qParam() ?? '';
@@ -160,9 +168,12 @@ export class ProduitsComponent {
     this.form.reset({
       designation: p?.designation ?? '',
       categorieId: p?.categorieId ?? this.categorieId(),
+      fournisseurId: p?.fournisseurId ?? null,
       description: p?.description ?? '',
       couleur: p?.couleur ?? '',
       design: p?.design ?? '',
+      seuilQuantite: p?.seuilQuantite ?? 0,
+      codeBarres: p?.codeBarres ?? '',
     });
     this.modalOuvert.set(true);
   }
@@ -179,9 +190,12 @@ export class ProduitsComponent {
       reference: null,
       designation: v.designation.trim(),
       categorieId: v.categorieId,
+      fournisseurId: v.fournisseurId,
       description: v.description.trim() || null,
       couleur: v.couleur.trim() || null,
       design: v.design.trim() || null,
+      seuilQuantite: Math.max(0, Math.floor(Number(v.seuilQuantite) || 0)),
+      codeBarres: v.codeBarres.trim() || null,
     };
     this.enregistrement.set(true);
     (p ? this.service.modifier(p.id, requete) : this.service.creer(requete)).subscribe({

@@ -73,7 +73,12 @@ public class ProduitService {
         p.setReference(reference);
         appliquer(p, request);
         p.setActif(request.actif() == null || request.actif());
-        return repository.save(p);
+        p = repository.save(p);
+        // Pas de code-barres saisi : code EAN-13 interne construit à partir de l'identifiant
+        if (p.getCodeBarres() == null) {
+            p.setCodeBarres(Ean13.interne(p.getId()));
+        }
+        return p;
     }
 
     public ProduitResponse modifier(Long id, ProduitRequest request) {
@@ -112,6 +117,21 @@ public class ProduitService {
         return repository.findById(id).orElseThrow(() -> NotFoundException.of("Produit", id));
     }
 
+    /** Code-barres saisi : EAN-13 valide et unique. Vide : on garde l'actuel (ou un code interne à la création). */
+    private void appliquerCodeBarres(Produit p, String code) {
+        if (code == null || code.equals(p.getCodeBarres())) {
+            return;
+        }
+        if (!Ean13.estValide(code)) {
+            throw new BusinessException("Code-barres EAN-13 invalide : vérifiez le chiffre de contrôle ({0})", code);
+        }
+        boolean pris = p.getId() == null ? repository.existsByCodeBarres(code) : repository.existsByCodeBarresAndIdNot(code, p.getId());
+        if (pris) {
+            throw new BusinessException("Le code-barres {0} est déjà utilisé par un autre article", code);
+        }
+        p.setCodeBarres(code);
+    }
+
     private void appliquer(Produit p, ProduitRequest r) {
         // Champs de la fiche article (écran) : toujours appliqués, un champ vidé est effacé.
         p.setDesignation(r.designation().trim());
@@ -119,6 +139,8 @@ public class ProduitService {
         p.setCategorie(categorieService.get(r.categorieId()));
         p.setCouleur(Textes.normaliser(r.couleur()));
         p.setDesign(Textes.normaliser(r.design()));
+        p.setSeuilQuantite(r.seuilQuantite() == null ? 0 : r.seuilQuantite());
+        appliquerCodeBarres(p, Textes.normaliser(r.codeBarres()));
         // Champs facultatifs : modifiés seulement s'ils sont envoyés. Ainsi, modifier la fiche n'efface ni le
         // fournisseur (renseigné par le premier achat) ni le coût unitaire (CMUP calculé par les achats).
         if (r.fournisseurId() != null) {
