@@ -258,6 +258,19 @@
   text-decoration: none !important;
 }
 
+.nb-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--bc-red-bar, #d13438);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
 .nb-item i {
   font-size: 10px;
   color: var(--bc-muted);

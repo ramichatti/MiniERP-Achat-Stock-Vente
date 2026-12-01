@@ -54,6 +54,7 @@
               <th>{{ 'Nom' | t }}</th>
               <th>{{ 'Fournisseur' | t }}</th>
               <th class="num">{{ 'Stock' | t }}</th>
+              <th class="num">{{ 'Seuil' | t }}</th>
               <th class="num">{{ 'Coût unitaire' | t }}</th>
               <th class="num">{{ 'Valeur stock' | t }}</th>
               <th>{{ 'État' | t }}</th>
@@ -65,13 +66,14 @@
                 <td class="mono">{{ p.reference }}</td>
                 <td>{{ p.designation }}</td>
                 <td class="text-muted">{{ p.fournisseurNom ?? '' }}</td>
-                <td class="num"><span class="stock-pill" [class]="'stock-pill stock-' + p.statutStock">{{ p.quantiteStock }}</span></td>
+                <td class="num"><span [class]="'stock-pill stock-' + p.statutStock + (p.quantiteStock > 0 && p.quantiteStock <= p.seuilQuantite ? ' sous-seuil' : '')" [title]="p.quantiteStock > 0 && p.quantiteStock <= p.seuilQuantite ? ('Stock au seuil ou en dessous' | t) : ''">{{ p.quantiteStock }}</span></td>
+                <td class="num text-muted">{{ p.seuilQuantite }}</td>
                 <td class="num">{{ p.prixAchatHT | tnd: false }}</td>
                 <td class="num">{{ p.valeurStock | tnd: false }}</td>
                 <td><dc-badge domaine="stock" [valeur]="p.statutStock" /></td>
               </tr>
             } @empty {
-              <tr><td colspan="7"><div class="empty"><i class="bi bi-clipboard-check"></i>{{ 'Aucun article à afficher' | t }}</div></td></tr>
+              <tr><td colspan="8"><div class="empty"><i class="bi bi-clipboard-check"></i>{{ 'Aucun article à afficher' | t }}</div></td></tr>
             }
           </tbody>
         </table>

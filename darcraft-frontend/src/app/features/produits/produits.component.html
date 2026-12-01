@@ -28,7 +28,7 @@
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
-      <input [placeholder]="'Rechercher (n°, nom, description, couleur…)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
+      <input [placeholder]="'Rechercher (n°, nom, code-barres, couleur…)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
     </div>
   </div>
 
@@ -56,25 +56,44 @@
           <thead>
             <tr>
               <th class="sortable" (click)="trier('reference')">{{ 'N°' | t }} <i [class]="iconeTri('reference')"></i></th>
+              <th>{{ 'SKU' | t }}</th>
+              <th>{{ 'Code-barres' | t }}</th>
               <th class="sortable" (click)="trier('designation')">{{ 'Nom' | t }} <i [class]="iconeTri('designation')"></i></th>
               <th>{{ 'Description' | t }}</th>
               <th>{{ 'Catégorie' | t }}</th>
+              <th>{{ 'Fournisseur' | t }}</th>
               <th>{{ 'Couleur' | t }}</th>
               <th>{{ 'Design' | t }}</th>
+              <th class="num" [title]="'Quantité de sécurité : quand le stock descend à ce niveau, l’article est signalé avant la rupture' | t">{{ 'Seuil de quantité' | t }}</th>
+              <th class="sortable nowrap" (click)="trier('createdAt')">{{ 'Date d’ajout' | t }} <i [class]="iconeTri('createdAt')"></i></th>
             </tr>
           </thead>
           <tbody>
             @for (p of resultat()?.content ?? []; track p.id) {
               <tr [class.selected]="selection()?.id === p.id" [class.inactive]="!p.actif" (click)="selection.set(p)" (dblclick)="auth.estAdmin() && ouvrir(p)">
                 <td><span class="link mono" (click)="auth.estAdmin() && ouvrir(p)">{{ p.reference }}</span></td>
+                <td class="mono small sku" [title]="p.sku">{{ p.sku }}</td>
+                <td class="mono small nowrap">{{ p.codeBarres ?? '' }}</td>
                 <td class="fw-600">{{ p.designation }}</td>
                 <td class="text-muted desc-courte" [title]="p.description ?? ''">{{ p.description ?? '' }}</td>
                 <td class="text-muted">{{ p.categorieNom }}</td>
+                <td>
+                  @if (p.fournisseurId) {
+                    <a routerLink="/fournisseurs" [queryParams]="{ q: p.fournisseurNom }" (click)="$event.stopPropagation()">{{ p.fournisseurNom }}</a>
+                  } @else { <span class="text-muted">—</span> }
+                </td>
                 <td class="text-muted">{{ p.couleur ?? '' }}</td>
                 <td class="text-muted">{{ p.design ?? '' }}</td>
+                <td class="num nowrap">
+                  {{ p.seuilQuantite }}
+                  @if (p.quantiteStock > 0 && p.quantiteStock <= p.seuilQuantite) {
+                    <span class="badge badge-warning" [title]="'Stock {stock} · seuil {seuil}' | t: { stock: p.quantiteStock, seuil: p.seuilQuantite }"><i class="bi bi-exclamation-triangle"></i> {{ 'Alerte' | t }}</span>
+                  }
+                </td>
+                <td class="text-muted nowrap" [title]="p.createdAt | date: 'dd/MM/yyyy HH:mm'">{{ p.createdAt | date: 'dd/MM/yyyy' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="6"><div class="empty"><i class="bi bi-box-seam"></i>{{ 'Aucun article à afficher' | t }}</div></td></tr>
+              <tr><td colspan="11"><div class="empty"><i class="bi bi-box-seam"></i>{{ 'Aucun article à afficher' | t }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -96,6 +115,16 @@
         <span class="lbl">{{ 'N°' | t }}</span>
         <div class="val ro mono" [class.text-muted]="!edition()">{{ edition()?.reference ?? ('Automatique' | t) }}</div>
       </div>
+      @if (edition(); as e) {
+        <div class="bc-field">
+          <span class="lbl">{{ 'SKU' | t }}</span>
+          <div class="val ro mono small">{{ e.sku }}</div>
+        </div>
+        <div class="bc-field">
+          <span class="lbl">{{ 'Date d’ajout' | t }}</span>
+          <div class="val ro">{{ e.createdAt | date: 'dd/MM/yyyy HH:mm' }}</div>
+        </div>
+      }
       <div class="bc-field">
         <span class="lbl">{{ 'Nom' | t }} <span class="req">*</span></span>
         <div class="val"><input class="input" formControlName="designation" maxlength="150" [placeholder]="'ex : Plat décoratif Nabeul Ø40 cm' | t" /></div>
@@ -109,6 +138,15 @@
           <select class="input" formControlName="categorieId">
             <option [ngValue]="null"></option>
             @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
+          </select>
+        </div>
+      </div>
+      <div class="bc-field">
+        <span class="lbl">{{ 'Fournisseur' | t }}</span>
+        <div class="val">
+          <select class="input" formControlName="fournisseurId">
+            <option [ngValue]="null">{{ '— Choisir un fournisseur —' | t }}</option>
+            @for (f of fournisseurs(); track f.id) { <option [ngValue]="f.id">{{ f.code }} · {{ f.raisonSociale }}</option> }
           </select>
         </div>
       </div>
@@ -127,6 +165,23 @@
         <span class="lbl">{{ 'Design' | t }}</span>
         <div class="val"><input class="input" formControlName="design" maxlength="80" [placeholder]="'ex : Berbère, fleuri, géométrique…' | t" /></div>
       </div>
+      <div class="bc-field">
+        <span class="lbl">{{ 'Code-barres (EAN-13)' | t }}</span>
+        <div class="val">
+          <input class="input mono" formControlName="codeBarres" maxlength="13" inputmode="numeric" [placeholder]="'Automatique si vide' | t" />
+          @if (form.controls.codeBarres.invalid) { <div class="field-error">{{ 'Le code-barres doit contenir 13 chiffres (EAN-13)' | t }}</div> }
+        </div>
+      </div>
+      <div class="bc-field">
+        <span class="lbl">{{ 'Seuil de quantité' | t }}</span>
+        <div class="val">
+          <input class="input num" type="number" min="0" step="1" formControlName="seuilQuantite" />
+          <div class="small text-muted">{{ 'Quantité de sécurité : quand le stock descend à ce niveau, l’article est signalé avant la rupture' | t }}</div>
+        </div>
+      </div>
+      @if (form.controls.seuilQuantite.touched && form.controls.seuilQuantite.invalid) {
+        <div class="field-error">{{ 'Le seuil doit être un nombre positif ou nul' | t }}</div>
+      }
     </div>
 
     @if (edition(); as p) {
@@ -134,7 +189,6 @@
       <div class="infos-article">
         <div class="infos-titre">{{ 'Mis à jour par les achats et les ventes' | t }}</div>
         <div class="bc-fields col-1">
-          <div class="bc-field"><span class="lbl">{{ 'Fournisseur' | t }}</span><div class="val ro">{{ p.fournisseurNom ?? '—' }}</div></div>
           <div class="bc-field"><span class="lbl">{{ 'Coût unitaire (CMUP)' | t }}</span><div class="val ro">{{ p.prixAchatHT | tnd }}</div></div>
           <div class="bc-field">
             <span class="lbl">{{ 'Stock disponible' | t }}</span>

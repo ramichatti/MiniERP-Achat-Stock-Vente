@@ -51,6 +51,7 @@
               <th>{{ 'N° de téléphone' | t }}</th>
               <th>{{ 'Ville' | t }}</th>
               <th>{{ 'Gouvernorat' | t }}</th>
+              <th class="nowrap">{{ 'Date d’ajout' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -64,9 +65,10 @@
                 <td class="nowrap">{{ f.telephone ?? '' }}</td>
                 <td>{{ f.ville ?? '' }}</td>
                 <td>{{ f.gouvernorat ?? '' }}</td>
+                <td class="text-muted nowrap" [title]="f.createdAt | date: 'dd/MM/yyyy HH:mm'">{{ f.createdAt | date: 'dd/MM/yyyy' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="8"><div class="empty"><i class="bi bi-building"></i>{{ 'Aucun fournisseur à afficher' | t }}</div></td></tr>
+              <tr><td colspan="9"><div class="empty"><i class="bi bi-building"></i>{{ 'Aucun fournisseur à afficher' | t }}</div></td></tr>
             }
           </tbody>
         </table>

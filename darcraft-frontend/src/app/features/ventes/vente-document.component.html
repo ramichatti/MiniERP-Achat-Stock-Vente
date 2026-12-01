@@ -67,7 +67,14 @@
                   @if (l.produit; as p) {
                     <td>
                       {{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }
-                      <div class="text-muted small">{{ 'Fournisseur' | t }} : {{ p.fournisseurNom ?? '—' }} · {{ 'Coût unitaire' | t }} : {{ p.prixAchatHT | tnd }}</div>
+                      <div class="text-muted small">{{ 'Fournisseur' | t }} : {{ p.fournisseurNom ?? '—' }} · {{ 'Prix vendeur' | t }} :
+                        <span class="prix-masque">{{ prixVisible(l.cle) ? (p.prixVenteTTC > 0 ? (p.prixVenteTTC | tnd) : '—') : '•••••' }}</span>
+                        <button type="button" class="oeil" (click)="$event.stopPropagation(); basculerPrix(l.cle)"
+                          [title]="(prixVisible(l.cle) ? 'Masquer le prix vendeur' : 'Afficher le prix vendeur') | t"
+                          [attr.aria-label]="(prixVisible(l.cle) ? 'Masquer le prix vendeur' : 'Afficher le prix vendeur') | t">
+                          <i class="bi" [class.bi-eye]="!prixVisible(l.cle)" [class.bi-eye-slash]="prixVisible(l.cle)"></i>
+                        </button>
+                      </div>
                       @if (l.quantite > p.quantiteStock) {
                         <div class="alerte-stock"><i class="bi bi-exclamation-triangle-fill"></i> {{ 'Stock disponible : {n}' | t: { n: p.quantiteStock } }}</div>
                       }

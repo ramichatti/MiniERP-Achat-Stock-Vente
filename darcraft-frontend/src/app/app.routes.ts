@@ -78,6 +78,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/stock/etat-stock.component').then((m) => m.EtatStockComponent),
       },
       {
+        path: 'a-commander',
+        title: 'À commander · DarCraft',
+        loadComponent: () => import('./features/stock/a-commander.component').then((m) => m.ACommanderComponent),
+      },
+      {
         path: 'stock/mouvements',
         canActivate: [adminGuard],
         title: 'Écritures de stock · DarCraft',

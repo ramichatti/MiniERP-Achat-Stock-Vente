@@ -901,6 +901,8 @@ textarea.input {
 
 .stock-DISPONIBLE { color: var(--bc-text); }
 .stock-RUPTURE { background: var(--bc-red-bg); color: var(--bc-red); }
+/* Stock disponible mais au seuil de quantité ou en dessous */
+.stock-pill.sous-seuil { background: var(--bc-amber-bg); color: var(--bc-amber); }
 
 /* Barre de notification (message bar Fluent) */
 .alert {

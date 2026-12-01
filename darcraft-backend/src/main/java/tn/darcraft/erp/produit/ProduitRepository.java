@@ -19,6 +19,7 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
                    or lower(p.designation) like lower(concat('%', :q, '%'))
                    or lower(coalesce(p.description, '')) like lower(concat('%', :q, '%'))
                    or lower(p.reference) like lower(concat('%', :q, '%'))
+                   or coalesce(p.codeBarres, '') like concat('%', :q, '%')
                    or lower(coalesce(p.origine, '')) like lower(concat('%', :q, '%'))
                    or lower(coalesce(p.matiere, '')) like lower(concat('%', :q, '%'))
                    or lower(coalesce(p.couleur, '')) like lower(concat('%', :q, '%'))
@@ -41,7 +42,19 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
     @Query("select p from Produit p where p.actif = true and p.quantiteStock <= 0 order by p.designation asc")
     List<Produit> enRupture();
 
+    /** Alertes de stock : articles actifs dont le stock est au seuil de quantité ou en dessous (rupture comprise). */
+    @EntityGraph(attributePaths = {"categorie", "fournisseur"})
+    @Query("select p from Produit p where p.actif = true and (p.quantiteStock <= 0 or p.quantiteStock <= p.seuilQuantite) "
+            + "order by p.quantiteStock asc, p.designation asc")
+    List<Produit> sousSeuil();
+
     boolean existsByReferenceIgnoreCase(String reference);
+
+    boolean existsByCodeBarresAndIdNot(String codeBarres, Long id);
+
+    boolean existsByCodeBarres(String codeBarres);
+
+    List<Produit> findByCodeBarresIsNull();
 
     boolean existsByReferenceIgnoreCaseAndIdNot(String reference, Long id);
 

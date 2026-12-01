@@ -121,6 +121,6 @@ public class StockService {
 
     @Transactional(readOnly = true)
     public List<ProduitResponse> alertes() {
-        return produitRepository.enRupture().stream().map(ProduitResponse::from).toList();
+        return produitRepository.sousSeuil().stream().map(ProduitResponse::from).toList();
     }
 }
