@@ -137,6 +137,14 @@ public class ProduitService {
         p.setDesignation(r.designation().trim());
         p.setDescription(Textes.normaliser(r.description()));
         p.setCategorie(categorieService.get(r.categorieId()));
+        p.setSousCategorie(null);
+        if (r.sousCategorieId() != null) {
+            SousCategorie s = categorieService.getSousCategorie(r.sousCategorieId());
+            if (!s.getCategorie().getId().equals(r.categorieId())) {
+                throw new BusinessException("La sous-catégorie ne correspond pas à la catégorie choisie");
+            }
+            p.setSousCategorie(s);
+        }
         p.setCouleur(Textes.normaliser(r.couleur()));
         p.setDesign(Textes.normaliser(r.design()));
         p.setSeuilQuantite(r.seuilQuantite() == null ? 0 : r.seuilQuantite());

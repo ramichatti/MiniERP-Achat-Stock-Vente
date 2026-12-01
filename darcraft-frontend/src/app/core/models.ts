@@ -83,6 +83,17 @@ export interface Categorie {
   nombreProduits: number;
   /** Date d'ajout dans le système. */
   createdAt: string;
+  sousCategories: SousCategorie[];
+}
+
+export interface SousCategorie {
+  id: number;
+  nom: string;
+  description: string | null;
+  categorieId: number;
+  categorieNom: string;
+  nombreProduits: number;
+  createdAt: string;
 }
 
 export interface Produit {
@@ -96,6 +107,8 @@ export interface Produit {
   description: string | null;
   categorieId: number;
   categorieNom: string;
+  sousCategorieId: number | null;
+  sousCategorieNom: string | null;
   fournisseurId: number | null;
   fournisseurNom: string | null;
   origine: string | null;
@@ -125,6 +138,8 @@ export interface ProduitRequest {
   designation: string;
   description: string | null;
   categorieId: number | null;
+  /** Sous-catégorie (facultative) de la catégorie choisie. */
+  sousCategorieId: number | null;
   /** Fournisseur de l'article (null : inchangé ; renseigné sinon par le premier achat). */
   fournisseurId: number | null;
   couleur: string | null;

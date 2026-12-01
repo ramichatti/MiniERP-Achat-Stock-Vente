@@ -19,6 +19,8 @@ public record ProduitResponse(
         String description,
         Long categorieId,
         String categorieNom,
+        Long sousCategorieId,
+        String sousCategorieNom,
         Long fournisseurId,
         String fournisseurNom,
         String origine,
@@ -48,6 +50,8 @@ public record ProduitResponse(
         return new ProduitResponse(
                 p.getId(), p.getReference(), Sku.de(p), p.getCodeBarres(), p.getDesignation(), p.getDescription(),
                 p.getCategorie().getId(), p.getCategorie().getNom(),
+                p.getSousCategorie() != null ? p.getSousCategorie().getId() : null,
+                p.getSousCategorie() != null ? p.getSousCategorie().getNom() : null,
                 p.getFournisseur() != null ? p.getFournisseur().getId() : null,
                 p.getFournisseur() != null ? p.getFournisseur().getRaisonSociale() : null,
                 p.getOrigine(), p.getMatiere(), p.getCouleur(), p.getDesign(), p.getUnite(),

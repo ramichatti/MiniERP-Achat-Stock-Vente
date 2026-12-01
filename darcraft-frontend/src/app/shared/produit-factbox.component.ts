@@ -21,6 +21,7 @@ import { AuthService } from '../core/services/auth.service';
         <div class="fb-row"><span>{{ 'Nom' | t }}</span><span class="fw-600">{{ p.designation }}</span></div>
         @if (p.description) { <div class="fb-row"><span>{{ 'Description' | t }}</span><span>{{ p.description }}</span></div> }
         <div class="fb-row"><span>{{ 'Catégorie' | t }}</span><span>{{ p.categorieNom }}</span></div>
+        @if (p.sousCategorieNom) { <div class="fb-row"><span>{{ 'Sous-catégorie' | t }}</span><span>{{ p.sousCategorieNom }}</span></div> }
         @if (p.couleur) { <div class="fb-row"><span>{{ 'Couleur' | t }}</span><span>{{ p.couleur }}</span></div> }
         @if (p.design) { <div class="fb-row"><span>{{ 'Design' | t }}</span><span>{{ p.design }}</span></div> }
         @if (p.origine) { <div class="fb-row"><span>{{ 'Origine' | t }}</span><span>{{ p.origine }}</span></div> }

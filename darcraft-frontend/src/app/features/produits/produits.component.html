@@ -76,7 +76,7 @@
                 <td class="mono small nowrap">{{ p.codeBarres ?? '' }}</td>
                 <td class="fw-600">{{ p.designation }}</td>
                 <td class="text-muted desc-courte" [title]="p.description ?? ''">{{ p.description ?? '' }}</td>
-                <td class="text-muted">{{ p.categorieNom }}</td>
+                <td class="text-muted">{{ p.categorieNom }}@if (p.sousCategorieNom) { <span class="sous-cat"> › {{ p.sousCategorieNom }}</span> }</td>
                 <td>
                   @if (p.fournisseurId) {
                     <a routerLink="/fournisseurs" [queryParams]="{ q: p.fournisseurNom }" (click)="$event.stopPropagation()">{{ p.fournisseurNom }}</a>
@@ -141,6 +141,19 @@
           </select>
         </div>
       </div>
+      @if (sousCategoriesDe(form.controls.categorieId.value); as sousCats) {
+        @if (sousCats.length) {
+          <div class="bc-field">
+            <span class="lbl">{{ 'Sous-catégorie' | t }}</span>
+            <div class="val">
+              <select class="input" formControlName="sousCategorieId">
+                <option [ngValue]="null">{{ '— Aucune —' | t }}</option>
+                @for (s of sousCats; track s.id) { <option [ngValue]="s.id">{{ s.nom }}</option> }
+              </select>
+            </div>
+          </div>
+        }
+      }
       <div class="bc-field">
         <span class="lbl">{{ 'Fournisseur' | t }}</span>
         <div class="val">
