@@ -41,6 +41,11 @@ public class Produit extends BaseEntity {
     @JoinColumn(name = "categorie_id", nullable = false)
     private Categorie categorie;
 
+    /** Sous-catégorie (facultative), toujours rattachée à la catégorie de l'article. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sous_categorie_id")
+    private SousCategorie sousCategorie;
+
     /** Fournisseur principal (atelier d'origine). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "fournisseur_id")

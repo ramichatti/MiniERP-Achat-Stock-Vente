@@ -12,7 +12,7 @@ import java.util.List;
 
 public interface ProduitRepository extends JpaRepository<Produit, Long> {
 
-    @EntityGraph(attributePaths = {"categorie", "fournisseur"})
+    @EntityGraph(attributePaths = {"categorie", "sousCategorie", "fournisseur"})
     @Query("""
             select p from Produit p
             where (:q is null
@@ -34,16 +34,16 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
                              @Param("enRupture") Boolean enRupture,
                              Pageable pageable);
 
-    @EntityGraph(attributePaths = {"categorie", "fournisseur"})
+    @EntityGraph(attributePaths = {"categorie", "sousCategorie", "fournisseur"})
     List<Produit> findByActifTrueOrderByDesignationAsc();
 
-    @EntityGraph(attributePaths = {"categorie", "fournisseur"})
+    @EntityGraph(attributePaths = {"categorie", "sousCategorie", "fournisseur"})
     /** Articles actifs en rupture (stock à 0). */
     @Query("select p from Produit p where p.actif = true and p.quantiteStock <= 0 order by p.designation asc")
     List<Produit> enRupture();
 
     /** Alertes de stock : articles actifs dont le stock est au seuil de quantité ou en dessous (rupture comprise). */
-    @EntityGraph(attributePaths = {"categorie", "fournisseur"})
+    @EntityGraph(attributePaths = {"categorie", "sousCategorie", "fournisseur"})
     @Query("select p from Produit p where p.actif = true and (p.quantiteStock <= 0 or p.quantiteStock <= p.seuilQuantite) "
             + "order by p.quantiteStock asc, p.designation asc")
     List<Produit> sousSeuil();
@@ -59,6 +59,8 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
     boolean existsByReferenceIgnoreCaseAndIdNot(String reference, Long id);
 
     boolean existsByCategorieId(Long categorieId);
+
+    boolean existsBySousCategorieId(Long sousCategorieId);
 
     boolean existsByFournisseurId(Long fournisseurId);
 
@@ -78,4 +80,7 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
 
     @Query("select p.categorie.id, count(p) from Produit p group by p.categorie.id")
     List<Object[]> compterParCategorie();
+
+    @Query("select s.id, count(p) from Produit p join p.sousCategorie s group by s.id")
+    List<Object[]> compterParSousCategorie();
 }

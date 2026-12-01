@@ -4,6 +4,7 @@ import { Observable, shareReplay } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Categorie,
+  SousCategorie,
   CommandeAchat,
   CommandeAchatRequest,
   Dashboard,
@@ -91,6 +92,15 @@ export class CategorieService {
   }
   supprimer(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
+  }
+  creerSous(r: { categorieId: number; nom: string; description: string | null }): Observable<SousCategorie> {
+    return this.http.post<SousCategorie>(`${this.url}/sous-categories`, r);
+  }
+  modifierSous(id: number, r: { categorieId: number; nom: string; description: string | null }): Observable<SousCategorie> {
+    return this.http.put<SousCategorie>(`${this.url}/sous-categories/${id}`, r);
+  }
+  supprimerSous(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/sous-categories/${id}`);
   }
 }
 

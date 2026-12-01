@@ -67,6 +67,7 @@ export class ProduitsComponent {
   readonly form = inject(FormBuilder).nonNullable.group({
     designation: ['', [Validators.required, Validators.maxLength(150)]],
     categorieId: [null as number | null, Validators.required],
+    sousCategorieId: [null as number | null],
     fournisseurId: [null as number | null],
     description: ['', Validators.maxLength(1000)],
     couleur: ['', Validators.maxLength(50)],
@@ -82,6 +83,10 @@ export class ProduitsComponent {
 
   constructor() {
     this.categorieService.lister().subscribe((l) => this.categories.set(l));
+    this.form.controls.categorieId.valueChanges.subscribe((id) => {
+      const sous = this.form.controls.sousCategorieId;
+      if (sous.value !== null && !this.sousCategoriesDe(id).some((x) => x.id === sous.value)) sous.setValue(null);
+    });
     this.fournisseurService.lister(true).subscribe((l) => this.fournisseurs.set(l));
     // Réagit aux paramètres d'URL (liens du Role Center, de la recherche, des catégories…)
     effect(() => {
@@ -163,11 +168,17 @@ export class ProduitsComponent {
     if (p && this.auth.estAdmin()) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.reference } });
   }
 
+  /** Sous-catégories de la catégorie choisie dans la fiche. */
+  sousCategoriesDe(categorieId: number | null) {
+    return this.categories().find((c) => c.id === categorieId)?.sousCategories ?? [];
+  }
+
   ouvrir(p: Produit | null = null): void {
     this.edition.set(p);
     this.form.reset({
       designation: p?.designation ?? '',
       categorieId: p?.categorieId ?? this.categorieId(),
+      sousCategorieId: p?.sousCategorieId ?? null,
       fournisseurId: p?.fournisseurId ?? null,
       description: p?.description ?? '',
       couleur: p?.couleur ?? '',
@@ -190,6 +201,7 @@ export class ProduitsComponent {
       reference: null,
       designation: v.designation.trim(),
       categorieId: v.categorieId,
+      sousCategorieId: v.sousCategorieId,
       fournisseurId: v.fournisseurId,
       description: v.description.trim() || null,
       couleur: v.couleur.trim() || null,

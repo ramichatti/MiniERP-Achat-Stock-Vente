@@ -228,7 +228,7 @@ public class DataInitializer implements CommandLineRunner {
     private void produit(String ref, String designation, String description, Categorie categorie, Long fournisseurId,
                          String origine, String matiere, String achat, String vente, int stockOuverture) {
         ProduitRequest req = new ProduitRequest(ref, designation, description, categorie.getId(), fournisseurId,
-                origine, matiere, null, null, "Pièce", new BigDecimal(achat), new BigDecimal(vente), TVA_19, true, null, null);
+                origine, matiere, null, null, "Pièce", new BigDecimal(achat), new BigDecimal(vente), TVA_19, true, null, null, null);
         Produit p = produitService.creerInterne(req);
         produits.put(ref, p);
         if (stockOuverture > 0) {
