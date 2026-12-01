@@ -30,6 +30,10 @@ public interface VenteRepository extends JpaRepository<Vente, Long> {
     @Query("select coalesce(sum(v.totalTTC), 0) from Vente v where v.dateVente >= :du and v.dateVente < :au")
     BigDecimal sommeTTC(@Param("du") LocalDateTime du, @Param("au") LocalDateTime au);
 
+    /** Total des ventes depuis le début (gain net « depuis le début »). */
+    @Query("select coalesce(sum(v.totalTTC), 0) from Vente v")
+    BigDecimal sommeTotale();
+
     @Query("select count(v) from Vente v where v.dateVente >= :du and v.dateVente < :au")
     long compter(@Param("du") LocalDateTime du, @Param("au") LocalDateTime au);
 

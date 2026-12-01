@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { catchError, firstValueFrom, Observable, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ApplicationConfig } from '../models';
+import { ApplicationConfig, ApplicationRequest } from '../models';
 
 const DEFAUT: ApplicationConfig = {
   nom: 'DarCraft',
@@ -12,7 +12,7 @@ const DEFAUT: ApplicationConfig = {
 };
 
 /**
- * Identité de l'application (nom, slogan, logo) modifiable par l'administrateur.
+ * Identité de l'application (nom, description, logo) modifiable par l'administrateur.
  * Chargée au démarrage (lecture publique) et partagée par toute l'interface.
  */
 @Injectable({ providedIn: 'root' })
@@ -38,8 +38,8 @@ export class ApplicationService {
     ).then(() => undefined);
   }
 
-  modifier(nom: string, slogan: string | null): Observable<ApplicationConfig> {
-    return this.http.put<ApplicationConfig>(this.url, { nom, slogan }).pipe(tap((c) => this.appliquer(c)));
+  modifier(requete: ApplicationRequest): Observable<ApplicationConfig> {
+    return this.http.put<ApplicationConfig>(this.url, requete).pipe(tap((c) => this.appliquer(c)));
   }
 
   envoyerLogo(fichier: File): Observable<ApplicationConfig> {

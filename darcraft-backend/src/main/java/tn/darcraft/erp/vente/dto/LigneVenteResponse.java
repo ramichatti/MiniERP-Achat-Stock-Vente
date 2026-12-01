@@ -12,8 +12,6 @@ public record LigneVenteResponse(
         String designation,
         int quantite,
         BigDecimal prixUnitaire,
-        BigDecimal reduction,
-        BigDecimal montantRemise,
         BigDecimal montantLigne,
         BigDecimal tauxTva,
         BigDecimal montantHT,
@@ -21,7 +19,7 @@ public record LigneVenteResponse(
 
     public static LigneVenteResponse from(LigneVente l) {
         return new LigneVenteResponse(l.getId(), l.getProduit().getId(), l.getReference(), l.getDesignation(),
-                l.getQuantite(), l.getPrixUnitaire(), l.getReduction(), l.getMontantRemise(), l.getMontantTTC(),
+                l.getQuantite(), l.getPrixUnitaire(), l.getMontantTTC(),
                 l.getTauxTva(), l.getMontantHT(), l.getMontantTVA());
     }
 }

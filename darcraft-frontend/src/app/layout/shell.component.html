@@ -3,7 +3,7 @@
   <button class="ab-btn waffle" (click)="navMobile.set(!navMobile())" [attr.aria-label]="'Menu' | t">
     <i class="bi bi-grid-3x3-gap-fill"></i>
   </button>
-  <a class="ab-brand" routerLink="/tableau-de-bord">
+  <a class="ab-brand" [routerLink]="auth.accueil()">
     <dc-logo [taille]="34" />
     <span class="ab-name">{{ app.nom() }}</span>
     <span class="ab-sep"></span>
@@ -16,8 +16,6 @@
       <span>{{ 'Rechercher (Alt+Q)' | t }}</span>
     </button>
 
-    <dc-langue class="ab-langue" [sombre]="true" />
-
     <div class="ab-item">
       <button class="ab-btn" [class.on]="panneau() === 'alertes'" (click)="basculerPanneau('alertes')" [title]="'Notifications' | t">
         <i class="bi bi-bell"></i>
@@ -27,13 +25,12 @@
         <div class="ab-panel">
           <div class="ab-panel-head">{{ 'Notifications' | t }}</div>
           @for (p of alertes().slice(0, 6); track p.id) {
-            <a class="notif" routerLink="/stock" [queryParams]="{ vue: 'alertes' }">
-              <i class="bi" [class.bi-x-octagon]="p.statutStock === 'RUPTURE'" [class.bi-exclamation-triangle]="p.statutStock !== 'RUPTURE'"
-                [class.text-danger]="p.statutStock === 'RUPTURE'" [class.text-warning]="p.statutStock !== 'RUPTURE'"></i>
+            <a class="notif" routerLink="/stock" [queryParams]="{ vue: 'rupture' }">
+              <i class="bi bi-x-octagon text-danger"></i>
               <span>
                 <strong>{{ p.designation }}</strong><br />
                 <span class="small text-muted">
-                  {{ (p.statutStock === 'RUPTURE' ? 'Rupture de stock' : 'Stock faible') | t }} : {{ p.quantiteStock }} (min. {{ p.stockMinimum }})
+                  {{ 'Rupture de stock' | t }} · {{ p.reference }}
                 </span>
               </span>
             </a>
@@ -41,7 +38,7 @@
             <div class="notif text-muted"><i class="bi bi-check-circle text-success"></i> {{ 'Aucune notification.' | t }}</div>
           }
           @if (alertes().length) {
-            <a class="ab-panel-foot" routerLink="/stock" [queryParams]="{ vue: 'alertes' }">{{ 'Afficher les {n} articles à réapprovisionner' | t: { n: alertes().length } }}</a>
+            <a class="ab-panel-foot" routerLink="/stock" [queryParams]="{ vue: 'rupture' }">{{ 'Afficher les {n} articles en rupture' | t: { n: alertes().length } }}</a>
           }
         </div>
       }
@@ -60,21 +57,6 @@
             <a routerLink="/categories"><i class="bi bi-tags"></i> {{ 'Catégories d’articles' | t }}</a>
           }
           <div class="menu-langue"><span>{{ 'Langue' | t }}</span><dc-langue /></div>
-        </div>
-      }
-    </div>
-
-    <div class="ab-item opt">
-      <button class="ab-btn" [class.on]="panneau() === 'aide'" (click)="basculerPanneau('aide')" [title]="'Aide' | t">
-        <i class="bi bi-question-lg"></i>
-      </button>
-      @if (panneau() === 'aide') {
-        <div class="ab-panel">
-          <div class="ab-panel-head">{{ 'Aide et raccourcis' | t }}</div>
-          <div class="raccourci"><kbd>Alt</kbd> + <kbd>Q</kbd><span>{{ 'Rechercher une page, une tâche ou un article' | t }}</span></div>
-          <div class="raccourci"><kbd>Ctrl</kbd> + <kbd>K</kbd><span>{{ 'Rechercher (alternative)' | t }}</span></div>
-          <div class="raccourci"><kbd>{{ 'Échap' | t }}</kbd><span>{{ 'Fermer une fenêtre ou un menu' | t }}</span></div>
-          <div class="raccourci"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>{{ 'Entrée' | t }}</kbd><span>{{ 'Naviguer dans les listes de recherche' | t }}</span></div>
         </div>
       }
     </div>
@@ -105,7 +87,9 @@
 <!-- ================= Barre de navigation ================= -->
 <nav class="navbar no-print" [class.mobile-ouvert]="navMobile()">
   <span class="nb-societe">{{ 'Boutique {nom}' | t: { nom: app.nom() } }}</span>
-  <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">{{ 'Tableau de bord' | t }}</a>
+  @if (auth.estAdmin()) {
+    <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">{{ 'Tableau de bord' | t }}</a>
+  }
   @for (m of menusVisibles(); track m.id) {
     <div class="nb-menu">
       <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)">

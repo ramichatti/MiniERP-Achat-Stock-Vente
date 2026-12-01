@@ -2,15 +2,15 @@ package tn.darcraft.erp.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** Informations légales de la boutique, affichées sur les factures (préfixe darcraft.societe). */
+/**
+ * Valeurs initiales de l'identité de la boutique (préfixe darcraft.societe), copiées une seule fois
+ * dans les « Paramètres de l'application » : l'administrateur les modifie ensuite depuis l'application.
+ */
 @ConfigurationProperties(prefix = "darcraft.societe")
 public record SocieteProperties(
         String nom,
         String slogan,
-        String adresse,
-        String ville,
         String telephone,
         String email,
-        String matriculeFiscal,
-        String registreCommerce) {
+        String matriculeFiscal) {
 }

@@ -17,7 +17,7 @@ import java.math.BigDecimal;
 
 /**
  * Ligne de vente au comptoir. Les prix sont TTC (TVA incluse, comme le prix affiché en boutique) :
- * montant de ligne = prix unitaire x quantité - réduction (réduction globale de la ligne).
+ * montant de ligne = prix unitaire x quantité (pas de réduction sur les ventes).
  * La part HT / TVA est déduite pour les statistiques.
  */
 @Entity
@@ -49,18 +49,10 @@ public class LigneVente extends BaseEntity {
     @Column(nullable = false, precision = 12, scale = 3)
     private BigDecimal prixUnitaire;
 
-    /** Réduction en dinars sur le total de la ligne (ex. 3 x 25 = 75 - réduction 5 = 70). */
-    @Column(nullable = false, precision = 12, scale = 3)
-    private BigDecimal reduction = BigDecimal.ZERO;
-
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal tauxTva;
 
-    /** Réduction effectivement appliquée à la ligne. */
-    @Column(nullable = false, precision = 14, scale = 3)
-    private BigDecimal montantRemise;
-
-    /** Montant de ligne (TTC) = prix unitaire x quantité - réduction. */
+    /** Montant de ligne (TTC) = prix unitaire x quantité. */
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal montantTTC;
 
@@ -71,8 +63,7 @@ public class LigneVente extends BaseEntity {
     private BigDecimal montantTVA;
 
     public void calculer() {
-        this.montantTTC = Montants.montantApresReduction(prixUnitaire, quantite, reduction);
-        this.montantRemise = Montants.arrondir(Montants.brut(prixUnitaire, quantite).subtract(montantTTC));
+        this.montantTTC = Montants.brut(prixUnitaire, quantite);
         this.montantHT = Montants.htDepuisTtc(montantTTC, tauxTva);
         this.montantTVA = Montants.arrondir(montantTTC.subtract(montantHT));
     }

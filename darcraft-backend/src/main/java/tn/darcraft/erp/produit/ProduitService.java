@@ -34,13 +34,13 @@ public class ProduitService {
     private final MouvementStockRepository mouvementStockRepository;
 
     @Transactional(readOnly = true)
-    public PageResponse<ProduitResponse> rechercher(String q, Long categorieId, Boolean actif, Boolean enAlerte,
+    public PageResponse<ProduitResponse> rechercher(String q, Long categorieId, Boolean actif, Boolean enRupture,
                                                     int page, int size, String tri, String sens) {
         String champ = TRIS_AUTORISES.contains(tri) ? tri : "designation";
         Sort sort = Sort.by("desc".equalsIgnoreCase(sens) ? Sort.Direction.DESC : Sort.Direction.ASC, champ);
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), sort);
         return PageResponse.of(
-                repository.rechercher(Textes.normaliser(q), categorieId, actif, enAlerte, pageable),
+                repository.rechercher(Textes.normaliser(q), categorieId, actif, enRupture, pageable),
                 ProduitResponse::from);
     }
 
@@ -113,16 +113,34 @@ public class ProduitService {
     }
 
     private void appliquer(Produit p, ProduitRequest r) {
+        // Champs de la fiche article (écran) : toujours appliqués, un champ vidé est effacé.
         p.setDesignation(r.designation().trim());
         p.setDescription(Textes.normaliser(r.description()));
         p.setCategorie(categorieService.get(r.categorieId()));
-        p.setFournisseur(r.fournisseurId() == null ? null : fournisseurService.get(r.fournisseurId()));
-        p.setOrigine(Textes.normaliser(r.origine()));
-        p.setMatiere(Textes.normaliser(r.matiere()));
-        p.setUnite(Textes.normaliser(r.unite()) == null ? "Pièce" : r.unite().trim());
-        p.setPrixAchatHT(Montants.arrondir(r.prixAchatHT()));
-        p.setPrixVenteHT(Montants.arrondir(r.prixVenteHT()));
-        p.setTauxTva(r.tauxTva());
-        p.setStockMinimum(r.stockMinimum() == null ? 0 : r.stockMinimum());
+        p.setCouleur(Textes.normaliser(r.couleur()));
+        p.setDesign(Textes.normaliser(r.design()));
+        // Champs facultatifs : modifiés seulement s'ils sont envoyés. Ainsi, modifier la fiche n'efface ni le
+        // fournisseur (renseigné par le premier achat) ni le coût unitaire (CMUP calculé par les achats).
+        if (r.fournisseurId() != null) {
+            p.setFournisseur(fournisseurService.get(r.fournisseurId()));
+        }
+        if (r.origine() != null) {
+            p.setOrigine(Textes.normaliser(r.origine()));
+        }
+        if (r.matiere() != null) {
+            p.setMatiere(Textes.normaliser(r.matiere()));
+        }
+        if (Textes.normaliser(r.unite()) != null) {
+            p.setUnite(r.unite().trim());
+        }
+        if (r.prixAchatHT() != null) {
+            p.setPrixAchatHT(Montants.arrondir(r.prixAchatHT()));
+        }
+        if (r.prixVenteHT() != null) {
+            p.setPrixVenteHT(Montants.arrondir(r.prixVenteHT()));
+        }
+        if (r.tauxTva() != null) {
+            p.setTauxTva(r.tauxTva());
+        }
     }
 }

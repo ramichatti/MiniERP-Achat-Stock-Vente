@@ -20,7 +20,6 @@ public record CommandeAchatResponse(
         String fournisseurTelephone,
         LocalDate dateAchat,
         LocalDateTime dateReception,
-        BigDecimal totalRemise,
         BigDecimal montantTotal,
         String notes,
         String creePar,
@@ -36,7 +35,7 @@ public record CommandeAchatResponse(
         int articles = c.getLignes().stream().mapToInt(l -> l.getQuantite()).sum();
         return new CommandeAchatResponse(c.getId(), c.getNumero(), f.getId(), f.getCode(), f.getRaisonSociale(),
                 f.getMatriculeFiscal(), adresse, f.getTelephone(), c.getDateAchat(), c.getDateReception(),
-                c.getTotalRemise(), c.getMontantTotal(), c.getNotes(),
+                c.getMontantTotal(), c.getNotes(),
                 c.getCreePar() != null ? c.getCreePar().getNomComplet() : null,
                 c.getLignes().size(), articles, c.getCreatedAt(),
                 avecLignes ? c.getLignes().stream().map(LigneCommandeAchatResponse::from).toList() : List.of());

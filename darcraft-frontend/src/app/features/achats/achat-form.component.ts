@@ -4,7 +4,7 @@ import { Categorie, CommandeAchatRequest, Fournisseur, Produit } from '../../cor
 import { AchatService, CategorieService, FournisseurService, ProduitService } from '../../core/services/api.services';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-import { arrondi3, aujourdhuiIso, calculerLigneVente } from '../../core/utils';
+import { arrondi3, aujourdhuiIso } from '../../core/utils';
 import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { ItemLookupComponent } from '../../shared/item-lookup.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
@@ -19,13 +19,12 @@ interface LigneEdition {
   quantite: number;
   /** Prix unitaire d'achat (proposé : coût actuel de l'article). */
   prixUnitaire: number;
-  /** Réduction en dinars sur le total de la ligne. */
-  reduction: number;
 }
 
 /**
  * Nouvel achat (facture fournisseur) : même principe que la vente.
- * Pas de statut ni de TVA : l'achat est réceptionné dès l'enregistrement (entrée en stock + CMUP).
+ * Pas de statut, de TVA ni de réduction : montant de ligne = quantité x prix unitaire.
+ * L'achat est réceptionné dès l'enregistrement (entrée en stock + CMUP).
  */
 @Component({
   selector: 'dc-achat-form',
@@ -74,17 +73,12 @@ export class AchatFormComponent implements OnInit {
     });
   });
 
-  readonly calculs = computed(() =>
-    this.lignes().map((l) => (l.produit ? calculerLigneVente(l.prixUnitaire, l.quantite, l.reduction) : null)),
-  );
+  /** Montant de chaque ligne : quantité x prix unitaire (null pour une ligne vide). */
+  readonly montants = computed(() => this.lignes().map((l) => (l.produit ? arrondi3(l.prixUnitaire * l.quantite) : null)));
 
-  readonly totaux = computed(() => {
-    const c = this.calculs().filter((x) => !!x);
-    return {
-      reduction: arrondi3(c.reduce((s, x) => s + x!.remise, 0)),
-      total: arrondi3(c.reduce((s, x) => s + x!.montant, 0)),
-    };
-  });
+  readonly totaux = computed(() => ({
+    total: arrondi3(this.montants().reduce<number>((s, x) => s + (x ?? 0), 0)),
+  }));
 
   readonly articles = computed(() => this.lignesValides().reduce((s, l) => s + l.quantite, 0));
 
@@ -99,7 +93,7 @@ export class AchatFormComponent implements OnInit {
 
   ajouterLigne(activer = true): void {
     const cle = ++this.compteur;
-    this.lignes.update((l) => [...l, { cle, produit: null, quantite: 1, prixUnitaire: 0, reduction: 0 }]);
+    this.lignes.update((l) => [...l, { cle, produit: null, quantite: 1, prixUnitaire: 0 }]);
     if (activer) this.ligneActive.set(cle);
   }
 
@@ -119,7 +113,7 @@ export class AchatFormComponent implements OnInit {
       this.toast.info(t('« {article} » est déjà dans l’achat : quantité augmentée', { article: p.designation }));
       return;
     }
-    this.majLigne(cle, { produit: p, prixUnitaire: p.prixAchatHT, reduction: 0 });
+    this.majLigne(cle, { produit: p, prixUnitaire: p.prixAchatHT });
     this.ligneActive.set(cle);
     if (!this.fournisseurId() && p.fournisseurId) this.fournisseurId.set(p.fournisseurId);
     if (this.lignes().at(-1)?.cle === cle) this.ajouterLigne(false);
@@ -129,23 +123,12 @@ export class AchatFormComponent implements OnInit {
     this.lignes.update((l) => l.map((x) => (x.cle === cle ? { ...x, ...modif } : x)));
   }
 
-  /** Montant maximal de la réduction : prix unitaire x quantité. */
-  maxReduction(l: LigneEdition): number {
-    return arrondi3(l.prixUnitaire * l.quantite);
-  }
-
   majQuantite(l: LigneEdition, valeur: number): void {
-    const quantite = Math.max(1, Math.floor(valeur) || 1);
-    this.majLigne(l.cle, { quantite, reduction: Math.min(l.reduction, arrondi3(l.prixUnitaire * quantite)) });
+    this.majLigne(l.cle, { quantite: Math.max(1, Math.floor(valeur) || 1) });
   }
 
   majPrix(l: LigneEdition, valeur: number): void {
-    const prixUnitaire = Math.max(0, valeur || 0);
-    this.majLigne(l.cle, { prixUnitaire, reduction: Math.min(l.reduction, arrondi3(prixUnitaire * l.quantite)) });
-  }
-
-  majReduction(l: LigneEdition, valeur: number): void {
-    this.majLigne(l.cle, { reduction: Math.min(Math.max(valeur || 0, 0), this.maxReduction(l)) });
+    this.majLigne(l.cle, { prixUnitaire: arrondi3(Math.max(0, valeur || 0)) });
   }
 
   ajouterArticles(choix: ArticleChoisi[]): void {
@@ -156,7 +139,7 @@ export class AchatFormComponent implements OnInit {
       if (existante) {
         lignes = lignes.map((l) => (l === existante ? { ...l, quantite: l.quantite + c.quantite } : l));
       } else {
-        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaire: c.produit.prixAchatHT, reduction: 0 }];
+        lignes = [...lignes, { cle: ++this.compteur, produit: c.produit, quantite: c.quantite, prixUnitaire: c.produit.prixAchatHT }];
       }
     }
     this.lignes.set(lignes);
@@ -185,7 +168,6 @@ export class AchatFormComponent implements OnInit {
         produitId: l.produit!.id,
         quantite: l.quantite,
         prixUnitaire: l.prixUnitaire,
-        reduction: l.reduction,
       })),
     };
     this.enregistrement.set(true);

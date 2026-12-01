@@ -47,6 +47,8 @@ public class DashboardService {
         LocalDateTime debutMois = aujourdhui.withDayOfMonth(1).atStartOfDay();
         LocalDateTime debutMoisPrecedent = debutMois.minusMonths(1);
         LocalDateTime debut30Jours = aujourdhui.minusDays(29).atStartOfDay();
+        LocalDate premierDuMois = debutMois.toLocalDate();
+        LocalDate premierDeLAnnee = aujourdhui.withDayOfYear(1);
 
         BigDecimal caJour = venteRepository.sommeTTC(debutJour, demain);
         BigDecimal caMois = venteRepository.sommeTTC(debutMois, demain);
@@ -63,25 +65,44 @@ public class DashboardService {
                 ventesJour,
                 ventesMois,
                 panierMoyen,
-                Montants.arrondir(commandeAchatRepository.somme(debutMois.toLocalDate(), aujourdhui)),
-                commandeAchatRepository.compter(debutMois.toLocalDate(), aujourdhui),
+                Montants.arrondir(commandeAchatRepository.somme(premierDuMois, aujourdhui)),
+                Montants.arrondir(commandeAchatRepository.somme(premierDuMois.minusMonths(1), premierDuMois.minusDays(1))),
+                commandeAchatRepository.compter(premierDuMois, aujourdhui),
                 commandeAchatRepository.compter(aujourdhui, aujourdhui),
                 Montants.arrondir(produitRepository.valeurStockAchat()),
                 produitRepository.countByActifTrue(),
-                produitRepository.compterEnAlerte(),
                 produitRepository.compterEnRupture(),
                 fournisseurRepository.countByActifTrue(),
                 mouvementStockRepository.quantites(TypeMouvement.ENTREE_ACHAT, debutMois, demain),
                 mouvementStockRepository.quantites(TypeMouvement.SORTIE_VENTE, debutMois, demain),
+                Montants.arrondir(venteRepository.sommeTTC(premierDeLAnnee.atStartOfDay(), demain)),
+                Montants.arrondir(commandeAchatRepository.somme(premierDeLAnnee, aujourdhui)),
+                Montants.arrondir(venteRepository.sommeTotale()),
+                Montants.arrondir(commandeAchatRepository.sommeTotale()),
                 ventesParJour(debut30Jours, aujourdhui),
+                achatsParJour(debut30Jours.toLocalDate(), aujourdhui),
                 ligneVenteRepository.ventesParCategorie(debut30Jours),
                 ligneVenteRepository.topProduits(debut30Jours, PageRequest.of(0, 5)),
                 venteRepository.findTop6ByOrderByDateVenteDesc().stream().map(v -> VenteResponse.from(v, false)).toList(),
-                produitRepository.enAlerte().stream().limit(6).map(ProduitResponse::from).toList(),
+                produitRepository.enRupture().stream().limit(6).map(ProduitResponse::from).toList(),
                 commandeAchatRepository.findTop5ByOrderByDateAchatDescIdDesc().stream()
                         .map(c -> CommandeAchatResponse.from(c, false)).toList(),
                 mouvementStockRepository.findTop8ByOrderByDateMouvementDescIdDesc().stream()
                         .map(MouvementStockResponse::from).toList());
+    }
+
+    /** Montant des achats jour par jour sur les 30 derniers jours (jours sans achat = 0). */
+    private List<SerieDto> achatsParJour(LocalDate debut, LocalDate aujourdhui) {
+        Map<LocalDate, BigDecimal> parJour = new LinkedHashMap<>();
+        for (LocalDate d = debut; !d.isAfter(aujourdhui); d = d.plusDays(1)) {
+            parJour.put(d, BigDecimal.ZERO);
+        }
+        for (Object[] ligne : commandeAchatRepository.montantsDepuis(debut)) {
+            parJour.computeIfPresent((LocalDate) ligne[0], (k, v) -> v.add((BigDecimal) ligne[1]));
+        }
+        List<SerieDto> serie = new ArrayList<>();
+        parJour.forEach((jour, montant) -> serie.add(new SerieDto(jour.toString(), Montants.arrondir(montant))));
+        return serie;
     }
 
     /** Chiffre d'affaires TTC jour par jour sur les 30 derniers jours (jours sans vente = 0). */

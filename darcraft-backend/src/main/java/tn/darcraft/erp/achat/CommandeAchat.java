@@ -48,10 +48,6 @@ public class CommandeAchat extends BaseEntity {
     /** Date et heure de l'entrée en stock. */
     private LocalDateTime dateReception;
 
-    /** Total des réductions obtenues sur les lignes. */
-    @Column(nullable = false, precision = 14, scale = 3)
-    private BigDecimal totalRemise = BigDecimal.ZERO;
-
     /** Montant total = somme des montants de ligne. */
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal montantTotal = BigDecimal.ZERO;
@@ -74,12 +70,9 @@ public class CommandeAchat extends BaseEntity {
 
     public void recalculerTotaux() {
         BigDecimal total = BigDecimal.ZERO;
-        BigDecimal remise = BigDecimal.ZERO;
         for (LigneCommandeAchat l : lignes) {
             total = total.add(l.getMontantLigne());
-            remise = remise.add(l.getReduction());
         }
         this.montantTotal = Montants.arrondir(total);
-        this.totalRemise = Montants.arrondir(remise);
     }
 }

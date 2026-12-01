@@ -17,16 +17,6 @@ export function arrondi3(valeur: number): number {
   return Math.round((valeur + Number.EPSILON) * 1000) / 1000;
 }
 
-/**
- * Ligne de vente ou d'achat : montant de ligne = prix unitaire x quantité - réduction.
- * La réduction porte sur le total de la ligne. Exemple : 3 x 25 = 75, réduction 5 → 70.
- */
-export function calculerLigneVente(prixUnitaire: number, quantite: number, reduction: number) {
-  const brut = arrondi3(prixUnitaire * quantite);
-  const montant = arrondi3(Math.max(brut - (reduction || 0), 0));
-  return { brut, remise: arrondi3(brut - montant), montant };
-}
-
 /** Exécute fn après un délai d'inactivité (recherche à la frappe). */
 export function debounce<A extends unknown[]>(fn: (...args: A) => void, delai = 350): (...args: A) => void {
   let timer: ReturnType<typeof setTimeout> | undefined;

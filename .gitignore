@@ -57,3 +57,6 @@ tmp/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Sauvegardes locales de la base (contiennent des données et des mots de passe chiffrés)
+sauvegardes/

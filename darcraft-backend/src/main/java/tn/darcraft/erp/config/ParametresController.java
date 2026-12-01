@@ -10,23 +10,27 @@ import tn.darcraft.erp.application.ParametreApplication;
 import java.math.BigDecimal;
 
 /**
- * Paramètres de la boutique utilisés par le frontend (en-tête de facture, timbre fiscal).
- * Le nom et le slogan viennent des « Paramètres de l'application » modifiables par l'administrateur.
+ * Paramètres de la boutique utilisés par le frontend (en-tête des factures imprimées, timbre fiscal).
+ * Nom, description, matricule fiscal, email et téléphone viennent des « Paramètres de l'application »
+ * modifiables par l'administrateur.
  */
 @RestController
 @RequestMapping("/api/parametres")
 public class ParametresController {
 
-    public record ParametresResponse(SocieteProperties societe, BigDecimal timbreFiscal) {
+    /** Coordonnées de la boutique imprimées sur les factures. */
+    public record SocieteResponse(String nom, String description, String matriculeFiscal, String email,
+                                  String telephone) {
     }
 
-    private final SocieteProperties societe;
+    public record ParametresResponse(SocieteResponse societe, BigDecimal timbreFiscal) {
+    }
+
     private final ApplicationService applicationService;
     private final BigDecimal timbreFiscal;
 
-    public ParametresController(SocieteProperties societe, ApplicationService applicationService,
+    public ParametresController(ApplicationService applicationService,
                                 @Value("${darcraft.vente.timbre-fiscal:0}") BigDecimal timbreFiscal) {
-        this.societe = societe;
         this.applicationService = applicationService;
         this.timbreFiscal = timbreFiscal;
     }
@@ -34,8 +38,7 @@ public class ParametresController {
     @GetMapping
     public ParametresResponse parametres() {
         ParametreApplication app = applicationService.parametres();
-        SocieteProperties s = new SocieteProperties(app.getNom(), app.getSlogan(), societe.adresse(), societe.ville(),
-                societe.telephone(), societe.email(), societe.matriculeFiscal(), societe.registreCommerce());
-        return new ParametresResponse(s, timbreFiscal);
+        return new ParametresResponse(new SocieteResponse(app.getNom(), app.getSlogan(), app.getMatriculeFiscal(),
+                app.getEmail(), app.getTelephone()), timbreFiscal);
     }
 }

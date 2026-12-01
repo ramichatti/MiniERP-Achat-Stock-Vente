@@ -21,8 +21,9 @@ import tn.darcraft.erp.application.dto.ApplicationResponse;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Identité de l'application. Lecture publique (page de connexion) ;
- * modification du nom, du slogan et du logo réservée à l'administrateur.
+ * Identité de l'application. Lecture publique du nom, de la description et du logo (page de connexion) ;
+ * modification réservée à l'administrateur. Les coordonnées (MF, email, téléphone) ne sont lues
+ * que par les utilisateurs connectés, via /api/parametres.
  */
 @RestController
 @RequestMapping("/api/application")

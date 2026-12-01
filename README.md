@@ -17,8 +17,8 @@ Spring Boot 4 · Angular 21 · MySQL · JWT
 L'application couvre le cycle complet **fournisseur → stock → vente au comptoir** :
 
 1. **Achats** : l'utilisateur saisit la facture du fournisseur ; à la validation, les articles entrent **immédiatement** en stock (avec recalcul du coût moyen pondéré). Pas de statut, comme pour les ventes.
-2. **Stock** : il ne bouge que de deux façons, **+ à chaque achat** (« Entrée achat ») et **− à chaque vente** (« Sortie vente ») ; chaque écriture est tracée dans le journal ; alertes de seuil minimum, ruptures, valorisation.
-3. **Ventes (local)** : vente au comptoir validée immédiatement, prix TTC, réduction en dinars sur la ligne, **montant total = somme des lignes**, **montant en toutes lettres**, impression A4.
+2. **Stock** : il ne bouge que de deux façons, **+ à chaque achat** (« Entrée achat ») et **− à chaque vente** (« Sortie vente ») ; chaque écriture est tracée dans le journal ; deux états seulement : **Disponible** ou **Rupture** (stock à 0) ; valorisation.
+3. **Ventes (local)** : vente au comptoir validée immédiatement, prix unitaire TTC saisi sur chaque ligne (sans réduction), **montant total = somme des lignes**, **montant en toutes lettres**, impression A4.
 
 L'interface reprend les codes de **Microsoft Dynamics 365 Business Central** (voir la section Interface ci-dessous).
 
@@ -30,11 +30,11 @@ Le projet est réalisé dans le cadre d'un **Projet de Fin d'Études (PFE)**.
 
 | Élément Business Central | Dans DarCraft |
 |---|---|
-| **Barre d'application** noire | Logo, recherche « Que voulez-vous faire ? » (**Alt+Q** / Ctrl+K), notifications de stock, paramètres, aide, profil |
-| **Barre de navigation** | « Boutique » + nom de l'application + menus Tableau de bord · Ventes · Achats · Stock · Administration |
-| **Tableau de bord** | Bandeau d'accueil (date, actualités du jour, actions rapides), 4 cartes d'indicateurs avec tendance, graphiques, activité du stock et listes |
-| **Connexion** | Page en deux panneaux : identité de la boutique (logo, slogan, atouts) et formulaire (icônes, afficher le mot de passe, alerte majuscules) |
-| **Pages de liste** | Barre de commandes (Nouveau, Modifier, Supprimer…), recherche, **vues** (Aujourd'hui, 7 jours, Sous le seuil…), filtres, grille avec ligne sélectionnée |
+| **Barre d'application** noire | Logo, recherche « Que voulez-vous faire ? » (**Alt+Q** / Ctrl+K), notifications de stock, paramètres (langue FR / EN), profil |
+| **Barre de navigation** | « Boutique » + nom de l'application + menus Tableau de bord · Ventes · Achats · Stock · Reporting · Administration |
+| **Tableau de bord** | Bandeau d'accueil (date, actualités du jour, actions rapides), 5 cartes d'indicateurs dont le **gain net**, graphique ventes / achats / gain net, bilan par période, activité du stock et listes |
+| **Connexion** | Page en deux panneaux : identité de la boutique (logo, description, atouts) et formulaire (icônes, afficher le mot de passe, alerte majuscules) |
+| **Pages de liste** | Barre de commandes (Nouveau, Modifier, Supprimer…), recherche, **vues** (Aujourd'hui, 7 jours, En rupture…), filtres, grille avec ligne sélectionnée |
 | **FactBox** | Volet de droite contextuel : détails de l'article, du fournisseur, lignes et totaux du document sélectionné |
 | **Fiches / documents** | **FastTabs** repliables (Général, Lignes, Paiement…), champs à **pointillés**, totaux en bas des lignes |
 | **Lignes de document** | Saisie du n° d'article avec **liste de recherche** (lookup), action **« Sélectionner des articles »** (choix multiple avec quantités) |
@@ -60,16 +60,20 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - Recherche, filtres actif/inactif, désactivation au lieu de suppression si le fournisseur a un historique.
 
 ### 📦 Produits & catégories
-- Catalogue avec référence, désignation, catégorie, fournisseur principal, **origine** (région artisanale), matière, unité.
+- **Fiche article simple**, la même à l'ajout et à la modification : **N° automatique** (`PRD-00001`), **nom**, **catégorie**, **description**, **couleur** et **design**.
+- En modification, la fiche affiche aussi en lecture seule ce qui vient des achats et des ventes : **fournisseur**, **coût unitaire (CMUP)** et **stock**. Modifier la fiche ne les change jamais.
+- La **liste des articles** affiche seulement N°, nom, description, catégorie, couleur et design. Coûts, prix, stock et état dépendent des achats : ils se consultent dans **État du stock** et dans la fiche article.
+- Couleur et design apparaissent aussi dans la FactBox, la recherche et le choix des articles dans les ventes et les achats (pour distinguer les variantes).
+- Le prix de vente de la fiche n'est qu'une **proposition** : à la vente, le prix unitaire est saisi sur chaque ligne.
 - Prix d'achat HT, prix de vente HT, **TVA (19 %, 13 %, 7 %, 0 %)**, calcul automatique du **prix TTC** et de la **marge**.
-- Stock minimum (seuil d'alerte), statut **Disponible / Stock faible / Rupture**. Un nouvel article commence à **0** : son stock arrive par un achat.
-- Recherche paginée côté serveur, tri, filtres par catégorie / alerte / actif.
+- Pas de stock de sécurité : l'état du stock est **Disponible** (stock > 0) ou **Rupture** (stock à 0). Un nouvel article commence à **0** (Rupture) : son stock arrive par un achat.
+- Recherche paginée côté serveur, tri, filtres par catégorie / actif (les articles à 0 se voient dans État du stock → « En rupture »).
 
 ### 🛒 Module Achats
 - Même principe que les ventes : **pas de statut**, tout achat saisi est **réceptionné** dès sa validation.
 - Menu Achats : **Nouvel achat**, **Factures d'achat**, **Achats du jour**, Fournisseurs.
-- Facture d'achat (`ACH-2026-00001`) multi-lignes : **Quantité · Prix unitaire · Réduction · Montant de ligne**, et un seul **Montant total** (pas de TVA ni HT / TTC).
-- La réduction est un montant en dinars sur **le total de la ligne** : `Montant de ligne = PU × Qté − réduction`.
+- Facture d'achat (`ACH-2026-00001`) multi-lignes : **Quantité · Prix unitaire · Montant de ligne**, et un seul **Montant total** (pas de TVA, ni HT / TTC, ni réduction).
+- `Montant de ligne = PU × Qté`.
 - À la validation : entrée en stock automatique + recalcul du **CMUP** (coût moyen unitaire pondéré) sur le coût net de la ligne.
 - Liste des factures d'achat : vues Tous / Aujourd'hui / 7 jours / 30 jours / Ce mois-ci, filtre fournisseur et dates, FactBox détails.
 - Suppression (admin), pour corriger une erreur : ses écritures « Entrée achat » sont retirées et les articles **sortent du stock**. Refusée si ces articles ont déjà été vendus.
@@ -83,29 +87,38 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - Verrou optimiste (`@Version`) sur les produits pour éviter les incohérences en cas d'accès simultanés.
 
 ### 💳 Module Ventes (boutique)
-- **Vente au comptoir** : lignes saisies par n° d'article (lookup) ou via « Sélectionner des articles », quantités, **réduction en dinars sur la ligne**, mode de paiement (espèces, carte, chèque, virement), contrôle du stock disponible.
+- **Vente au comptoir** : lignes saisies par n° d'article (lookup) ou via « Sélectionner des articles », quantités, **prix unitaire saisi par l'utilisateur** (proposé à partir du prix de vente de l'article, obligatoire et supérieur à 0), **sans réduction** (montant de ligne = quantité × prix unitaire), mode de paiement (espèces, carte, chèque, virement), contrôle du stock disponible.
+- Au choix d'un article (liste de recherche ou « Sélectionner des articles »), le **fournisseur** et le **coût unitaire** (CMUP) s'affichent à côté du prix de vente ; ils sont rappelés sous la description de la ligne (à l'écran seulement, pas sur la facture imprimée).
+- Le fournisseur d'un article ajouté sans fournisseur est renseigné automatiquement par son **premier achat**.
 - **Pas de statut ni de vente en attente** : toute vente enregistrée est validée et le stock est déduit immédiatement.
-- **Lignes simples** : Prix unitaire · Réduction · Montant de ligne = prix unitaire × quantité − réduction (la réduction porte sur le total de la ligne ; ex. 3 × 25 = 75 − 5 = 70).
+- **Lignes simples** : Quantité · Prix unitaire · Montant de ligne = quantité × prix unitaire (pas de réduction sur les ventes).
 - **Prix TTC (TVA incluse)** : comme le prix affiché en boutique ; seul le **Montant total** (= somme des montants de ligne) est affiché. La TVA est calculée en interne pour les statistiques.
-- **Facture** `FAC-2026-00001` imprimable : lignes, réductions, **montant total**, **« Arrêtée la présente facture à la somme de … »**.
+- **Facture** `FAC-2026-00001` imprimable : lignes, **montant total**, **« Arrêtée la présente facture à la somme de … »**.
 - Suppression (admin), pour corriger une erreur : ses écritures « Sortie vente » sont retirées et les articles **reviennent en stock**.
 - Historique des ventes : vues par période (aujourd'hui, 7 j, 30 j), recherche, FactBox avec lignes et totaux.
 
 ### 📈 Tableau de bord
 - Bandeau d'accueil : date, salutation, actualités du jour qui défilent, boutons **Nouvelle vente** / **Nouvel achat**.
-- 4 cartes d'indicateurs : **CA du mois** (tendance vs mois précédent + courbe 30 jours), **ventes du jour** (CA, panier moyen), **achats du mois** (montant, factures, pièces entrées), **valeur du stock** (ruptures / articles sous le seuil).
-- Graphiques **Chart.js** : CA des 30 derniers jours (total, moyenne, meilleur jour) et ventes par catégorie (anneau + légende en %).
-- **Activité du stock** : pièces entrées (+) / sorties (−) du mois et dernières écritures.
-- Top 5 des articles vendus, dernières ventes, derniers achats, articles à réapprovisionner (jauge stock / seuil + bouton « Acheter »).
+- 5 cartes d'indicateurs : **ventes du mois** (tendance vs mois précédent + courbe 30 jours), **achats du mois** (montant, factures, pièces entrées), **gain net du mois** (ventes − achats, en vert ou en rouge, écart avec le mois précédent), **ventes du jour** (CA, panier moyen), **valeur du stock** (articles en rupture).
+- **Gain net = ventes − achats** : ventes = montant TTC encaissé, achats = montant payé aux fournisseurs.
+- Graphique **Chart.js** des 30 derniers jours : **ventes** et **achats** jour par jour (barres) et **gain net cumulé** (courbe), avec les totaux de la période.
+- Carte **Bilan** : ventes, achats, gain net et marge (gain / ventes) pour **ce mois**, **cette année** ou **depuis le début**.
+- Ventes par catégorie (anneau + légende en %), top 5 des articles vendus, dernières ventes.
+- Derniers achats, **activité du stock** (entrées / sorties du mois et dernières écritures), articles en rupture (stock à 0 + bouton « Acheter »).
 
 ### ⚙️ Administration : gestion de l'application
-- Écran **Administration → Paramètres de l'application** (administrateur) : **nom de l'application**, **slogan** et **logo**.
+- Écran **Administration → Paramètres de l'application** (administrateur) : **logo**, **nom**, **description** de la boutique et coordonnées imprimées sur les factures : **matricule fiscal**, **email** et **téléphone**.
 - Le logo importé (PNG, JPEG ou GIF, 5 Mo max.) est redimensionné automatiquement et stocké en base ; bouton « Logo par défaut » pour revenir au logo DarCraft.
-- Le nom et le logo sont utilisés partout : barre d'application, barre de navigation, page de connexion, titre et icône de l'onglet, en-tête des factures de vente et d'achat.
+- Le nom et le logo sont utilisés partout : barre d'application, barre de navigation, page de connexion, titre et icône de l'onglet.
+- L'**en-tête des factures de vente et d'achat imprimées (PDF)** reprend le logo, le nom, la description, le matricule fiscal, le téléphone et l'email ; un aperçu s'affiche à côté du formulaire. Un champ laissé vide n'est pas imprimé.
+
+### 📊 Reporting (Power BI)
+- Menu **Reporting** (administrateur), à côté de Stock : **Dashboard Achat** et **Dashboard Vente**.
+- Les deux pages sont vides pour l'instant : le cadre de la page accueillera les tableaux de bord **Power BI** (`darcraft-frontend/src/app/features/reporting/`).
 
 ### 🌍 Langues : français / anglais
 - Toute l'application existe en **français** et en **anglais** : menus, pages, formulaires, messages, factures imprimées, montant en toutes lettres, titres des onglets.
-- Sélecteur **FR / EN** : barre d'application, page de connexion, menu Paramètres, menu du profil (sur téléphone) et page « Mon profil ». Le choix est mémorisé dans le navigateur.
+- Sélecteur **FR / EN** : page de connexion, menu Paramètres (roue dentée), menu du profil (avatar) et page « Mon profil ». Le choix est mémorisé dans le navigateur.
 - Les **dates, nombres et montants** suivent la langue : `1 234,500 DT` en français, `1,234.500 DT` en anglais.
 - Les **messages du backend** (erreurs, contrôles de saisie) sont traduits selon l'en-tête `Accept-Language` envoyé par l'application.
 - Les **données saisies** (noms des articles, fournisseurs, remarques…) restent telles qu'elles ont été saisies.
@@ -115,20 +128,25 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 
 ## 👥 Rôles et permissions
 
+L'**employé** ne voit que les **ventes**, les **factures d'achat** (consultation, sans saisie de nouvel achat), les **fournisseurs**, les **articles**, les **catégories** et l'**état du stock**. Il arrive directement sur les factures d'achat ; le tableau de bord, les écritures de stock et l'administration lui sont masqués.
+
 | Fonctionnalité | ADMIN | EMPLOYE |
 |---|:---:|:---:|
-| Tableau de bord | ✅ | ✅ |
-| Ventes : enregistrer (validation immédiate), imprimer | ✅ | ✅ |
+| Tableau de bord | ✅ | ❌ |
+| Ventes : consulter, enregistrer (validation immédiate), imprimer | ✅ | ✅ |
 | Ventes : supprimer (articles remis en stock) | ✅ | ❌ |
-| Achats : enregistrer (entrée en stock immédiate), imprimer | ✅ | ✅ |
+| Achats : consulter, imprimer | ✅ | ✅ |
+| Achats : enregistrer un nouvel achat (entrée en stock immédiate) | ✅ | ❌ |
 | Achats : supprimer (sortie du stock) | ✅ | ❌ |
-| Fournisseurs, produits, catégories : consulter | ✅ | ✅ |
-| Fournisseurs, produits, catégories : créer / modifier / supprimer | ✅ | ❌ |
-| Stock : consulter état et écritures | ✅ | ✅ |
+| Fournisseurs, articles, catégories : consulter | ✅ | ✅ |
+| Fournisseurs, articles, catégories : créer / modifier / supprimer | ✅ | ❌ |
+| Stock : état du stock et alertes | ✅ | ✅ |
+| Stock : écritures de stock (journal) | ✅ | ❌ |
+| Reporting : Dashboard Achat, Dashboard Vente | ✅ | ❌ |
 | Gestion des utilisateurs | ✅ | ❌ |
-| Paramètres de l'application (nom, slogan, logo) | ✅ | ❌ |
+| Paramètres de l'application (logo, nom, description, MF, email, téléphone) | ✅ | ❌ |
 
-Les droits sont appliqués **côté serveur** (`@PreAuthorize`, règles d'URL Spring Security) et reflétés **côté client** (menus, boutons, `adminGuard`).
+Les droits sont appliqués **côté serveur** (`@PreAuthorize`, règles d'URL Spring Security : un employé reçoit `403` sur `/api/dashboard`, `/api/stock/mouvements` et `POST /api/achats`) et reflétés **côté client** (menus, boutons, recherche, `adminGuard`, page d'accueil selon le rôle).
 
 ---
 
@@ -167,7 +185,7 @@ tn.darcraft.erp
 ├── produit       → Produit, Categorie
 ├── stock         → MouvementStock, TypeMouvement, StockService (point d'entrée unique du stock)
 ├── achat         → CommandeAchat, LigneCommandeAchat, AchatService (entrée en stock + CMUP)
-├── vente         → Vente, LigneVente, VenteService (sortie de stock, réductions, prix TTC)
+├── vente         → Vente, LigneVente, VenteService (sortie de stock, prix TTC saisi)
 └── dashboard     → indicateurs et statistiques
 ```
 
@@ -212,7 +230,6 @@ erDiagram
         decimal prixVenteHT
         decimal tauxTva
         int quantiteStock
-        int stockMinimum
     }
     COMMANDE_ACHAT {
         string numero UK
@@ -245,8 +262,8 @@ Les tables sont **générées automatiquement** par Hibernate (`spring.jpa.hiber
 | Règle | Détail |
 |---|---|
 | Monnaie | Dinar tunisien, **3 décimales (millimes)**, arrondi `HALF_UP` identique côté serveur et client |
-| Ligne de vente | Prix TTC : `Montant de ligne = PU × Qté − réduction` (réduction ≤ PU × Qté) ; part HT = montant / (1 + taux TVA) |
-| Ligne d'achat | `Montant de ligne = PU × Qté − réduction` (réduction ≤ PU × Qté), sans TVA ; montant total = somme des lignes |
+| Ligne de vente | Prix TTC saisi : `Montant de ligne = PU × Qté` (pas de réduction) ; part HT = montant / (1 + taux TVA) |
+| Ligne d'achat | `Montant de ligne = PU × Qté`, sans TVA ni réduction ; montant total = somme des lignes |
 | Montant total | Somme des montants de ligne. Droit de timbre désactivé par défaut (`darcraft.vente.timbre-fiscal=0.000`, mettre `1.000` pour l'ajouter) |
 | CMUP | À l'enregistrement de l'achat : `(stock × coût actuel + qté achetée × coût net) / (stock + qté achetée)`, coût net = montant de ligne / qté |
 | Stock | Ne change **que** par une écriture : **Entrée achat (+)** ou **Sortie vente (−)** ; jamais négatif ; stock = somme des écritures |
@@ -347,7 +364,7 @@ Fichier : `darcraft-backend/src/main/resources/application.properties`
 | `darcraft.demo-data` | `true` | Injection des données de démonstration au 1er démarrage |
 | `darcraft.vente.timbre-fiscal` | `0.000` | Droit de timbre ajouté à chaque vente (TND), 0 = désactivé |
 | `spring.servlet.multipart.max-file-size` | `5MB` | Taille maximale du logo importé |
-| `darcraft.societe.*` | DarCraft, Médina de Tunis… | En-tête des factures : nom, adresse, téléphone, MF, RC |
+| `darcraft.societe.*` | DarCraft, +216…, MF de démo | Valeurs initiales (nom, description, téléphone, email, MF), copiées une seule fois dans les Paramètres de l'application |
 
 Frontend : l'URL de l'API se trouve dans `darcraft-frontend/src/environments/environment*.ts`.
 
@@ -371,24 +388,24 @@ Les erreurs sont renvoyées au format `{ status, error, message, path, errors }`
 | POST/PUT/DELETE/PATCH | `/api/fournisseurs[/{id}[/actif]]` | Gérer | ADMIN |
 | GET | `/api/categories` | Lister (avec nombre de produits) | tous |
 | POST/PUT/DELETE | `/api/categories[/{id}]` | Gérer | ADMIN |
-| GET | `/api/produits?q=&categorieId=&actif=&enAlerte=&page=&size=&tri=&sens=` | Recherche paginée | tous |
+| GET | `/api/produits?q=&categorieId=&actif=&enRupture=&page=&size=&tri=&sens=` | Recherche paginée | tous |
 | GET | `/api/produits/selection` | Produits actifs (lignes de vente et d'achat) | tous |
 | POST/PUT/DELETE/PATCH | `/api/produits[/{id}[/actif]]` | Gérer | ADMIN |
 | GET | `/api/stock/resume` | Valorisation et compteurs | tous |
-| GET | `/api/stock/alertes` | Produits sous le seuil | tous |
-| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=` | Écritures de stock (`type` = `ENTREE_ACHAT` ou `SORTIE_VENTE`) | tous |
+| GET | `/api/stock/alertes` | Produits en rupture (stock à 0) | tous |
+| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=` | Écritures de stock (`type` = `ENTREE_ACHAT` ou `SORTIE_VENTE`) | ADMIN |
 | GET | `/api/achats?q=&fournisseurId=&du=&au=&page=` | Factures d'achat paginées | tous |
 | GET | `/api/achats/{id}` | Détail d'un achat | tous |
-| POST | `/api/achats` | Enregistrer un achat → entrée en stock + CMUP | tous |
+| POST | `/api/achats` | Enregistrer un achat → entrée en stock + CMUP | ADMIN |
 | DELETE | `/api/achats/{id}?motif=` | Supprimer un achat → sortie du stock | ADMIN |
 | GET | `/api/ventes?q=&du=&au=&page=` | Ventes paginées | tous |
 | GET | `/api/ventes/{id}` | Détail d'une vente | tous |
 | POST | `/api/ventes` | Enregistrer une vente (validée, stock déduit) | tous |
 | DELETE | `/api/ventes/{id}?motif=` | Supprimer → écritures retirées, articles remis en stock | ADMIN |
-| GET | `/api/dashboard` | Indicateurs du tableau de bord | tous |
-| GET | `/api/parametres` | Infos boutique (nom et slogan de l'application) | tous |
-| GET | `/api/application` · `/api/application/logo` | Nom, slogan et logo de l'application | public |
-| PUT | `/api/application` | Modifier le nom et le slogan | ADMIN |
+| GET | `/api/dashboard` | Indicateurs du tableau de bord (ventes, achats et totaux pour le gain net) | ADMIN |
+| GET | `/api/parametres` | Coordonnées de la boutique pour les factures (nom, description, MF, email, téléphone) | tous |
+| GET | `/api/application` · `/api/application/logo` | Nom, description et logo de l'application | public |
+| PUT | `/api/application` | Modifier le nom, la description, le MF, l'email et le téléphone | ADMIN |
 | POST / DELETE | `/api/application/logo` | Importer un logo (PNG, JPEG, GIF) / revenir au logo par défaut | ADMIN |
 
 Exemple :
@@ -435,7 +452,7 @@ PFE_WissemChamakhi/
 cd darcraft-backend; .\mvnw.cmd test
 ```
 
-Tests unitaires des calculs monétaires (HT, réduction sur la ligne, TVA, TTC, arrondi au millime), du CMUP et des messages FR / EN de l'API.
+Tests unitaires des calculs monétaires (HT, montant de ligne, TVA, TTC, arrondi au millime), du CMUP et des messages FR / EN de l'API.
 
 ```powershell
 cd darcraft-frontend; npx ng build

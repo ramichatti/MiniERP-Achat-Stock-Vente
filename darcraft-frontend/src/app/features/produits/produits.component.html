@@ -14,23 +14,26 @@
       <button class="cmd danger" [disabled]="!selection()" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
       <button class="cmd" [disabled]="!selection()" (click)="basculer(selection()!)">
         <i class="bi" [class.bi-toggle-on]="selection()?.actif !== false" [class.bi-toggle-off]="selection()?.actif === false"></i>
-        {{ selection()?.actif === false ? 'Activer' : 'Désactiver' }}
+        {{ (selection()?.actif === false ? 'Activer' : 'Désactiver') | t }}
       </button>
       <span class="cmd-sep"></span>
     }
-    <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
-    <a class="cmd" routerLink="/achats/nouveau"><i class="bi bi-cart-plus"></i> {{ 'Réapprovisionner' | t }}</a>
+    @if (auth.estAdmin()) {
+      <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
+    }
+    @if (auth.estAdmin()) {
+      <a class="cmd" routerLink="/achats/nouveau"><i class="bi bi-cart-plus"></i> {{ 'Réapprovisionner' | t }}</a>
+    }
     <a class="cmd" routerLink="/categories"><i class="bi bi-tags"></i> {{ 'Catégories' | t }}</a>
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
-      <input [placeholder]="'Rechercher (n°, description, origine…)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
+      <input [placeholder]="'Rechercher (n°, nom, description, couleur…)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
     </div>
   </div>
 
   <div class="views">
     <button [class.active]="vue() === 'actifs'" (click)="changerVue('actifs')">{{ 'Tous les articles' | t }}</button>
-    <button [class.active]="vue() === 'alertes'" (click)="changerVue('alertes')">{{ 'Sous le seuil de stock' | t }}</button>
     <button [class.active]="vue() === 'inactifs'" (click)="changerVue('inactifs')">{{ 'Désactivés' | t }}</button>
   </div>
 
@@ -53,33 +56,25 @@
           <thead>
             <tr>
               <th class="sortable" (click)="trier('reference')">{{ 'N°' | t }} <i [class]="iconeTri('reference')"></i></th>
-              <th class="sortable" (click)="trier('designation')">{{ 'Description' | t }} <i [class]="iconeTri('designation')"></i></th>
+              <th class="sortable" (click)="trier('designation')">{{ 'Nom' | t }} <i [class]="iconeTri('designation')"></i></th>
+              <th>{{ 'Description' | t }}</th>
               <th>{{ 'Catégorie' | t }}</th>
-              <th>{{ 'Origine' | t }}</th>
-              <th class="num sortable" (click)="trier('prixAchatHT')">{{ 'Coût unitaire' | t }} <i [class]="iconeTri('prixAchatHT')"></i></th>
-              <th class="num sortable" (click)="trier('prixVenteHT')">{{ 'Prix unitaire HT' | t }} <i [class]="iconeTri('prixVenteHT')"></i></th>
-              <th class="num">{{ 'Prix TTC' | t }}</th>
-              <th class="num sortable" (click)="trier('quantiteStock')">{{ 'Stock' | t }} <i [class]="iconeTri('quantiteStock')"></i></th>
-              <th>{{ 'État' | t }}</th>
+              <th>{{ 'Couleur' | t }}</th>
+              <th>{{ 'Design' | t }}</th>
             </tr>
           </thead>
           <tbody>
             @for (p of resultat()?.content ?? []; track p.id) {
               <tr [class.selected]="selection()?.id === p.id" [class.inactive]="!p.actif" (click)="selection.set(p)" (dblclick)="auth.estAdmin() && ouvrir(p)">
                 <td><span class="link mono" (click)="auth.estAdmin() && ouvrir(p)">{{ p.reference }}</span></td>
-                <td>{{ p.designation }}</td>
+                <td class="fw-600">{{ p.designation }}</td>
+                <td class="text-muted desc-courte" [title]="p.description ?? ''">{{ p.description ?? '' }}</td>
                 <td class="text-muted">{{ p.categorieNom }}</td>
-                <td class="text-muted">{{ p.origine ?? '' }}</td>
-                <td class="num">{{ p.prixAchatHT | tnd: false }}</td>
-                <td class="num">{{ p.prixVenteHT | tnd: false }}</td>
-                <td class="num">{{ p.prixVenteTTC | tnd: false }}</td>
-                <td class="num"><span class="stock-pill" [class]="'stock-pill stock-' + p.statutStock">{{ p.quantiteStock }}</span></td>
-                <td>
-                  @if (p.actif) { <dc-badge domaine="stock" [valeur]="p.statutStock" /> } @else { <span class="badge badge-neutral">{{ 'Désactivé' | t }}</span> }
-                </td>
+                <td class="text-muted">{{ p.couleur ?? '' }}</td>
+                <td class="text-muted">{{ p.design ?? '' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="9"><div class="empty"><i class="bi bi-box-seam"></i>{{ 'Aucun article à afficher' | t }}</div></td></tr>
+              <tr><td colspan="6"><div class="empty"><i class="bi bi-box-seam"></i>{{ 'Aucun article à afficher' | t }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -93,120 +88,69 @@
   </div>
 </div>
 
-<!-- ================= Fiche article ================= -->
-<dc-modal [ouvert]="modalOuvert()" [titre]="edition() ? ('Fiche article {ref}' | t: { ref: edition()!.reference }) : 'Nouvel article'" taille="lg" (fermer)="modalOuvert.set(false)">
+<!-- ================= Fiche article (ajout et modification) ================= -->
+<dc-modal [ouvert]="modalOuvert()" [titre]="edition() ? ('Fiche article {ref}' | t: { ref: edition()!.reference }) : 'Nouvel article'" taille="md" (fermer)="modalOuvert.set(false)">
   <form [formGroup]="form" (ngSubmit)="enregistrer()" id="form-produit">
-    <dc-fasttab titre="Général" [resume]="form.controls.designation.value">
-      <div class="bc-fields">
-        <div class="bc-field">
-          <span class="lbl">{{ 'N°' | t }}</span>
-          <div class="val"><input class="input mono" formControlName="reference" [placeholder]="'Automatique' | t" /></div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Catégorie' | t }} <span class="req">*</span></span>
-          <div class="val">
-            <select class="input" formControlName="categorieId">
-              <option [ngValue]="null"></option>
-              @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
-            </select>
-          </div>
-        </div>
-        <div class="bc-field full">
-          <span class="lbl" style="flex-basis: 21%; max-width: 21%">{{ 'Description' | t }} <span class="req">*</span></span>
-          <div class="val">
-            <input class="input" formControlName="designation" [placeholder]="'ex : Plat décoratif Nabeul Ø40 cm' | t" />
-            @if (form.controls.designation.touched && form.controls.designation.invalid) { <div class="field-error">{{ 'La description est obligatoire' | t }}</div> }
-          </div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Fournisseur' | t }}</span>
-          <div class="val">
-            <select class="input" formControlName="fournisseurId">
-              <option [ngValue]="null"></option>
-              @for (f of fournisseurs(); track f.id) { <option [ngValue]="f.id">{{ f.raisonSociale }}</option> }
-            </select>
-          </div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Unité de base' | t }}</span>
-          <div class="val">
-            <select class="input" formControlName="unite">
-              @for (u of unites; track u) { <option [value]="u">{{ u | t }}</option> }
-            </select>
-          </div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Origine' | t }}</span>
-          <div class="val"><input class="input" formControlName="origine" [placeholder]="'Nabeul, Kairouan, Djerba…' | t" /></div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Matière' | t }}</span>
-          <div class="val"><input class="input" formControlName="matiere" [placeholder]="'Argile, laine, cuivre…' | t" /></div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Bloqué' | t }}</span>
-          <div class="val"><label class="switch"><input type="checkbox" [checked]="!form.controls.actif.value" (change)="form.controls.actif.setValue(!$any($event.target).checked)" /> {{ 'Non disponible à la vente' | t }}</label></div>
+    <div class="bc-fields col-1">
+      <div class="bc-field">
+        <span class="lbl">{{ 'N°' | t }}</span>
+        <div class="val ro mono" [class.text-muted]="!edition()">{{ edition()?.reference ?? ('Automatique' | t) }}</div>
+      </div>
+      <div class="bc-field">
+        <span class="lbl">{{ 'Nom' | t }} <span class="req">*</span></span>
+        <div class="val"><input class="input" formControlName="designation" maxlength="150" [placeholder]="'ex : Plat décoratif Nabeul Ø40 cm' | t" /></div>
+      </div>
+      @if (form.controls.designation.touched && form.controls.designation.invalid) {
+        <div class="field-error">{{ 'Le nom est obligatoire' | t }}</div>
+      }
+      <div class="bc-field">
+        <span class="lbl">{{ 'Catégorie' | t }} <span class="req">*</span></span>
+        <div class="val">
+          <select class="input" formControlName="categorieId">
+            <option [ngValue]="null"></option>
+            @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
+          </select>
         </div>
       </div>
       @if (form.controls.categorieId.touched && form.controls.categorieId.invalid) {
         <div class="field-error">{{ 'La catégorie est obligatoire' | t }}</div>
       }
-    </dc-fasttab>
+      <div class="bc-field top">
+        <span class="lbl">{{ 'Description' | t }}</span>
+        <div class="val"><textarea class="input" formControlName="description" rows="3" maxlength="1000" [placeholder]="'ex : Plat peint à la main, motifs floraux bleus et jaunes' | t"></textarea></div>
+      </div>
+      <div class="bc-field">
+        <span class="lbl">{{ 'Couleur' | t }}</span>
+        <div class="val"><input class="input" formControlName="couleur" maxlength="50" [placeholder]="'ex : Bleu, rouge et or, naturel…' | t" /></div>
+      </div>
+      <div class="bc-field">
+        <span class="lbl">{{ 'Design' | t }}</span>
+        <div class="val"><input class="input" formControlName="design" maxlength="80" [placeholder]="'ex : Berbère, fleuri, géométrique…' | t" /></div>
+      </div>
+    </div>
 
-    <dc-fasttab titre="Prix et vente" [resume]="(apercu().ttc | tnd) + ' TTC'">
-      <div class="bc-fields">
-        <div class="bc-field">
-          <span class="lbl">{{ 'Coût unitaire HT' | t }} <span class="req">*</span></span>
-          <div class="val"><input class="input num" type="number" step="0.001" min="0" formControlName="prixAchatHT" /></div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Prix unitaire HT' | t }} <span class="req">*</span></span>
-          <div class="val"><input class="input num" type="number" step="0.001" min="0" formControlName="prixVenteHT" /></div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Taux TVA' | t }}</span>
-          <div class="val">
-            <select class="input" formControlName="tauxTva">
-              @for (t of tauxTva; track t) { <option [ngValue]="t">{{ t }} %</option> }
-            </select>
-          </div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Prix unitaire TTC' | t }}</span>
-          <div class="val ro fw-600">{{ apercu().ttc | tnd }}</div>
-        </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Marge bénéficiaire' | t }}</span>
-          <div class="val ro" [class.text-success]="apercu().marge > 0" [class.text-danger]="apercu().marge <= 0">
-            {{ apercu().marge | tnd }} ({{ apercu().tauxMarge | number: '1.0-1' }} %)
+    @if (edition(); as p) {
+      <!-- Lecture seule : mis à jour par les achats et les ventes -->
+      <div class="infos-article">
+        <div class="infos-titre">{{ 'Mis à jour par les achats et les ventes' | t }}</div>
+        <div class="bc-fields col-1">
+          <div class="bc-field"><span class="lbl">{{ 'Fournisseur' | t }}</span><div class="val ro">{{ p.fournisseurNom ?? '—' }}</div></div>
+          <div class="bc-field"><span class="lbl">{{ 'Coût unitaire (CMUP)' | t }}</span><div class="val ro">{{ p.prixAchatHT | tnd }}</div></div>
+          <div class="bc-field">
+            <span class="lbl">{{ 'Stock disponible' | t }}</span>
+            <div class="val ro fw-600">
+              {{ p.quantiteStock }}
+              <span [class]="p.quantiteStock > 0 ? 'text-success' : 'text-danger'"> · {{ (p.quantiteStock > 0 ? 'Disponible' : 'Rupture') | t }}</span>
+            </div>
           </div>
         </div>
       </div>
-    </dc-fasttab>
-
-    <dc-fasttab titre="Stock">
-      <div class="bc-fields">
-        <div class="bc-field">
-          <span class="lbl">{{ 'Stock de sécurité' | t }}</span>
-          <div class="val"><input class="input num" type="number" min="0" formControlName="stockMinimum" /></div>
-        </div>
-        @if (!edition()) {
-          <div class="bc-field">
-            <span class="lbl">{{ 'Stock disponible' | t }}</span>
-            <div class="val ro text-muted">{{ '0 — le stock arrive par un achat' | t }}</div>
-          </div>
-        } @else {
-          <div class="bc-field">
-            <span class="lbl">{{ 'Stock disponible' | t }}</span>
-            <div class="val ro fw-600">{{ edition()!.quantiteStock }}</div>
-          </div>
-        }
-        <div class="bc-field full top">
-          <span class="lbl" style="flex-basis: 21%; max-width: 21%">{{ 'Remarques' | t }}</span>
-          <div class="val"><textarea class="input" formControlName="description" rows="2"></textarea></div>
-        </div>
+    } @else if (!categories().length) {
+      <div class="alert alert-warning mt-3">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>{{ 'Aucune catégorie : créez d’abord une catégorie d’articles.' | t }} <a routerLink="/categories" (click)="modalOuvert.set(false)">{{ 'Catégories' | t }}</a></span>
       </div>
-    </dc-fasttab>
+    }
   </form>
   <div modal-footer>
     <button class="btn btn-primary" type="submit" form="form-produit" [disabled]="enregistrement()">{{ 'OK' | t }}</button>

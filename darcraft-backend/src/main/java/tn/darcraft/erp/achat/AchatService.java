@@ -85,6 +85,10 @@ public class AchatService {
         for (LigneCommandeAchat ligne : achat.getLignes()) {
             Produit produit = ligne.getProduit();
             produit.setPrixAchatHT(calculerCmup(produit, ligne.getQuantite(), ligne.getCoutUnitaireNet()));
+            // Article ajouté sans fournisseur (ajout simple) : son premier fournisseur d'achat devient son fournisseur.
+            if (produit.getFournisseur() == null) {
+                produit.setFournisseur(fournisseur);
+            }
             stockService.enregistrer(produit, TypeMouvement.ENTREE_ACHAT, ligne.getQuantite(), achat.getNumero(),
                     "Achat " + achat.getNumero() + " - " + fournisseur.getRaisonSociale(), utilisateur, date);
         }
@@ -120,19 +124,10 @@ public class AchatService {
     private void remplirLignes(CommandeAchat achat, List<LigneCommandeAchatRequest> lignes) {
         for (LigneCommandeAchatRequest l : lignes) {
             Produit produit = produitService.get(l.produitId());
-            BigDecimal prix = Montants.arrondir(l.prixUnitaire());
-            BigDecimal reduction = Montants.arrondir(l.reduction());
-            BigDecimal brut = Montants.brut(prix, l.quantite());
-            if (reduction.compareTo(brut) > 0) {
-                throw new BusinessException(
-                        "La réduction ({0} DT) ne peut pas dépasser le montant de la ligne ({1} DT) pour « {2} »",
-                        reduction, brut, produit.getDesignation());
-            }
             LigneCommandeAchat ligne = new LigneCommandeAchat();
             ligne.setProduit(produit);
             ligne.setQuantite(l.quantite());
-            ligne.setPrixUnitaire(prix);
-            ligne.setReduction(reduction);
+            ligne.setPrixUnitaire(Montants.arrondir(l.prixUnitaire()));
             ligne.calculer();
             achat.ajouterLigne(ligne);
         }

@@ -43,6 +43,15 @@ class MessagesTest {
     }
 
     @Test
+    void prixUnitaireASaisir() {
+        BusinessException e = new BusinessException("Saisissez le prix unitaire de « {0} » ({1})", "Plat", "PRD-00001");
+        LocaleContextHolder.setLocale(Locale.FRENCH);
+        assertEquals("Saisissez le prix unitaire de « Plat » (PRD-00001)", e.getMessageTraduit());
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+        assertEquals("Enter the unit price of “Plat” (PRD-00001)", e.getMessageTraduit());
+    }
+
+    @Test
     void texteInconnuResteEnFrancais() {
         LocaleContextHolder.setLocale(Locale.ENGLISH);
         assertEquals("Texte sans traduction", Messages.traduire("Texte sans traduction"));

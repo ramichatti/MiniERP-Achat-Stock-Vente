@@ -61,7 +61,6 @@
                 <th>{{ 'Description' | t }}</th>
                 <th class="num" style="width: 90px">{{ 'Quantité' | t }}</th>
                 <th class="num" style="width: 120px">{{ 'Prix unitaire' | t }}</th>
-                <th class="num" style="width: 120px" [title]="'Montant en dinars retiré du total de la ligne' | t">{{ 'Réduction' | t }}</th>
                 <th class="num" style="width: 130px">{{ 'Montant de ligne' | t }}</th>
                 <th style="width: 36px"></th>
               </tr>
@@ -72,7 +71,7 @@
                   <td><dc-item-lookup [produits]="produitsTries()" [produit]="l.produit" mode="achat" (choix)="choisirProduit(l.cle, $event)" /></td>
                   @if (l.produit; as p) {
                     <td>
-                      {{ p.designation }}
+                      {{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }
                       @if (fournisseurId() && p.fournisseurId && p.fournisseurId !== fournisseurId()) {
                         <div class="cell-sub">{{ 'Fournisseur habituel : {nom}' | t: { nom: p.fournisseurNom } }}</div>
                       }
@@ -85,14 +84,10 @@
                       <input class="cell-input num" type="number" min="0" step="0.5" [value]="l.prixUnitaire" [attr.aria-label]="'Prix unitaire' | t"
                         (input)="majPrix(l, +$any($event.target).value)" />
                     </td>
-                    <td>
-                      <input class="cell-input num" type="number" min="0" step="0.5" [max]="maxReduction(l)" [value]="l.reduction" [attr.aria-label]="'Réduction sur la ligne' | t"
-                        (input)="majReduction(l, +$any($event.target).value)" />
-                    </td>
-                    <td class="num fw-600">{{ calculs()[i] ? (calculs()[i]!.montant | tnd: false) : '' }}</td>
+                    <td class="num fw-600">{{ montants()[i] !== null ? (montants()[i]! | tnd: false) : '' }}</td>
                     <td><button class="btn-icon danger" (click)="$event.stopPropagation(); supprimerLigne(l.cle)" [attr.aria-label]="'Supprimer la ligne' | t"><i class="bi bi-x-lg"></i></button></td>
                   } @else {
-                    <td colspan="6" class="text-muted small">{{ 'Saisissez le n° ou le nom d’un article pour ajouter une ligne.' | t }}</td>
+                    <td colspan="5" class="text-muted small">{{ 'Saisissez le n° ou le nom d’un article pour ajouter une ligne.' | t }}</td>
                   }
                 </tr>
               }
@@ -110,7 +105,6 @@
       <dc-factbox titre="Statistiques de l’achat">
         <div class="fb-row"><span>{{ 'Lignes' | t }}</span><span>{{ lignesValides().length }}</span></div>
         <div class="fb-row"><span>{{ 'Articles' | t }}</span><span>{{ articles() }}</span></div>
-        <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>{{ totaux().reduction | tnd }}</span></div>
         <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ totaux().total | tnd }}</span></div>
         <div class="small text-muted" style="padding: 6px 0 2px">{{ 'À la validation, les articles entrent en stock et leur coût moyen (CMUP) est recalculé.' | t }}</div>
       </dc-factbox>

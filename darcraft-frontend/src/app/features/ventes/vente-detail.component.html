@@ -43,7 +43,6 @@
                   <th>{{ 'Description' | t }}</th>
                   <th class="num">{{ 'Quantité' | t }}</th>
                   <th class="num">{{ 'Prix unitaire' | t }}</th>
-                  <th class="num">{{ 'Réduction' | t }}</th>
                   <th class="num">{{ 'Montant de ligne' | t }}</th>
                 </tr>
               </thead>
@@ -54,7 +53,6 @@
                     <td>{{ l.designation }}</td>
                     <td class="num">{{ l.quantite }}</td>
                     <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
-                    <td class="num">{{ l.reduction > 0 ? (l.reduction | tnd: false) : '' }}</td>
                     <td class="num fw-600">{{ l.montantLigne | tnd: false }}</td>
                   </tr>
                 }
@@ -74,7 +72,6 @@
         <dc-factbox titre="Statistiques">
           <div class="fb-row"><span>{{ 'Lignes' | t }}</span><span>{{ v.nombreLignes }}</span></div>
           <div class="fb-row"><span>{{ 'Articles' | t }}</span><span>{{ v.nombreArticles }}</span></div>
-          <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>{{ v.totalRemise | tnd }}</span></div>
           <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ v.totalTTC | tnd }}</span></div>
         </dc-factbox>
         <dc-factbox titre="Montant en lettres">
@@ -92,10 +89,15 @@
         @if (parametres(); as p) {
           <div>
             <div class="doc-societe">{{ p.societe.nom }}</div>
-            @if (p.societe.slogan) { <div>{{ p.societe.slogan | t }}</div> }
-            <div>{{ p.societe.adresse }}, {{ p.societe.ville }}</div>
-            <div>{{ 'Tél.' | t }} {{ p.societe.telephone }} · {{ p.societe.email }}</div>
-            <div>{{ 'MF' | t }} : {{ p.societe.matriculeFiscal }} · {{ 'RC' | t }} : {{ p.societe.registreCommerce }}</div>
+            @if (p.societe.description) { <div>{{ p.societe.description | t }}</div> }
+            @if (p.societe.matriculeFiscal) { <div>{{ 'MF' | t }} : {{ p.societe.matriculeFiscal }}</div> }
+            @if (p.societe.telephone || p.societe.email) {
+              <div>
+                @if (p.societe.telephone) { {{ 'Tél.' | t }} {{ p.societe.telephone }} }
+                @if (p.societe.telephone && p.societe.email) { · }
+                {{ p.societe.email }}
+              </div>
+            }
           </div>
         }
       </div>
@@ -112,7 +114,7 @@
       <thead>
         <tr>
           <th>{{ 'Réf.' | t }}</th><th>{{ 'Désignation' | t }}</th><th class="num">{{ 'Qté' | t }}</th><th class="num">{{ 'Prix unitaire' | t }}</th>
-          <th class="num">{{ 'Réduction' | t }}</th><th class="num">{{ 'Montant de ligne' | t }}</th>
+          <th class="num">{{ 'Montant de ligne' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -122,7 +124,6 @@
             <td>{{ l.designation }}</td>
             <td class="num">{{ l.quantite }}</td>
             <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
-            <td class="num">{{ l.reduction > 0 ? '−' + (l.reduction | tnd: false) : '—' }}</td>
             <td class="num">{{ l.montantLigne | tnd: false }}</td>
           </tr>
         }
@@ -139,7 +140,7 @@
     </div>
 
     <div class="doc-pied">
-      {{ 'Merci pour votre visite !' | t }} — {{ parametres()?.societe?.nom }}{{ parametres()?.societe?.slogan ? ' · ' + (parametres()?.societe?.slogan | t) : '' }}<br />
+      {{ 'Merci pour votre visite !' | t }} — {{ parametres()?.societe?.nom }}<br />
       {{ 'Les articles artisanaux sont uniques : de légères variations de forme et de couleur font leur authenticité.' | t }}
     </div>
   </div>

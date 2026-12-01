@@ -241,6 +241,12 @@ table.lignes tr.vide td {
   font-weight: 700;
 }
 
+/* Prix unitaire de vente encore à saisir */
+.cell-input.prix-manquant {
+  border-color: var(--bc-red-bar);
+  background: var(--bc-red-bg);
+}
+
 .alerte-stock {
   color: var(--bc-red-bar);
   font-size: 12px;

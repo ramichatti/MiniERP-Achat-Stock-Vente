@@ -23,7 +23,7 @@ export class EtatStockComponent {
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
 
-  /** ?vue=alertes : n'affiche que les articles sous le seuil. */
+  /** ?vue=rupture : n'affiche que les articles en rupture (stock à 0). */
   readonly vueParam = input<string | undefined>(undefined, { alias: 'vue' });
 
   readonly resume = signal<StockResume | null>(null);
@@ -34,7 +34,7 @@ export class EtatStockComponent {
 
   readonly q = signal('');
   readonly categorieId = signal<number | null>(null);
-  readonly enAlerte = signal(false);
+  readonly enRupture = signal(false);
   readonly page = signal(0);
   readonly taille = 15;
 
@@ -47,9 +47,9 @@ export class EtatStockComponent {
   constructor() {
     this.categorieService.lister().subscribe((l) => this.categories.set(l));
     effect(() => {
-      const alertes = this.vueParam() === 'alertes';
+      const rupture = this.vueParam() === 'rupture';
       untracked(() => {
-        this.enAlerte.set(alertes);
+        this.enRupture.set(rupture);
         this.page.set(0);
         this.charger();
       });
@@ -68,7 +68,7 @@ export class EtatStockComponent {
         q: this.q(),
         categorieId: this.categorieId(),
         actif: true,
-        enAlerte: this.enAlerte() || null,
+        enRupture: this.enRupture() || null,
         page: this.page(),
         size: this.taille,
         tri: 'quantiteStock',
@@ -102,7 +102,7 @@ export class EtatStockComponent {
 
   ecritures(): void {
     const p = this.selection();
-    if (p) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.reference } });
+    if (p && this.auth.estAdmin()) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.reference } });
   }
 
 }

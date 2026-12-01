@@ -49,7 +49,7 @@ export class LoginComponent {
     this.auth.login(username, password).subscribe({
       next: (r) => {
         this.toast.success(t('Bienvenue, {prenom} !', { prenom: r.utilisateur.prenom }));
-        this.router.navigate(['/tableau-de-bord']);
+        this.router.navigate([this.auth.accueil()]);
       },
       error: (err: HttpErrorResponse) => {
         this.chargement.set(false);

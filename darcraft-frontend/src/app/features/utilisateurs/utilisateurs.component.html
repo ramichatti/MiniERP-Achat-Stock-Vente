@@ -15,7 +15,7 @@
     <button class="cmd" [disabled]="!selection()" (click)="ouvrirMdp(selection()!)"><i class="bi bi-key"></i> {{ 'Réinitialiser le mot de passe' | t }}</button>
     <button class="cmd" [disabled]="!selection() || estMoi(selection()!)" (click)="basculer(selection()!)">
       <i class="bi" [class.bi-person-check]="selection()?.actif === false" [class.bi-person-slash]="selection()?.actif !== false"></i>
-      {{ selection()?.actif === false ? 'Activer' : 'Désactiver' }}
+      {{ (selection()?.actif === false ? 'Activer' : 'Désactiver') | t }}
     </button>
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">

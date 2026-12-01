@@ -54,7 +54,6 @@
                 <th>{{ 'Description' | t }}</th>
                 <th class="num" style="width: 90px">{{ 'Quantité' | t }}</th>
                 <th class="num" style="width: 115px">{{ 'Prix unitaire' | t }}</th>
-                <th class="num" style="width: 120px" [title]="'Montant en dinars retiré du total de la ligne' | t">{{ 'Réduction' | t }}</th>
                 <th class="num" style="width: 130px">{{ 'Montant de ligne' | t }}</th>
                 <th style="width: 36px"></th>
               </tr>
@@ -67,7 +66,8 @@
                   </td>
                   @if (l.produit; as p) {
                     <td>
-                      {{ p.designation }}
+                      {{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }
+                      <div class="text-muted small">{{ 'Fournisseur' | t }} : {{ p.fournisseurNom ?? '—' }} · {{ 'Coût unitaire' | t }} : {{ p.prixAchatHT | tnd }}</div>
                       @if (l.quantite > p.quantiteStock) {
                         <div class="alerte-stock"><i class="bi bi-exclamation-triangle-fill"></i> {{ 'Stock disponible : {n}' | t: { n: p.quantiteStock } }}</div>
                       }
@@ -76,15 +76,15 @@
                       <input class="cell-input num" type="number" min="1" [value]="l.quantite" [attr.aria-label]="'Quantité' | t"
                         (input)="majQuantite(l, +$any($event.target).value)" />
                     </td>
-                    <td class="num">{{ p.prixVenteTTC | tnd: false }}</td>
                     <td>
-                      <input class="cell-input num" type="number" min="0" step="0.5" [max]="maxReduction(l)" [value]="l.reduction" [attr.aria-label]="'Réduction sur la ligne' | t"
-                        (input)="majReduction(l, +$any($event.target).value)" />
+                      <input class="cell-input num" type="number" min="0" step="0.5" [class.prix-manquant]="l.prixUnitaire <= 0"
+                        [value]="l.prixUnitaire || ''" [placeholder]="'Prix' | t" [attr.aria-label]="'Prix unitaire' | t"
+                        (input)="majPrix(l, +$any($event.target).value)" />
                     </td>
-                    <td class="num fw-600">{{ calculs()[i] ? (calculs()[i]!.montant | tnd: false) : '' }}</td>
+                    <td class="num fw-600">{{ montants()[i] !== null ? (montants()[i]! | tnd: false) : '' }}</td>
                     <td><button class="btn-icon danger" (click)="$event.stopPropagation(); supprimerLigne(l.cle)" [attr.aria-label]="'Supprimer la ligne' | t"><i class="bi bi-x-lg"></i></button></td>
                   } @else {
-                    <td colspan="6" class="text-muted small">{{ 'Saisissez le n° ou le nom d’un article pour ajouter une ligne.' | t }}</td>
+                    <td colspan="5" class="text-muted small">{{ 'Saisissez le n° ou le nom d’un article pour ajouter une ligne.' | t }}</td>
                   }
                 </tr>
               }
@@ -105,16 +105,18 @@
       <dc-factbox titre="Statistiques de la vente">
         <div class="fb-row"><span>{{ 'Lignes' | t }}</span><span>{{ lignesValides().length }}</span></div>
         <div class="fb-row"><span>{{ 'Articles' | t }}</span><span>{{ articles() }}</span></div>
-        <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>{{ totaux().reduction | tnd }}</span></div>
         <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ totaux().total | tnd }}</span></div>
+        @if (sansPrix().length) {
+          <div class="alert alert-warning mt-2"><i class="bi bi-pencil-square"></i><span>{{ '{n} ligne(s) sans prix unitaire : saisissez le prix.' | t: { n: sansPrix().length } }}</span></div>
+        }
         @if (ruptures().length) {
           <div class="alert alert-danger mt-2"><i class="bi bi-exclamation-octagon-fill"></i><span>{{ '{n} ligne(s) dépassent le stock disponible.' | t: { n: ruptures().length } }}</span></div>
         }
       </dc-factbox>
-      <dc-factbox titre="Comment fonctionne la réduction ?">
+      <dc-factbox titre="Comment saisir une vente ?">
         <div class="small text-muted" style="padding: 4px 0">
-          {{ 'Saisissez le montant en dinars retiré du total de la ligne.' | t }}<br />
-          {{ 'Exemple : 3 articles à 25 = 75, réduction 5 → montant de ligne 70.' | t }}<br />
+          {{ 'Choisissez l’article, la quantité et saisissez le prix unitaire.' | t }}<br />
+          {{ 'Montant de ligne = quantité × prix unitaire.' | t }}<br />
           {{ 'Montant total = somme des montants de ligne. Les prix sont TTC (TVA incluse).' | t }}
         </div>
       </dc-factbox>

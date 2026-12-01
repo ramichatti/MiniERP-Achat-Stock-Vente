@@ -4,7 +4,8 @@
 
 export type Role = 'ADMIN' | 'EMPLOYE';
 export type ModePaiement = 'ESPECES' | 'CARTE_BANCAIRE' | 'CHEQUE' | 'VIREMENT';
-export type StatutStock = 'DISPONIBLE' | 'ALERTE' | 'RUPTURE';
+/** Deux états : disponible (stock > 0) ou rupture (stock à 0). */
+export type StatutStock = 'DISPONIBLE' | 'RUPTURE';
 /** Le stock monte avec un achat (+) et descend avec une vente (−). */
 export type TypeMouvement = 'ENTREE_ACHAT' | 'SORTIE_VENTE';
 
@@ -93,6 +94,8 @@ export interface Produit {
   fournisseurNom: string | null;
   origine: string | null;
   matiere: string | null;
+  couleur: string | null;
+  design: string | null;
   unite: string;
   prixAchatHT: number;
   prixVenteHT: number;
@@ -101,27 +104,21 @@ export interface Produit {
   margeHT: number;
   tauxMarge: number;
   quantiteStock: number;
-  stockMinimum: number;
   valeurStock: number;
   statutStock: StatutStock;
   actif: boolean;
   createdAt: string;
 }
 
+/** Fiche article : nom, catégorie, description, couleur, design (les autres champs restent inchangés). */
 export interface ProduitRequest {
   reference: string | null;
+  /** Nom de l'article. */
   designation: string;
   description: string | null;
   categorieId: number | null;
-  fournisseurId: number | null;
-  origine: string | null;
-  matiere: string | null;
-  unite: string;
-  prixAchatHT: number;
-  prixVenteHT: number;
-  tauxTva: number;
-  stockMinimum: number;
-  actif: boolean;
+  couleur: string | null;
+  design: string | null;
 }
 
 // ---------- Stock ----------
@@ -147,12 +144,11 @@ export interface StockResume {
   valeurStockVente: number;
   totalArticles: number;
   nombreProduits: number;
-  produitsEnAlerte: number;
   produitsEnRupture: number;
 }
 
 // ---------- Achats ----------
-/** Ligne de facture d'achat : PU x quantité - réduction (montant en dinars sur toute la ligne). */
+/** Ligne de facture d'achat : montant de ligne = PU x quantité. */
 export interface LigneCommandeAchat {
   id: number;
   produitId: number;
@@ -161,7 +157,6 @@ export interface LigneCommandeAchat {
   unite: string;
   quantite: number;
   prixUnitaire: number;
-  reduction: number;
   montantLigne: number;
 }
 
@@ -177,7 +172,6 @@ export interface CommandeAchat {
   fournisseurTelephone: string | null;
   dateAchat: string;
   dateReception: string | null;
-  totalRemise: number;
   montantTotal: number;
   notes: string | null;
   creePar: string | null;
@@ -191,7 +185,7 @@ export interface CommandeAchatRequest {
   fournisseurId: number;
   dateAchat: string | null;
   notes: string | null;
-  lignes: { produitId: number; quantite: number; prixUnitaire: number; reduction: number }[];
+  lignes: { produitId: number; quantite: number; prixUnitaire: number }[];
 }
 
 // ---------- Ventes ----------
@@ -201,12 +195,9 @@ export interface LigneVente {
   reference: string;
   designation: string;
   quantite: number;
-  /** Prix unitaire TTC (TVA incluse). */
+  /** Prix unitaire TTC (TVA incluse), saisi à la vente. */
   prixUnitaire: number;
-  /** Réduction en dinars sur le total de la ligne. */
-  reduction: number;
-  montantRemise: number;
-  /** Montant de ligne = prix unitaire x quantité - réduction. */
+  /** Montant de ligne = prix unitaire x quantité. */
   montantLigne: number;
   tauxTva: number;
   montantHT: number;
@@ -221,7 +212,6 @@ export interface Vente {
   modePaiement: ModePaiement;
   vendeur: string | null;
   totalHT: number;
-  totalRemise: number;
   totalTVA: number;
   timbreFiscal: number;
   totalTTC: number;
@@ -234,15 +224,24 @@ export interface Vente {
 export interface VenteRequest {
   modePaiement: ModePaiement;
   notes: string | null;
-  lignes: { produitId: number; quantite: number; prixUnitaire: number; reduction: number }[];
+  lignes: { produitId: number; quantite: number; prixUnitaire: number }[];
 }
 
 // ---------- Paramètres de l'application (Administration) ----------
 export interface ApplicationConfig {
   nom: string;
+  /** Description de la boutique (champ « slogan » côté serveur). */
   slogan: string | null;
   logoPersonnalise: boolean;
   version: number;
+}
+
+export interface ApplicationRequest {
+  nom: string;
+  slogan: string | null;
+  matriculeFiscal: string | null;
+  email: string | null;
+  telephone: string | null;
 }
 
 // ---------- Tableau de bord & paramètres ----------
@@ -267,17 +266,23 @@ export interface Dashboard {
   ventesMois: number;
   panierMoyen: number;
   achatsMois: number;
+  achatsMoisPrecedent: number;
   nombreAchatsMois: number;
   achatsJour: number;
   valeurStock: number;
   produitsActifs: number;
-  produitsEnAlerte: number;
   produitsEnRupture: number;
   fournisseursActifs: number;
   /** Pièces entrées (achats) et sorties (ventes) depuis le début du mois. */
   entreesMois: number;
   sortiesMois: number;
+  /** Totaux du bilan : gain net = ventes - achats. */
+  ventesAnnee: number;
+  achatsAnnee: number;
+  ventesTotal: number;
+  achatsTotal: number;
   ventes30Jours: Serie[];
+  achats30Jours: Serie[];
   ventesParCategorie: Serie[];
   topProduits: TopProduit[];
   dernieresVentes: Vente[];
@@ -286,15 +291,13 @@ export interface Dashboard {
   derniersMouvements: MouvementStock[];
 }
 
+/** Coordonnées de la boutique imprimées sur les factures (Paramètres de l'application). */
 export interface Societe {
   nom: string;
-  slogan: string;
-  adresse: string;
-  ville: string;
-  telephone: string;
-  email: string;
-  matriculeFiscal: string;
-  registreCommerce: string;
+  description: string | null;
+  matriculeFiscal: string | null;
+  email: string | null;
+  telephone: string | null;
 }
 
 export interface Parametres {

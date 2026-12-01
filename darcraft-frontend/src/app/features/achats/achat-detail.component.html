@@ -10,8 +10,8 @@
 
     <div class="cmdbar">
       <button class="cmd strong" (click)="imprimer()"><i class="bi bi-printer"></i> {{ 'Imprimer' | t }}</button>
-      <a class="cmd" routerLink="/achats/nouveau" [queryParams]="{ fournisseur: c.fournisseurId }"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
       @if (auth.estAdmin()) {
+        <a class="cmd" routerLink="/achats/nouveau" [queryParams]="{ fournisseur: c.fournisseurId }"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
         <span class="cmd-sep"></span>
         <button class="cmd danger" (click)="motif.set(''); suppressionOuverte.set(true)"><i class="bi bi-trash"></i> {{ 'Supprimer l’achat' | t }}</button>
       }
@@ -46,7 +46,6 @@
                   <th>{{ 'Description' | t }}</th>
                   <th class="num">{{ 'Quantité' | t }}</th>
                   <th class="num">{{ 'Prix unitaire' | t }}</th>
-                  <th class="num">{{ 'Réduction' | t }}</th>
                   <th class="num">{{ 'Montant de ligne' | t }}</th>
                 </tr>
               </thead>
@@ -57,7 +56,6 @@
                     <td>{{ l.produitDesignation }}</td>
                     <td class="num">{{ l.quantite }}</td>
                     <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
-                    <td class="num">{{ l.reduction > 0 ? (l.reduction | tnd: false) : '' }}</td>
                     <td class="num fw-600">{{ l.montantLigne | tnd: false }}</td>
                   </tr>
                 }
@@ -74,7 +72,6 @@
         <dc-factbox titre="Statistiques">
           <div class="fb-row"><span>{{ 'Lignes' | t }}</span><span>{{ c.nombreLignes }}</span></div>
           <div class="fb-row"><span>{{ 'Articles' | t }}</span><span>{{ c.nombreArticles }}</span></div>
-          <div class="fb-row"><span>{{ 'Réductions' | t }}</span><span>{{ c.totalRemise | tnd }}</span></div>
           <div class="fb-row"><span>{{ 'Montant total' | t }}</span><span class="fb-big">{{ c.montantTotal | tnd }}</span></div>
         </dc-factbox>
         <dc-factbox titre="Détails fournisseur">
@@ -100,9 +97,15 @@
         @if (parametres(); as p) {
           <div>
             <div class="doc-societe">{{ p.societe.nom }}</div>
-            <div>{{ p.societe.adresse }}, {{ p.societe.ville }}</div>
-            <div>{{ 'Tél.' | t }} {{ p.societe.telephone }} · {{ p.societe.email }}</div>
-            <div>{{ 'MF' | t }} : {{ p.societe.matriculeFiscal }} · {{ 'RC' | t }} : {{ p.societe.registreCommerce }}</div>
+            @if (p.societe.description) { <div>{{ p.societe.description | t }}</div> }
+            @if (p.societe.matriculeFiscal) { <div>{{ 'MF' | t }} : {{ p.societe.matriculeFiscal }}</div> }
+            @if (p.societe.telephone || p.societe.email) {
+              <div>
+                @if (p.societe.telephone) { {{ 'Tél.' | t }} {{ p.societe.telephone }} }
+                @if (p.societe.telephone && p.societe.email) { · }
+                {{ p.societe.email }}
+              </div>
+            }
           </div>
         }
       </div>
@@ -128,7 +131,7 @@
       <thead>
         <tr>
           <th>{{ 'Réf.' | t }}</th><th>{{ 'Désignation' | t }}</th><th class="num">{{ 'Qté' | t }}</th><th class="num">{{ 'Prix unitaire' | t }}</th>
-          <th class="num">{{ 'Réduction' | t }}</th><th class="num">{{ 'Montant de ligne' | t }}</th>
+          <th class="num">{{ 'Montant de ligne' | t }}</th>
         </tr>
       </thead>
       <tbody>
@@ -138,7 +141,6 @@
             <td>{{ l.produitDesignation }}</td>
             <td class="num">{{ l.quantite }}</td>
             <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
-            <td class="num">{{ l.reduction > 0 ? '−' + (l.reduction | tnd: false) : '—' }}</td>
             <td class="num">{{ l.montantLigne | tnd: false }}</td>
           </tr>
         }

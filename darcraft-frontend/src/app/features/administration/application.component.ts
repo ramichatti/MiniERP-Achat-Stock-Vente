@@ -1,5 +1,7 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ParametresService } from '../../core/services/api.services';
 import { ApplicationService } from '../../core/services/application.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -10,8 +12,10 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 const TYPES_ACCEPTES = ['image/png', 'image/jpeg', 'image/gif'];
 const TAILLE_MAX = 5 * 1024 * 1024;
+const MATRICULE = /^$|^[0-9]{7}[A-Za-z]?(\/[A-Za-z0-9]{1,3}){0,4}$/;
+const TELEPHONE = /^$|^[+0-9 ()-]{8,20}$/;
 
-/** Administration > Paramètres de l'application : nom, slogan et logo. */
+/** Administration > Paramètres de l'application : nom, description, logo et coordonnées imprimées sur les factures. */
 @Component({
   selector: 'dc-parametres-application',
   imports: [TPipe, ReactiveFormsModule, FasttabComponent, FactboxComponent, LogoComponent],
@@ -21,7 +25,7 @@ const TAILLE_MAX = 5 * 1024 * 1024;
         <div class="bc-crumb">{{ 'Administration' | t }}</div>
         <div class="bc-title">
           <h1>{{ 'Paramètres de l’application' | t }}</h1>
-          <span class="bc-subtitle">{{ 'Nom et logo affichés dans l’application, sur la page de connexion et sur les factures' | t }}</span>
+          <span class="bc-subtitle">{{ 'Logo, nom, description et coordonnées affichés dans l’application et imprimés sur les factures' | t }}</span>
         </div>
       </div>
 
@@ -44,9 +48,37 @@ const TAILLE_MAX = 5 * 1024 * 1024;
                     @if (form.controls.nom.touched && form.controls.nom.invalid) { <div class="field-error">{{ 'Le nom est obligatoire' | t }}</div> }
                   </div>
                 </div>
+                <div class="bc-field top">
+                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Description' | t }}</span>
+                  <div class="val">
+                    <textarea class="input" formControlName="slogan" maxlength="150" rows="2" [placeholder]="'ex : Boutique d’artisanat tunisien, Médina de Tunis' | t"></textarea>
+                  </div>
+                </div>
+              </div>
+            </dc-fasttab>
+
+            <dc-fasttab titre="Coordonnées (factures)" [resume]="valeurs().matriculeFiscal ?? ''">
+              <div class="bc-fields col-1" style="max-width: 760px">
                 <div class="bc-field">
-                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Slogan' | t }}</span>
-                  <div class="val"><input class="input" formControlName="slogan" maxlength="150" [placeholder]="'ex : L’artisanat, au cœur de votre maison' | t" /></div>
+                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Matricule fiscal' | t }}</span>
+                  <div class="val">
+                    <input class="input mono" formControlName="matriculeFiscal" maxlength="30" [placeholder]="'1234567/A/M/000' | t" />
+                    @if (form.controls.matriculeFiscal.touched && form.controls.matriculeFiscal.invalid) { <div class="field-error">{{ 'Format : 1234567/A/M/000' | t }}</div> }
+                  </div>
+                </div>
+                <div class="bc-field">
+                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Email' | t }}</span>
+                  <div class="val">
+                    <input class="input" type="email" formControlName="email" maxlength="120" [placeholder]="'ex : contact@boutique.tn' | t" />
+                    @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">{{ 'Email invalide' | t }}</div> }
+                  </div>
+                </div>
+                <div class="bc-field">
+                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Téléphone' | t }}</span>
+                  <div class="val">
+                    <input class="input" type="tel" formControlName="telephone" maxlength="20" [placeholder]="'ex : +216 71 000 000' | t" />
+                    @if (form.controls.telephone.touched && form.controls.telephone.invalid) { <div class="field-error">{{ 'Numéro de téléphone invalide' | t }}</div> }
+                  </div>
                 </div>
               </div>
               <button class="btn btn-primary mt-3" type="submit" [disabled]="enregistrement()">{{ 'Enregistrer' | t }}</button>
@@ -85,6 +117,24 @@ const TAILLE_MAX = 5 * 1024 * 1024;
               <span class="produit">{{ 'ERP Artisanat' | t }}</span>
             </div>
           </dc-factbox>
+          <dc-factbox titre="Aperçu de l’en-tête des factures">
+            @let v = valeurs();
+            <div class="apercu-facture">
+              <dc-logo [taille]="44" />
+              <div>
+                <div class="fw-600">{{ v.nom || app.nom() }}</div>
+                @if (v.slogan) { <div>{{ v.slogan }}</div> }
+                @if (v.matriculeFiscal) { <div>{{ 'MF' | t }} : {{ v.matriculeFiscal }}</div> }
+                @if (v.telephone || v.email) {
+                  <div>
+                    @if (v.telephone) { {{ 'Tél.' | t }} {{ v.telephone }} }
+                    @if (v.telephone && v.email) { · }
+                    {{ v.email }}
+                  </div>
+                }
+              </div>
+            </div>
+          </dc-factbox>
           <dc-factbox titre="Où sont utilisés ces paramètres ?">
             <ul class="small text-muted" style="margin: 4px 0; padding-left: 18px; line-height: 1.7">
               <li>{{ 'Barre d’application et barre de navigation' | t }}</li>
@@ -110,10 +160,12 @@ const TAILLE_MAX = 5 * 1024 * 1024;
     }
     .apercu-barre .sep { width: 1px; height: 16px; background: #605e5c; }
     .apercu-barre .produit { color: #e1dfdd; }
+    .apercu-facture { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; padding: 10px; border: 1px solid var(--bc-border-2); font-size: 12.5px; line-height: 1.5; }
   `,
 })
 export class ApplicationComponent {
   readonly app = inject(ApplicationService);
+  private readonly parametresService = inject(ParametresService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly champFichier = viewChild.required<ElementRef<HTMLInputElement>>('fichier');
@@ -124,22 +176,50 @@ export class ApplicationComponent {
   readonly form = inject(FormBuilder).nonNullable.group({
     nom: [this.app.config().nom, [Validators.required, Validators.maxLength(60)]],
     slogan: [this.app.config().slogan ?? '', Validators.maxLength(150)],
+    matriculeFiscal: ['', Validators.pattern(MATRICULE)],
+    email: ['', [Validators.email, Validators.maxLength(120)]],
+    telephone: ['', Validators.pattern(TELEPHONE)],
   });
+
+  /** Valeurs du formulaire en signal : aperçu en direct de l'en-tête des factures. */
+  readonly valeurs = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
+  constructor() {
+    // Coordonnées actuelles (lecture réservée aux utilisateurs connectés)
+    this.parametresService.invalider();
+    this.parametresService.parametres().subscribe((p) =>
+      this.form.patchValue({
+        matriculeFiscal: p.societe.matriculeFiscal ?? '',
+        email: p.societe.email ?? '',
+        telephone: p.societe.telephone ?? '',
+      }),
+    );
+  }
 
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    const { nom, slogan } = this.form.getRawValue();
+    const v = this.form.getRawValue();
     this.enregistrement.set(true);
-    this.app.modifier(nom.trim(), slogan.trim() || null).subscribe({
-      next: (c) => {
-        this.toast.success(t('Paramètres enregistrés : l’application s’appelle maintenant « {nom} »', { nom: c.nom }));
-        this.enregistrement.set(false);
-      },
-      error: () => this.enregistrement.set(false),
-    });
+    this.app
+      .modifier({
+        nom: v.nom.trim(),
+        slogan: v.slogan.trim() || null,
+        matriculeFiscal: v.matriculeFiscal.trim().toUpperCase() || null,
+        email: v.email.trim() || null,
+        telephone: v.telephone.trim() || null,
+      })
+      .subscribe({
+        next: () => {
+          // Les factures imprimées relisent les nouvelles coordonnées
+          this.parametresService.invalider();
+          this.toast.success(t('Paramètres de l’application enregistrés'));
+          this.enregistrement.set(false);
+        },
+        error: () => this.enregistrement.set(false),
+      });
   }
 
   choisirFichier(): void {

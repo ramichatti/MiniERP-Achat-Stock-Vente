@@ -17,25 +17,29 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
             select p from Produit p
             where (:q is null
                    or lower(p.designation) like lower(concat('%', :q, '%'))
+                   or lower(coalesce(p.description, '')) like lower(concat('%', :q, '%'))
                    or lower(p.reference) like lower(concat('%', :q, '%'))
                    or lower(coalesce(p.origine, '')) like lower(concat('%', :q, '%'))
-                   or lower(coalesce(p.matiere, '')) like lower(concat('%', :q, '%')))
+                   or lower(coalesce(p.matiere, '')) like lower(concat('%', :q, '%'))
+                   or lower(coalesce(p.couleur, '')) like lower(concat('%', :q, '%'))
+                   or lower(coalesce(p.design, '')) like lower(concat('%', :q, '%')))
               and (:categorieId is null or p.categorie.id = :categorieId)
               and (:actif is null or p.actif = :actif)
-              and (:enAlerte is null or :enAlerte = false or p.quantiteStock <= p.stockMinimum)
+              and (:enRupture is null or :enRupture = false or p.quantiteStock <= 0)
             """)
     Page<Produit> rechercher(@Param("q") String q,
                              @Param("categorieId") Long categorieId,
                              @Param("actif") Boolean actif,
-                             @Param("enAlerte") Boolean enAlerte,
+                             @Param("enRupture") Boolean enRupture,
                              Pageable pageable);
 
     @EntityGraph(attributePaths = {"categorie", "fournisseur"})
     List<Produit> findByActifTrueOrderByDesignationAsc();
 
     @EntityGraph(attributePaths = {"categorie", "fournisseur"})
-    @Query("select p from Produit p where p.actif = true and p.quantiteStock <= p.stockMinimum order by p.quantiteStock asc, p.designation asc")
-    List<Produit> enAlerte();
+    /** Articles actifs en rupture (stock à 0). */
+    @Query("select p from Produit p where p.actif = true and p.quantiteStock <= 0 order by p.designation asc")
+    List<Produit> enRupture();
 
     boolean existsByReferenceIgnoreCase(String reference);
 
@@ -46,9 +50,6 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
     boolean existsByFournisseurId(Long fournisseurId);
 
     long countByActifTrue();
-
-    @Query("select count(p) from Produit p where p.actif = true and p.quantiteStock <= p.stockMinimum")
-    long compterEnAlerte();
 
     @Query("select count(p) from Produit p where p.actif = true and p.quantiteStock <= 0")
     long compterEnRupture();
