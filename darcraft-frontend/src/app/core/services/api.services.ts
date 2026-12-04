@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  Charge,
+  ChargeRequest,
+  ChargesMois,
   Categorie,
   SousCategorie,
   CommandeAchat,
@@ -246,5 +249,26 @@ export class ParametresService {
   /** À appeler après une modification des paramètres : la prochaine lecture repart du serveur. */
   invalider(): void {
     this.cache$ = undefined;
+  }
+}
+
+// ------------------------------------------------------------------ Charges (administrateur)
+@Injectable({ providedIn: 'root' })
+export class ChargeService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${API}/charges`;
+
+  /** Salaires, charges et résultat d'un mois (AAAA-MM). */
+  mois(mois: string): Observable<ChargesMois> {
+    return this.http.get<ChargesMois>(this.url, { params: { mois } });
+  }
+  creer(r: ChargeRequest): Observable<Charge> {
+    return this.http.post<Charge>(this.url, r);
+  }
+  modifier(id: number, r: ChargeRequest): Observable<Charge> {
+    return this.http.put<Charge>(`${this.url}/${id}`, r);
+  }
+  supprimer(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
   }
 }

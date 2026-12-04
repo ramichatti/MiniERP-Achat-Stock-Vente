@@ -338,3 +338,52 @@ export interface Parametres {
   societe: Societe;
   timbreFiscal: number;
 }
+
+// ------------------------------------------------------------------ Charges
+/** Charges saisies par l'administrateur (les salaires sont calculés à partir des ventes). */
+export type TypeCharge = 'ELECTRICITE' | 'INTERNET' | 'EAU' | 'AUTRE';
+
+export interface Charge {
+  id: number;
+  type: TypeCharge;
+  typeLibelle: string;
+  libelle: string | null;
+  montant: number;
+  dateCharge: string;
+  creePar: string | null;
+}
+
+export interface ChargeRequest {
+  type: TypeCharge;
+  libelle: string | null;
+  montant: number;
+  dateCharge: string;
+}
+
+/** Salaire du mois : (prix de vente − prix vendeur) × taux, ligne par ligne (jamais négatif). */
+export interface Salaire {
+  utilisateurId: number;
+  nomComplet: string;
+  role: Role;
+  tauxCommission: number;
+  nombreVentes: number;
+  quantite: number;
+  montantVentes: number;
+  montantPrixVendeur: number;
+  surplus: number;
+  salaire: number;
+}
+
+export interface ChargesMois {
+  /** AAAA-MM */
+  mois: string;
+  ventes: number;
+  achats: number;
+  salaires: Salaire[];
+  charges: Charge[];
+  totalSalaires: number;
+  totalCharges: number;
+  total: number;
+  /** Ventes − achats − salaires − charges. */
+  resultat: number;
+}
