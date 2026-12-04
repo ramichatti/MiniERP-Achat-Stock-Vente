@@ -83,6 +83,8 @@ public final class Messages {
                     "Insufficient stock for “{0}” ({1}): available {2}, requested {3}"),
             Map.entry("Opération impossible : le stock de « {0} » ({1}) deviendrait négatif ({2}). Les articles concernés ont déjà été vendus.",
                     "Operation not possible: the stock of “{0}” ({1}) would become negative ({2}). These items have already been sold."),
+            Map.entry("Le taux de commission est obligatoire", "The commission rate is required"),
+            Map.entry("Le taux de commission doit être compris entre 0 et 100 %", "The commission rate must be between 0 and 100%"),
             Map.entry("Format d'image non pris en charge : utilisez un fichier PNG, JPEG ou GIF", "Unsupported image format: use a PNG, JPEG or GIF file"),
             Map.entry("Impossible de traiter l'image", "Unable to process the image"),
             Map.entry("Ce fournisseur est lié à des commandes ou des produits. Désactivez-le plutôt que de le supprimer.",

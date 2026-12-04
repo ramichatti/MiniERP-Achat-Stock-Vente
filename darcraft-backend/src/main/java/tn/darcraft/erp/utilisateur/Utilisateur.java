@@ -8,8 +8,10 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import tn.darcraft.erp.common.BaseEntity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -45,6 +47,14 @@ public class Utilisateur extends BaseEntity {
     private boolean actif = true;
 
     private LocalDateTime derniereConnexion;
+
+    /**
+     * Taux de commission (%) fixé par l'administrateur.
+     * Salaire du mois = (prix de vente − prix vendeur) × quantité × taux, sur les ventes de l'utilisateur.
+     */
+    @ColumnDefault("0")
+    @Column(name = "taux_commission", nullable = false, precision = 5, scale = 2)
+    private BigDecimal tauxCommission = BigDecimal.ZERO;
 
     public String getNomComplet() {
         return prenom + " " + nom;
