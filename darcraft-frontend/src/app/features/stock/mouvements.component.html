@@ -9,6 +9,10 @@
 
   <div class="cmdbar">
     <a class="cmd" routerLink="/stock"><i class="bi bi-clipboard-data"></i> {{ 'État du stock' | t }}</a>
+    <button class="cmd" (click)="casseOuverte.set(true)"><i class="bi bi-heartbreak"></i> {{ 'Déclarer une casse' | t }}</button>
+    <button class="cmd danger" [disabled]="selection()?.type !== 'SORTIE_CASSE'" (click)="annulerCasse()"
+      [title]="'Casse déclarée par erreur : l’article revient en stock' | t"><i class="bi bi-arrow-counterclockwise"></i> {{ 'Annuler la casse' | t }}</button>
+    <span class="cmd-sep"></span>
     <button class="cmd" (click)="reinitialiser()"><i class="bi bi-funnel"></i> {{ 'Effacer les filtres' | t }}</button>
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
@@ -21,6 +25,7 @@
     <button [class.active]="!type()" (click)="filtrer(() => type.set(null))">{{ 'Toutes les écritures' | t }}</button>
     <button [class.active]="type() === 'ENTREE_ACHAT'" (click)="filtrer(() => type.set('ENTREE_ACHAT'))"><span class="text-success fw-600">+</span> {{ 'Entrées achat' | t }}</button>
     <button [class.active]="type() === 'SORTIE_VENTE'" (click)="filtrer(() => type.set('SORTIE_VENTE'))"><span class="text-danger fw-600">−</span> {{ 'Sorties vente' | t }}</button>
+    <button [class.active]="type() === 'SORTIE_CASSE'" (click)="filtrer(() => type.set('SORTIE_CASSE'))"><span class="text-danger fw-600">−</span> {{ 'Sorties casse' | t }}</button>
   </div>
 
   <div class="filters">
@@ -62,12 +67,16 @@
         </thead>
         <tbody>
           @for (m of resultat()?.content ?? []; track m.id) {
-            <tr>
+            <tr [class.selected]="selection()?.id === m.id" (click)="selection.set(m)">
               <td class="nowrap">{{ m.dateMouvement | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td><dc-badge domaine="mouvement" [valeur]="m.type" /></td>
               <td class="mono">
                 @if (m.referenceDocument) {
-                  <a [routerLink]="m.type === 'ENTREE_ACHAT' ? '/achats' : '/ventes'" [queryParams]="{ q: m.referenceDocument }">{{ m.referenceDocument }}</a>
+                  @if (m.type === 'SORTIE_CASSE') {
+                    {{ m.referenceDocument }}
+                  } @else {
+                    <a [routerLink]="m.type === 'ENTREE_ACHAT' ? '/achats' : '/ventes'" [queryParams]="{ q: m.referenceDocument }" (click)="$event.stopPropagation()">{{ m.referenceDocument }}</a>
+                  }
                 }
               </td>
               <td class="mono">{{ m.produitReference }}</td>
@@ -75,7 +84,7 @@
               <td class="num fw-600" [class.text-success]="m.sens > 0" [class.text-danger]="m.sens < 0">{{ m.sens > 0 ? '+' : '−' }}{{ m.quantite }}</td>
               <td class="num">{{ m.stockAvant }}</td>
               <td class="num">{{ m.stockApres }}</td>
-              <td class="text-muted">{{ motif(m.motif) }}</td>
+              <td class="text-muted">{{ motif(m) }}</td>
               <td>{{ m.utilisateur }}</td>
             </tr>
           } @empty {
@@ -87,3 +96,5 @@
     <dc-paginator [page]="page()" [pages]="resultat()?.totalPages ?? 0" [total]="resultat()?.totalElements ?? 0" [taille]="taille" libelle="écritures" (pageChange)="allerPage($event)" />
   </div>
 </div>
+
+<dc-casse-dialog [ouvert]="casseOuverte()" (fermer)="casseOuverte.set(false)" (enregistre)="charger()" />
