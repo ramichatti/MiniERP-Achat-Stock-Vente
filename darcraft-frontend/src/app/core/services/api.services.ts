@@ -41,6 +41,10 @@ export class UtilisateurService {
   modifier(id: number, r: UtilisateurRequest): Observable<Utilisateur> {
     return this.http.put<Utilisateur>(`${this.url}/${id}`, r);
   }
+  /** Taux de commission (%) : salaire = (prix de vente − prix vendeur) × taux. */
+  changerCommission(id: number, tauxCommission: number): Observable<Utilisateur> {
+    return this.http.patch<Utilisateur>(`${this.url}/${id}/commission`, { tauxCommission });
+  }
   basculerActif(id: number): Observable<Utilisateur> {
     return this.http.patch<Utilisateur>(`${this.url}/${id}/actif`, {});
   }

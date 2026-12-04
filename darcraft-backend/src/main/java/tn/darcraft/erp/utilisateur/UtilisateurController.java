@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tn.darcraft.erp.utilisateur.dto.CommissionRequest;
 import tn.darcraft.erp.utilisateur.dto.ResetPasswordRequest;
 import tn.darcraft.erp.utilisateur.dto.UtilisateurRequest;
 import tn.darcraft.erp.utilisateur.dto.UtilisateurResponse;
@@ -48,6 +49,12 @@ public class UtilisateurController {
     @PutMapping("/{id}")
     public UtilisateurResponse modifier(@PathVariable Long id, @Valid @RequestBody UtilisateurRequest request) {
         return service.modifier(id, request);
+    }
+
+    /** Taux de commission (%) : salaire = (prix de vente − prix vendeur) × taux. */
+    @PatchMapping("/{id}/commission")
+    public UtilisateurResponse changerCommission(@PathVariable Long id, @Valid @RequestBody CommissionRequest request) {
+        return service.changerCommission(id, request);
     }
 
     @PatchMapping("/{id}/actif")

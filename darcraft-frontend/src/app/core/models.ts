@@ -36,6 +36,8 @@ export interface Utilisateur {
   actif: boolean;
   derniereConnexion: string | null;
   createdAt: string;
+  /** Taux de commission (%) : salaire = (prix de vente − prix vendeur) × taux. */
+  tauxCommission: number;
 }
 
 export interface UtilisateurRequest {
