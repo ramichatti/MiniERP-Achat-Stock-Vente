@@ -72,9 +72,6 @@ CREATE TABLE dbo.STG_Produits (
     description     NVARCHAR(1000)  NULL,
     couleur         NVARCHAR(50)    NULL,
     design          NVARCHAR(80)    NULL,
-    origine         NVARCHAR(80)    NULL,
-    matiere         NVARCHAR(80)    NULL,
-    unite           NVARCHAR(20)    NULL,
     prix_achatht    DECIMAL(12, 3)  NULL,   -- coût unitaire (CMUP)
     prix_venteht    DECIMAL(12, 3)  NULL,
     taux_tva        DECIMAL(5, 2)   NULL,
