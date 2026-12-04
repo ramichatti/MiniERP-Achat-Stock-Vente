@@ -285,8 +285,11 @@
                 <div class="fil-info">
                   <div class="fil-nom">{{ m.produitDesignation }}</div>
                   <div class="fil-meta">
-                    {{ (m.sens > 0 ? 'Entrée achat' : 'Sortie vente') | t }}
-                    @if (m.referenceDocument) { · <a [routerLink]="m.sens > 0 ? '/achats' : '/ventes'" [queryParams]="{ q: m.referenceDocument }">{{ m.referenceDocument }}</a> }
+                    {{ (m.type === 'ENTREE_ACHAT' ? 'Entrée achat' : m.type === 'SORTIE_CASSE' ? 'Sortie casse' : 'Sortie vente') | t }}
+                    @if (m.referenceDocument) {
+                      @if (m.type === 'SORTIE_CASSE') { · <a routerLink="/stock/mouvements">{{ m.referenceDocument }}</a> }
+                      @else { · <a [routerLink]="m.sens > 0 ? '/achats' : '/ventes'" [queryParams]="{ q: m.referenceDocument }">{{ m.referenceDocument }}</a> }
+                    }
                     · {{ m.dateMouvement | date: 'dd/MM HH:mm' }}
                   </div>
                 </div>

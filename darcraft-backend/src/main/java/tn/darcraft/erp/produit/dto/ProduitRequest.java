@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 
 /**
  * Fiche article. L'écran envoie seulement : nom, catégorie, description, couleur et design.
- * Les autres champs (fournisseur, origine, matière, unité, prix, TVA) sont facultatifs :
+ * Les autres champs (fournisseur, prix, TVA) sont facultatifs :
  * à la modification, un champ absent (null) garde sa valeur actuelle.
  */
 public record ProduitRequest(
@@ -23,11 +23,8 @@ public record ProduitRequest(
         @Size(max = 1000) String description,
         @NotNull(message = "La catégorie est obligatoire") Long categorieId,
         Long fournisseurId,
-        @Size(max = 80) String origine,
-        @Size(max = 80) String matiere,
         @Size(max = 50) String couleur,
         @Size(max = 80) String design,
-        @Size(max = 20) String unite,
         /* Coût unitaire : normalement calculé par les achats (CMUP). */
         @DecimalMin(value = "0.0", message = "Le prix d'achat doit être positif") BigDecimal prixAchatHT,
         /* Prix de vente proposé : le prix réel est saisi sur chaque ligne de vente. */

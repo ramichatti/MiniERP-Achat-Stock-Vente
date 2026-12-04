@@ -1,6 +1,7 @@
 package tn.darcraft.erp.stock;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -9,9 +10,13 @@ import tn.darcraft.erp.common.Montants;
 import tn.darcraft.erp.common.PageResponse;
 import tn.darcraft.erp.common.Textes;
 import tn.darcraft.erp.common.exception.BusinessException;
+import tn.darcraft.erp.common.exception.NotFoundException;
+import tn.darcraft.erp.common.sequence.SequenceService;
 import tn.darcraft.erp.produit.Produit;
 import tn.darcraft.erp.produit.ProduitRepository;
 import tn.darcraft.erp.produit.dto.ProduitResponse;
+import tn.darcraft.erp.security.CurrentUserService;
+import tn.darcraft.erp.stock.dto.CasseRequest;
 import tn.darcraft.erp.stock.dto.MouvementStockResponse;
 import tn.darcraft.erp.stock.dto.StockResumeResponse;
 import tn.darcraft.erp.utilisateur.Utilisateur;
@@ -24,9 +29,10 @@ import java.util.Map;
 
 /**
  * Point d'entrée unique pour toute modification du stock.
- * Deux écritures seulement : « Entrée achat » (+) et « Sortie vente » (−).
+ * Trois écritures seulement : « Entrée achat » (+), « Sortie vente » (−) et « Sortie casse » (−).
  * Le stock d'un article est toujours égal à la somme de ses écritures.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -34,6 +40,8 @@ public class StockService {
 
     private final MouvementStockRepository mouvementRepository;
     private final ProduitRepository produitRepository;
+    private final SequenceService sequenceService;
+    private final CurrentUserService currentUserService;
 
     public MouvementStock enregistrer(Produit produit, TypeMouvement type, int quantite, String referenceDocument,
                                       String motif, Utilisateur utilisateur, LocalDateTime date) {
@@ -62,7 +70,35 @@ public class StockService {
     }
 
     /**
-     * Suppression d'un document (vente ou achat) : ses écritures de stock sont retirées du journal,
+     * Article cassé en magasin : la quantité sort du stock (écriture « Sortie casse », n° CAS-2026-00001).
+     * Le coût unitaire (CMUP) ne change pas ; refusé si le stock est insuffisant.
+     */
+    public MouvementStockResponse declarerCasse(CasseRequest request) {
+        Produit produit = produitRepository.findById(request.produitId())
+                .orElseThrow(() -> NotFoundException.of("Produit", request.produitId()));
+        Utilisateur utilisateur = currentUserService.get();
+        LocalDateTime maintenant = LocalDateTime.now();
+        String numero = sequenceService.prochainNumeroAnnuel("CAS", maintenant.getYear());
+        MouvementStock mouvement = enregistrer(produit, TypeMouvement.SORTIE_CASSE, request.quantite(), numero,
+                request.motif().trim(), utilisateur, maintenant);
+        log.info("Casse {} : {} x {} ({}) déclarée par {}", numero, request.quantite(), produit.getDesignation(),
+                produit.getReference(), utilisateur.getUsername());
+        return MouvementStockResponse.from(mouvement);
+    }
+
+    /** Annule une casse déclarée par erreur : l'écriture est retirée et l'article revient en stock. */
+    public void annulerCasse(Long mouvementId) {
+        MouvementStock mouvement = mouvementRepository.findById(mouvementId)
+                .orElseThrow(() -> NotFoundException.of("Écriture de stock", mouvementId));
+        if (mouvement.getType() != TypeMouvement.SORTIE_CASSE) {
+            throw new BusinessException("Seule une écriture « Sortie casse » peut être annulée");
+        }
+        supprimerEcritures(mouvement.getReferenceDocument(), TypeMouvement.SORTIE_CASSE);
+        log.info("Casse {} annulée par {}", mouvement.getReferenceDocument(), currentUserService.get().getUsername());
+    }
+
+    /**
+     * Suppression d'un document (vente, achat ou casse) : ses écritures de stock sont retirées du journal,
      * puis le stock et les colonnes « stock avant / après » des articles concernés sont recalculés.
      * Refusé si le stock d'un article deviendrait négatif (articles achetés déjà vendus).
      */

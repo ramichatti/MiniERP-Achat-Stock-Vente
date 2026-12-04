@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { debounce } from '../../core/utils';
 import { BadgeComponent } from '../../shared/badge.component';
 import { FactboxComponent } from '../../shared/bc.components';
+import { CasseDialogComponent } from '../../shared/casse-dialog.component';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
 import { TndPipe } from '../../shared/tnd.pipe';
@@ -13,7 +14,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-etat-stock',
-  imports: [TPipe, RouterLink, TndPipe, BadgeComponent, PaginatorComponent, FactboxComponent, ProduitFactboxComponent],
+  imports: [TPipe, RouterLink, TndPipe, BadgeComponent, PaginatorComponent, FactboxComponent, ProduitFactboxComponent, CasseDialogComponent],
   templateUrl: './etat-stock.component.html',
 })
 export class EtatStockComponent {
@@ -25,6 +26,12 @@ export class EtatStockComponent {
 
   /** ?vue=rupture : n'affiche que les articles en rupture (stock à 0). */
   readonly vueParam = input<string | undefined>(undefined, { alias: 'vue' });
+  /** ?casse=oui (menu Stock → Déclarer une casse) : ouvre la déclaration de casse. */
+  readonly casseParam = input<string | undefined>(undefined, { alias: 'casse' });
+
+  /** Déclaration de casse (administrateur). */
+  readonly casseOuverte = signal(false);
+  readonly casseProduit = signal<Produit | null>(null);
 
   readonly resume = signal<StockResume | null>(null);
   readonly resultat = signal<Page<Produit> | null>(null);
@@ -54,6 +61,21 @@ export class EtatStockComponent {
         this.charger();
       });
     });
+    effect(() => {
+      if (this.casseParam() !== 'oui') return;
+      untracked(() => {
+        this.ouvrirCasse(null);
+        // Retire ?casse=oui de l'adresse : le lien du menu fonctionne de nouveau la fois suivante
+        this.router.navigate([], { queryParams: { casse: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      });
+    });
+  }
+
+  /** Ouvre « Déclarer une casse » avec l'article sélectionné (s'il a du stock). */
+  ouvrirCasse(p: Produit | null): void {
+    if (!this.auth.estAdmin()) return;
+    this.casseProduit.set(p && p.quantiteStock > 0 ? p : null);
+    this.casseOuverte.set(true);
   }
 
   charger(): void {
