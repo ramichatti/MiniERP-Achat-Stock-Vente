@@ -69,9 +69,6 @@ CREATE TABLE dwh.Dim_Produit (
     Description             NVARCHAR(1000)  NULL,
     Couleur                 NVARCHAR(50)    NULL,
     Design                  NVARCHAR(80)    NULL,
-    Origine                 NVARCHAR(80)    NULL,
-    Matiere                 NVARCHAR(80)    NULL,
-    Unite                   NVARCHAR(20)    NULL,
     CategorieId             BIGINT          NOT NULL,   -- categories.id
     Categorie               NVARCHAR(80)    NOT NULL,
     FournisseurPrincipalId  BIGINT          NULL,       -- fournisseurs.id
