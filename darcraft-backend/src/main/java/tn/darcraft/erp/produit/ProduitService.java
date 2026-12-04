@@ -154,15 +154,6 @@ public class ProduitService {
         if (r.fournisseurId() != null) {
             p.setFournisseur(fournisseurService.get(r.fournisseurId()));
         }
-        if (r.origine() != null) {
-            p.setOrigine(Textes.normaliser(r.origine()));
-        }
-        if (r.matiere() != null) {
-            p.setMatiere(Textes.normaliser(r.matiere()));
-        }
-        if (Textes.normaliser(r.unite()) != null) {
-            p.setUnite(r.unite().trim());
-        }
         if (r.prixAchatHT() != null) {
             p.setPrixAchatHT(Montants.arrondir(r.prixAchatHT()));
         }

@@ -114,6 +114,7 @@ export class ShellComponent {
           titre: t('Stock'),
           liens: [
             { libelle: t('État du stock'), description: t('Niveaux et valorisation'), icone: 'bi-clipboard-data', lien: '/stock' },
+            { libelle: t('Déclarer une casse'), description: t('Article cassé en magasin : sortie de stock'), icone: 'bi-heartbreak', lien: '/stock', params: { casse: 'oui' }, admin: true },
             { libelle: t('Écritures de stock'), description: t('Journal des mouvements'), icone: 'bi-arrow-left-right', lien: '/stock/mouvements', admin: true },
           ],
         },

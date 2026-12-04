@@ -20,8 +20,6 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
                    or lower(coalesce(p.description, '')) like lower(concat('%', :q, '%'))
                    or lower(p.reference) like lower(concat('%', :q, '%'))
                    or coalesce(p.codeBarres, '') like concat('%', :q, '%')
-                   or lower(coalesce(p.origine, '')) like lower(concat('%', :q, '%'))
-                   or lower(coalesce(p.matiere, '')) like lower(concat('%', :q, '%'))
                    or lower(coalesce(p.couleur, '')) like lower(concat('%', :q, '%'))
                    or lower(coalesce(p.design, '')) like lower(concat('%', :q, '%')))
               and (:categorieId is null or p.categorie.id = :categorieId)

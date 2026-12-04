@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, shareReplay } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  CasseRequest,
   Charge,
   ChargeRequest,
   ChargesMois,
@@ -172,6 +173,14 @@ export class StockService {
   }
   alertes(): Observable<Produit[]> {
     return this.http.get<Produit[]>(`${this.url}/alertes`);
+  }
+  /** Article cassé en magasin : sortie de stock (administrateur). */
+  declarerCasse(r: CasseRequest): Observable<MouvementStock> {
+    return this.http.post<MouvementStock>(`${this.url}/casses`, r);
+  }
+  /** Annule une casse déclarée par erreur : l'article revient en stock. */
+  annulerCasse(mouvementId: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/casses/${mouvementId}`);
   }
 }
 
