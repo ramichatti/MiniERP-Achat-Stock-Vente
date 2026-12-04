@@ -2,13 +2,11 @@
 
 # Mini-ERP Achats · Stock · Ventes
 
-**Application web de gestion pour une boutique d'artisanat tunisien**
+**Application Web de Gestion Commerciale pour les Entreprises Tunisiennes**
 
-Achats · Stock · Ventes au comptoir · Charges et salaires · Reporting · Utilisateurs
+Achats · Stock · Ventes au comptoir · Charges et salaires · Reporting BI · Utilisateurs
 
 Spring Boot 4 · Angular 21 · MySQL · JWT
-
-*Projet de Fin d'Études (PFE)*
 
 </div>
 
@@ -526,7 +524,7 @@ Frontend : l'URL de l'API (`http://localhost:8080/api`) est dans `darcraft-front
 ## Structure du projet
 
 ```
-PFE_WissemChamakhi/
+Mini-ERP-Project/
 ├── README.md
 ├── docker-compose.yml          MySQL 8 (optionnel)
 ├── BI/                         scripts SQL Server : Staging Area + Data Warehouse
