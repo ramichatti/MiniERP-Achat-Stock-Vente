@@ -12,6 +12,13 @@ import java.util.List;
 
 public interface LigneVenteRepository extends JpaRepository<LigneVente, Long> {
 
+    /** Lignes vendues sur une période, avec la vente et son vendeur (calcul des salaires). */
+    @Query("""
+            select l from LigneVente l join fetch l.vente v left join fetch v.vendeur
+            where v.dateVente >= :du and v.dateVente < :au
+            """)
+    List<LigneVente> lignesDeLaPeriode(@Param("du") LocalDateTime du, @Param("au") LocalDateTime au);
+
     @Query("""
             select new tn.darcraft.erp.dashboard.dto.TopProduitDto(
                 p.id, p.reference, p.designation, sum(l.quantite), sum(l.montantTTC))
