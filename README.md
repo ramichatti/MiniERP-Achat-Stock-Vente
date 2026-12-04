@@ -71,8 +71,43 @@ Le **nom** et le **logo** affichés sont des paramètres : par défaut **« Entr
 | JDK | **17** ou plus |
 | Node.js | 20.19+ ou 22+ (testé avec 24) |
 | MySQL | MySQL 8 (Docker) **ou** MariaDB de XAMPP |
+| Git | Pour cloner le projet (facultatif : le projet peut aussi être téléchargé en ZIP) |
 
 Maven et Angular CLI ne sont pas à installer : le backend inclut le **Maven Wrapper** (`mvnw.cmd`) et le frontend utilise la CLI de ses dépendances (`npm start`, `npx ng`).
+
+### Récupérer le projet
+
+Le code est sur GitHub : **https://github.com/ramichatti/MiniERP-Achat-Stock-Vente**
+
+**Option A : cloner avec Git** (recommandé, permet de récupérer les mises à jour) :
+
+```powershell
+git clone https://github.com/ramichatti/MiniERP-Achat-Stock-Vente.git
+```
+
+```powershell
+cd MiniERP-Achat-Stock-Vente
+```
+
+Pour récupérer les dernières modifications, dans le dossier du projet :
+
+```powershell
+git pull
+```
+
+**Option B : télécharger le ZIP** (sans Git) : sur la page GitHub, cliquez sur **Code → Download ZIP**, ou :
+
+```powershell
+Invoke-WebRequest https://github.com/ramichatti/MiniERP-Achat-Stock-Vente/archive/refs/heads/main.zip -OutFile MiniERP.zip
+```
+
+```powershell
+Expand-Archive MiniERP.zip -DestinationPath .
+```
+
+Le projet se trouve alors dans le dossier `MiniERP-Achat-Stock-Vente-main`. Une copie ZIP ne se met pas à jour avec `git pull` : il faut la télécharger de nouveau.
+
+> Si le dépôt est privé, seuls les comptes GitHub qui y ont accès peuvent le cloner ou le télécharger.
 
 ### 1. Démarrer la base de données (port 3306)
 
