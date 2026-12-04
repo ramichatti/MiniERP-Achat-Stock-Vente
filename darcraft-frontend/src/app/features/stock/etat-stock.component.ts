@@ -124,7 +124,7 @@ export class EtatStockComponent {
 
   ecritures(): void {
     const p = this.selection();
-    if (p && this.auth.estAdmin()) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.reference } });
+    if (p && this.auth.estAdmin()) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.sku } });
   }
 
 }

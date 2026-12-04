@@ -34,7 +34,7 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
         <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
         <div class="cmd-search">
           <i class="bi bi-search"></i>
-          <input [placeholder]="'Rechercher (n° de facture, remarque)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
+          <input [placeholder]="'Rechercher (n° de facture, SKU, code-barres, article, catégorie)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
         </div>
       </div>
 

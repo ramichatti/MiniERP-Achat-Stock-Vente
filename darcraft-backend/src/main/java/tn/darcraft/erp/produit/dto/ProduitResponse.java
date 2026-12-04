@@ -36,9 +36,15 @@ public record ProduitResponse(
         BigDecimal valeurStock,
         String statutStock,
         boolean actif,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        /* Alertes de stock : date de la dernière écriture de stock (quand l'article est passé sous le seuil). */
+        LocalDateTime dateAlerte) {
 
     public static ProduitResponse from(Produit p) {
+        return from(p, null);
+    }
+
+    public static ProduitResponse from(Produit p, LocalDateTime dateAlerte) {
         BigDecimal marge = Montants.arrondir(p.getPrixVenteHT().subtract(p.getPrixAchatHT()));
         BigDecimal tauxMarge = p.getPrixAchatHT().signum() > 0
                 ? marge.multiply(BigDecimal.valueOf(100)).divide(p.getPrixAchatHT(), 1, RoundingMode.HALF_UP)
@@ -56,6 +62,6 @@ public record ProduitResponse(
                 marge, tauxMarge,
                 p.getQuantiteStock(), p.getSeuilQuantite(),
                 Montants.arrondir(p.getPrixAchatHT().multiply(BigDecimal.valueOf(p.getQuantiteStock()))),
-                statut, p.isActif(), p.getCreatedAt());
+                statut, p.isActif(), p.getCreatedAt(), dateAlerte);
     }
 }

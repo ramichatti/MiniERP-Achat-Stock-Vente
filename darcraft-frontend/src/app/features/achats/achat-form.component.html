@@ -92,7 +92,7 @@
                     <td class="num fw-600">{{ montants()[i] !== null ? (montants()[i]! | tnd: false) : '' }}</td>
                     <td><button class="btn-icon danger" (click)="$event.stopPropagation(); supprimerLigne(l.cle)" [attr.aria-label]="'Supprimer la ligne' | t"><i class="bi bi-x-lg"></i></button></td>
                   } @else {
-                    <td colspan="6" class="text-muted small">{{ 'Saisissez le n° ou le nom d’un article pour ajouter une ligne.' | t }}</td>
+                    <td colspan="6" class="text-muted small">{{ 'Scannez le code-barres ou saisissez le SKU ou le nom d’un article pour ajouter une ligne.' | t }}</td>
                   }
                 </tr>
               }

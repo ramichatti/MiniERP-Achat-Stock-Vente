@@ -14,19 +14,18 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
 
     @EntityGraph(attributePaths = {"categorie", "sousCategorie", "fournisseur"})
     @Query("""
-            select p from Produit p
+            select p from Produit p left join p.sousCategorie sc
             where (:q is null
                    or lower(p.designation) like lower(concat('%', :q, '%'))
-                   or lower(coalesce(p.description, '')) like lower(concat('%', :q, '%'))
-                   or lower(p.reference) like lower(concat('%', :q, '%'))
-                   or coalesce(p.codeBarres, '') like concat('%', :q, '%')
-                   or lower(coalesce(p.couleur, '')) like lower(concat('%', :q, '%'))
-                   or lower(coalesce(p.design, '')) like lower(concat('%', :q, '%')))
+                   or lower(p.categorie.nom) like lower(concat('%', :q, '%'))
+                   or lower(coalesce(sc.nom, '')) like lower(concat('%', :q, '%'))
+                   or p.id in :skuIds)
               and (:categorieId is null or p.categorie.id = :categorieId)
               and (:actif is null or p.actif = :actif)
               and (:enRupture is null or :enRupture = false or p.quantiteStock <= 0)
             """)
     Page<Produit> rechercher(@Param("q") String q,
+                             @Param("skuIds") List<Long> skuIds,
                              @Param("categorieId") Long categorieId,
                              @Param("actif") Boolean actif,
                              @Param("enRupture") Boolean enRupture,
@@ -34,6 +33,10 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
 
     @EntityGraph(attributePaths = {"categorie", "sousCategorie", "fournisseur"})
     List<Produit> findByActifTrueOrderByDesignationAsc();
+
+    /** Tous les articles avec leur fournisseur (calcul des SKU pour la recherche). */
+    @EntityGraph(attributePaths = {"fournisseur"})
+    List<Produit> findAllBy();
 
     @EntityGraph(attributePaths = {"categorie", "sousCategorie", "fournisseur"})
     /** Articles actifs en rupture (stock à 0). */

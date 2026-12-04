@@ -21,7 +21,7 @@ const LARGEUR_PANNEAU = { achat: 520, vente: 680 };
         class="cell-input"
         [class.invalide]="invalide()"
         [value]="ouvert() ? texte() : libelle()"
-        [placeholder]="'N° ou nom de l’article…' | t"
+        [placeholder]="'SKU, code-barres ou nom…' | t"
         [attr.aria-label]="'Article' | t"
         (focus)="ouvrir()"
         (input)="texte.set($any($event.target).value); ouvert.set(true); actif.set(0)"
@@ -32,7 +32,7 @@ const LARGEUR_PANNEAU = { achat: 520, vente: 680 };
           <table>
             <thead>
               <tr>
-                <th>{{ (mode() === 'achat' ? 'SKU' : 'N°') | t }}</th>
+                <th>{{ 'SKU' | t }}</th>
                 <th>{{ 'Nom' | t }}</th>
                 @if (mode() === 'vente') { <th>{{ 'Fournisseur' | t }}</th> }
                 <th class="num">{{ 'Stock' | t }}</th>
@@ -50,7 +50,7 @@ const LARGEUR_PANNEAU = { achat: 520, vente: 680 };
             <tbody>
               @for (p of resultats(); track p.id; let i = $index) {
                 <tr [class.actif]="i === actif()" (mousedown)="$event.preventDefault(); choisir(p)">
-                  <td class="mono nowrap">{{ mode() === 'achat' ? p.sku : p.reference }}</td>
+                  <td class="mono nowrap">{{ p.sku }}</td>
                   <td>{{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }</td>
                   @if (mode() === 'vente') { <td class="text-muted">{{ p.fournisseurNom ?? '—' }}</td> }
                   <td class="num" [class.text-danger]="p.quantiteStock <= 0">{{ p.quantiteStock }}</td>
@@ -103,18 +103,30 @@ export class ItemLookupComponent {
   readonly actif = signal(0);
   readonly position = signal<{ top: number; left: number; largeur: number } | null>(null);
 
-  /** Texte du champ une fois l'article choisi : SKU en achat, n° en vente. */
+  /** Texte du champ une fois l'article choisi : son SKU. */
   readonly libelle = computed(() => {
     const p = this.produit();
-    return p ? (this.mode() === 'achat' ? p.sku : p.reference) : '';
+    return p ? p.sku : '';
   });
 
   readonly resultats = computed(() => {
     const q = this.texte().trim().toLowerCase();
     return this.produits()
-      .filter((p) => !q || [p.reference, p.codeBarres, p.sku, p.designation, p.couleur, p.design, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q)))
+      .filter((p) => !q || [p.sku, p.codeBarres, p.designation, p.categorieNom, p.sousCategorieNom, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q)))
       .slice(0, 30);
   });
+
+  /** Article dont le code-barres (EAN-13), le SKU ou le n° est exactement le texte saisi (scan). */
+  private correspondanceExacte(): Produit | undefined {
+    const q = this.texte().trim().toLowerCase();
+    if (!q) return undefined;
+    return this.produits().find((p) => [p.codeBarres, p.sku].some((v) => v?.toLowerCase() === q));
+  }
+
+  /** Place le curseur dans le champ (ligne suivante après un scan). */
+  focus(): void {
+    this.champ().nativeElement.focus();
+  }
 
   ouvrir(): void {
     this.texte.set('');
@@ -139,7 +151,9 @@ export class ItemLookupComponent {
       this.actif.set(Math.max(this.actif() - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      const p = this.resultats()[this.actif()];
+      // Douchette (pistolet code-barres) : elle tape le code puis « Entrée ».
+      // Un article dont le code-barres, le SKU ou le n° correspond exactement passe avant la ligne surlignée.
+      const p = this.correspondanceExacte() ?? this.resultats()[this.actif()];
       if (p) this.choisir(p);
     } else if (e.key === 'Escape' || e.key === 'Tab') {
       this.ouvert.set(false);

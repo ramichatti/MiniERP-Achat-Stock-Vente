@@ -19,6 +19,7 @@ import tn.darcraft.erp.fournisseur.Fournisseur;
 import tn.darcraft.erp.fournisseur.FournisseurService;
 import tn.darcraft.erp.produit.Produit;
 import tn.darcraft.erp.produit.ProduitService;
+import tn.darcraft.erp.produit.RechercheSku;
 import tn.darcraft.erp.security.CurrentUserService;
 import tn.darcraft.erp.stock.StockService;
 import tn.darcraft.erp.stock.TypeMouvement;
@@ -42,6 +43,7 @@ import java.util.List;
 public class AchatService {
 
     private final CommandeAchatRepository repository;
+    private final RechercheSku rechercheSku;
     private final FournisseurService fournisseurService;
     private final ProduitService produitService;
     private final StockService stockService;
@@ -53,7 +55,7 @@ public class AchatService {
                                                           int page, int size) {
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
                 Sort.by(Sort.Direction.DESC, "dateAchat").and(Sort.by(Sort.Direction.DESC, "id")));
-        return PageResponse.of(repository.rechercher(Textes.normaliser(q), fournisseurId, du, au, pageable),
+        return PageResponse.of(repository.rechercher(Textes.normaliser(q), rechercheSku.ids(Textes.normaliser(q)), fournisseurId, du, au, pageable),
                 c -> CommandeAchatResponse.from(c, false));
     }
 

@@ -15,7 +15,6 @@ import { AuthService } from '../core/services/auth.service';
   template: `
     <dc-factbox titre="Détails de l'article">
       @if (produit(); as p) {
-        <div class="fb-row"><span>{{ 'N°' | t }}</span><span class="mono">{{ p.reference }}</span></div>
         <div class="fb-row"><span>{{ 'SKU' | t }}</span><span class="mono small" style="word-break: break-all">{{ p.sku }}</span></div>
         @if (p.codeBarres) { <div class="fb-row"><span>{{ 'Code-barres' | t }}</span><span class="mono">{{ p.codeBarres }}</span></div> }
         <div class="fb-row"><span>{{ 'Nom' | t }}</span><span class="fw-600">{{ p.designation }}</span></div>
@@ -41,7 +40,7 @@ import { AuthService } from '../core/services/auth.service';
         @if (auth.estAdmin()) {
           <div class="fb-row">
             <span></span>
-            <a routerLink="/stock/mouvements" [queryParams]="{ produit: p.id, ref: p.reference }">{{ 'Écritures de stock' | t }}</a>
+            <a routerLink="/stock/mouvements" [queryParams]="{ produit: p.id, ref: p.sku }">{{ 'Écritures de stock' | t }}</a>
           </div>
         }
       </dc-factbox>

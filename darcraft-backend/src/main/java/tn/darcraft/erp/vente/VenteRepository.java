@@ -18,11 +18,19 @@ public interface VenteRepository extends JpaRepository<Vente, Long> {
             select v from Vente v
             where (:q is null
                    or lower(v.numero) like lower(concat('%', :q, '%'))
-                   or lower(coalesce(v.notes, '')) like lower(concat('%', :q, '%')))
+                   or lower(coalesce(v.notes, '')) like lower(concat('%', :q, '%'))
+                   or exists (select 1 from LigneVente l join l.produit pr left join pr.sousCategorie sc
+                              where l.vente = v and (lower(pr.designation) like lower(concat('%', :q, '%'))
+                   or lower(pr.reference) like lower(concat('%', :q, '%'))
+                   or coalesce(pr.codeBarres, '') like concat('%', :q, '%')
+                   or lower(pr.categorie.nom) like lower(concat('%', :q, '%'))
+                   or lower(coalesce(sc.nom, '')) like lower(concat('%', :q, '%'))
+                   or pr.id in :skuIds)))
               and (:du is null or v.dateVente >= :du)
               and (:au is null or v.dateVente < :au)
             """)
     Page<Vente> rechercher(@Param("q") String q,
+                           @Param("skuIds") List<Long> skuIds,
                            @Param("du") LocalDateTime du,
                            @Param("au") LocalDateTime au,
                            Pageable pageable);

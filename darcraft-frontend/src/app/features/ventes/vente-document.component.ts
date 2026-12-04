@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal, viewChildren } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Categorie, ModePaiement, Produit, VenteRequest } from '../../core/models';
 import { libelleModePaiement, MODES_PAIEMENT } from '../../core/referentiels';
@@ -101,17 +101,23 @@ export class VenteDocumentComponent implements OnInit {
   choisirProduit(cle: number, p: Produit): void {
     const existante = this.lignes().find((l) => l.produit?.id === p.id && l.cle !== cle);
     if (existante) {
+      // Article déjà dans la vente (scanné une 2e fois) : +1 sur sa ligne
       this.majLigne(existante.cle, { quantite: existante.quantite + 1 });
-      this.supprimerLigne(cle);
+      this.lignes.update((l) => l.filter((x) => x.cle !== cle));
       this.ligneActive.set(existante.cle);
       this.toast.info(t('« {article} » est déjà dans la vente : quantité augmentée', { article: p.designation }));
-      return;
+    } else {
+      // Le prix unitaire est saisi par le vendeur (le prix vendeur est affiché comme repère sous la description)
+      this.majLigne(cle, { produit: p, prixUnitaire: 0 });
+      this.ligneActive.set(cle);
     }
-        // Le prix unitaire est saisi par le vendeur (le prix vendeur est affiché comme repère sous la description)
-    this.majLigne(cle, { produit: p, prixUnitaire: 0 });
-    this.ligneActive.set(cle);
-    if (this.lignes().at(-1)?.cle === cle) this.ajouterLigne(false);
+    // Toujours une ligne vide en bas, prête pour le scan suivant, avec le curseur dedans
+    if (this.lignes().at(-1)?.produit) this.ajouterLigne(false);
+    setTimeout(() => this.lookups().at(-1)?.focus());
   }
+
+  /** Champs « N° » de chaque ligne (le dernier est la ligne vide). */
+  private readonly lookups = viewChildren(ItemLookupComponent);
 
   /** Lignes dont le prix vendeur est affiché (masqué par défaut, comme un mot de passe, pour que le client ne le voie pas). */
   private readonly prixAffiches = signal<ReadonlySet<number>>(new Set());

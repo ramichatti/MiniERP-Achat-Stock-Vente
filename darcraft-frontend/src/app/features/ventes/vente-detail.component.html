@@ -39,7 +39,7 @@
             <table class="table">
               <thead>
                 <tr>
-                  <th>{{ 'N°' | t }}</th>
+                  <th>{{ 'SKU' | t }}</th>
                   <th>{{ 'Description' | t }}</th>
                   <th class="num">{{ 'Quantité' | t }}</th>
                   <th class="num">{{ 'Prix unitaire' | t }}</th>
@@ -49,7 +49,7 @@
               <tbody>
                 @for (l of v.lignes; track l.id) {
                   <tr>
-                    <td class="mono">{{ l.reference }}</td>
+                    <td class="mono small nowrap">{{ l.sku }}</td>
                     <td>{{ l.designation }}</td>
                     <td class="num">{{ l.quantite }}</td>
                     <td class="num">{{ l.prixUnitaire | tnd: false }}</td>
@@ -113,14 +113,14 @@
     <table class="doc-table" style="margin-top: 16px">
       <thead>
         <tr>
-          <th>{{ 'Réf.' | t }}</th><th>{{ 'Désignation' | t }}</th><th class="num">{{ 'Qté' | t }}</th><th class="num">{{ 'Prix unitaire' | t }}</th>
+          <th>{{ 'SKU' | t }}</th><th>{{ 'Désignation' | t }}</th><th class="num">{{ 'Qté' | t }}</th><th class="num">{{ 'Prix unitaire' | t }}</th>
           <th class="num">{{ 'Montant de ligne' | t }}</th>
         </tr>
       </thead>
       <tbody>
         @for (l of v.lignes; track l.id) {
           <tr>
-            <td>{{ l.reference }}</td>
+            <td>{{ l.sku }}</td>
             <td>{{ l.designation }}</td>
             <td class="num">{{ l.quantite }}</td>
             <td class="num">{{ l.prixUnitaire | tnd: false }}</td>

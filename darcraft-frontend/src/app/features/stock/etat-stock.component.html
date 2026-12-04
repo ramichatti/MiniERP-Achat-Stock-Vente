@@ -20,7 +20,7 @@
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
-      <input [placeholder]="'Rechercher un article' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
+      <input [placeholder]="'Rechercher (SKU, nom, catégorie)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
     </div>
   </div>
 
@@ -51,7 +51,7 @@
         <table class="table">
           <thead>
             <tr>
-              <th>{{ 'N°' | t }}</th>
+              <th>{{ 'SKU' | t }}</th>
               <th>{{ 'Nom' | t }}</th>
               <th>{{ 'Fournisseur' | t }}</th>
               <th class="num">{{ 'Stock' | t }}</th>
@@ -64,7 +64,7 @@
           <tbody>
             @for (p of resultat()?.content ?? []; track p.id) {
               <tr [class.selected]="selection()?.id === p.id" (click)="selection.set(p)" (dblclick)="ecritures()" [title]="auth.estAdmin() ? ('Double-cliquez pour voir les écritures de stock' | t) : ''">
-                <td class="mono">{{ p.reference }}</td>
+                <td class="mono small nowrap">{{ p.sku }}</td>
                 <td>{{ p.designation }}</td>
                 <td class="text-muted">{{ p.fournisseurNom ?? '' }}</td>
                 <td class="num"><span [class]="'stock-pill stock-' + p.statutStock + (p.quantiteStock > 0 && p.quantiteStock <= p.seuilQuantite ? ' sous-seuil' : '')" [title]="p.quantiteStock > 0 && p.quantiteStock <= p.seuilQuantite ? ('Stock au seuil ou en dessous' | t) : ''">{{ p.quantiteStock }}</span></td>

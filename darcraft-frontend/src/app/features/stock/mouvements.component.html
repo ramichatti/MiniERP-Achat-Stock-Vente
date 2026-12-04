@@ -17,7 +17,7 @@
     <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
-      <input [placeholder]="'Article, n° ou n° de document' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
+      <input [placeholder]="'SKU, code-barres, article, catégorie ou n° de document' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />
     </div>
   </div>
 
@@ -40,7 +40,7 @@
     <input class="input" type="date" style="min-width: 0; width: 150px" [value]="au() ?? ''" (change)="filtrer(() => au.set($any($event.target).value || null))" />
     @if (produitRef()) {
       <span class="badge badge-primary">
-        {{ 'N° article : {ref}' | t: { ref: produitRef() } }}
+        {{ 'Article : {ref}' | t: { ref: produitRef() } }}
         <button class="btn-icon" style="width: 18px; height: 18px" (click)="retirerProduit()" [attr.aria-label]="'Retirer le filtre' | t"><i class="bi bi-x"></i></button>
       </span>
     }
@@ -56,7 +56,7 @@
             <th>{{ 'Date compta.' | t }}</th>
             <th>{{ 'Type d’écriture' | t }}</th>
             <th>{{ 'N° document' | t }}</th>
-            <th>{{ 'N° article' | t }}</th>
+            <th>{{ 'SKU' | t }}</th>
             <th>{{ 'Description' | t }}</th>
             <th class="num">{{ 'Quantité' | t }}</th>
             <th class="num">{{ 'Stock avant' | t }}</th>
@@ -79,7 +79,7 @@
                   }
                 }
               </td>
-              <td class="mono">{{ m.produitReference }}</td>
+              <td class="mono small nowrap">{{ m.produitSku }}</td>
               <td>{{ m.produitDesignation }}</td>
               <td class="num fw-600" [class.text-success]="m.sens > 0" [class.text-danger]="m.sens < 0">{{ m.sens > 0 ? '+' : '−' }}{{ m.quantite }}</td>
               <td class="num">{{ m.stockAvant }}</td>

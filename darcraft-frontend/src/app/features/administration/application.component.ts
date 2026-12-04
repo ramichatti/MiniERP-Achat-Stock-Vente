@@ -44,7 +44,7 @@ const TELEPHONE = /^$|^[+0-9 ()-]{8,20}$/;
                 <div class="bc-field">
                   <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Nom de l’application' | t }} <span class="req">*</span></span>
                   <div class="val">
-                    <input class="input" formControlName="nom" maxlength="60" [placeholder]="'ex : DarCraft' | t" />
+                    <input class="input" formControlName="nom" maxlength="60" [placeholder]="'ex : Entreprise Name' | t" />
                     @if (form.controls.nom.touched && form.controls.nom.invalid) { <div class="field-error">{{ 'Le nom est obligatoire' | t }}</div> }
                   </div>
                 </div>
@@ -89,7 +89,7 @@ const TELEPHONE = /^$|^[+0-9 ()-]{8,20}$/;
             <div class="logo-zone">
               <div class="apercu-logo"><dc-logo [taille]="128" /></div>
               <div>
-                <div class="fw-600">{{ (app.config().logoPersonnalise ? 'Logo personnalisé' : 'Logo par défaut (DarCraft)') | t }}</div>
+                <div class="fw-600">{{ (app.config().logoPersonnalise ? 'Logo personnalisé' : 'Logo par défaut (Entreprise Name)') | t }}</div>
                 <p class="text-muted small" style="margin: 4px 0 12px">
                   {{ 'Formats acceptés : PNG, JPEG ou GIF (5 Mo maximum). L’image est redimensionnée automatiquement ; un PNG à fond transparent donne le meilleur rendu.' | t }}
                 </p>
@@ -252,7 +252,7 @@ export class ApplicationComponent {
   async retablirLogo(): Promise<void> {
     const ok = await this.confirm.confirmer({
       titre: t('Logo par défaut'),
-      message: t('Voulez-vous supprimer le logo personnalisé et revenir au logo DarCraft par défaut ?'),
+      message: t('Voulez-vous supprimer le logo personnalisé et revenir au logo par défaut ?'),
       libelleConfirmer: t('Oui'),
     });
     if (!ok) return;

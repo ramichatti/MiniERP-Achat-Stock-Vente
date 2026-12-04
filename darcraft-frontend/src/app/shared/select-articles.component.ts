@@ -19,7 +19,7 @@ export interface ArticleChoisi {
       <div class="flex gap-2 flex-wrap mb-3">
         <div class="cmd-search" style="margin-left: 0">
           <i class="bi bi-search"></i>
-          <input [placeholder]="'Rechercher…' | t" [value]="q()" (input)="q.set($any($event.target).value)" />
+          <input [placeholder]="'Rechercher (SKU, nom, catégorie)' | t" [value]="q()" (input)="q.set($any($event.target).value)" />
         </div>
         <select class="input" style="width: 220px" (change)="categorieId.set(+$any($event.target).value || null)">
           <option value="">{{ 'Toutes les catégories' | t }}</option>
@@ -32,7 +32,7 @@ export interface ArticleChoisi {
           <thead>
             <tr>
               <th style="width: 36px"></th>
-              <th>{{ 'N°' | t }}</th>
+              <th>{{ 'SKU' | t }}</th>
               <th>{{ 'Nom' | t }}</th>
               <th>{{ 'Catégorie' | t }}</th>
               @if (mode() === 'vente') { <th>{{ 'Fournisseur' | t }}</th> }
@@ -53,7 +53,7 @@ export interface ArticleChoisi {
             @for (p of filtres(); track p.id) {
               <tr [class.selected]="quantites()[p.id]" class="clickable" (click)="basculer(p)">
                 <td><input type="checkbox" [checked]="!!quantites()[p.id]" (click)="$event.stopPropagation(); basculer(p)" /></td>
-                <td class="mono">{{ p.reference }}</td>
+                <td class="mono small nowrap">{{ p.sku }}</td>
                 <td>{{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }</td>
                 <td class="text-muted">{{ p.categorieNom }}</td>
                 @if (mode() === 'vente') { <td class="text-muted">{{ p.fournisseurNom ?? '—' }}</td> }
@@ -95,7 +95,7 @@ export class SelectArticlesComponent {
     return this.produits().filter(
       (p) =>
         (!cat || p.categorieId === cat) &&
-        (!q || [p.reference, p.codeBarres, p.designation, p.couleur, p.design, p.fournisseurNom].some((v) => v?.toLowerCase().includes(q))),
+        (!q || [p.sku, p.designation, p.categorieNom, p.sousCategorieNom].some((v) => v?.toLowerCase().includes(q))),
     );
   });
 

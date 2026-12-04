@@ -30,19 +30,21 @@ Le projet est réalisé dans le cadre d'un **Projet de Fin d'Études (PFE)**.
 
 | Élément Business Central | Dans DarCraft |
 |---|---|
-| **Barre d'application** noire | Logo, recherche « Que voulez-vous faire ? » (**Alt+Q** / Ctrl+K), notifications de stock (ruptures et seuils atteints), paramètres (langue FR / EN), profil |
-| **Barre de navigation** | « Boutique » + nom de l'application + menus Tableau de bord · Ventes · Achats · Stock · **À commander** (avec le nombre d'alertes) · **Charges** (administrateur) · Reporting · Administration |
-| **Tableau de bord** | Bandeau d'accueil (date, actualités du jour, actions rapides), 5 cartes d'indicateurs dont le **gain net**, graphique ventes / achats / gain net, bilan par période, activité du stock et listes |
-| **Connexion** | Page d'entrée de l'application (`/`) en deux panneaux : identité de la boutique (logo, description, atouts) et formulaire (icônes, afficher le mot de passe, alerte majuscules). Après connexion : tableau de bord (administrateur) ou factures d'achat (employé) |
+| **Barre unique** (blanche, une seule ligne) | Logo et nom · menus Tableau de bord · Ventes · Achats · Stock (badge = articles à commander) · **Charges** (administrateur) · Reporting · Administration · recherche (**Alt+Q** / Ctrl+K) · notifications · profil. Sur téléphone, les menus se replient derrière le bouton ☰ |
+| **Recherche « Que voulez-vous faire ? »** | Pages et tâches, **articles** (SKU, code-barres, nom, catégorie, avec le stock) et **factures** de vente et d'achat trouvées sur le serveur (n°, date, montant), texte saisi surligné, accents ignorés, raccourcis clavier ↑ ↓ Entrée Échap |
+| **Notifications** | Articles en **rupture** (rouge) ou **sous le seuil** (jaune), avec la **date** de la dernière écriture de stock (« 15:09 », « Hier », « 29/11 ») |
+| **Menu du profil** | Avatar, nom, e-mail, rôle, dernière connexion · Mon profil · Changer le mot de passe · Paramètres de l'application (administrateur) · langue FR / EN · Se déconnecter |
+| **Tableau de bord** | « Role Center » sobre : titre et salutation, 8 tuiles d'indicateurs (dont **charges** et **casses** du mois), graphique ventes / achats, bilan avec **résultat du mois**, 6 listes courtes |
+| **Connexion** | Page d'entrée (`/`) simple : fond gris neutre, carte blanche centrée avec le logo, champs soulignés, bouton « Se connecter » à droite, langue en pied de page. Après connexion : tableau de bord (administrateur) ou factures d'achat (employé) |
 | **Pages de liste** | Barre de commandes (Nouveau, Modifier, Supprimer…), recherche, **vues** (Aujourd'hui, 7 jours, En rupture…), filtres, grille avec ligne sélectionnée |
 | **FactBox** | Volet de droite contextuel : détails de l'article, du fournisseur, lignes et totaux du document sélectionné |
 | **Fiches / documents** | **FastTabs** repliables (Général, Lignes, Paiement…), champs à **pointillés**, totaux en bas des lignes |
-| **Lignes de document** | Saisie du n° d'article avec **liste de recherche** (lookup), action **« Sélectionner des articles »** (choix multiple avec quantités) |
+| **Lignes de document** | Saisie par **SKU**, nom ou **scan du code-barres** (douchette) avec **liste de recherche** (lookup), action **« Sélectionner des articles »** (choix multiple avec quantités) |
 | **Boîtes de dialogue** | Boutons **OK / Annuler**, confirmations **Oui / Non** |
 
 Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et téléphone).
 
-**Logo** : `LogoDarCraft.png` (racine du projet) est décliné dans `darcraft-frontend/public/` en `logo.png` (256 px), `logo-128.png`, `favicon.png` et `apple-touch-icon.png`. Il apparaît dans la barre d'application, sur la page de connexion, en favicon et en en-tête des factures de vente et d'achat imprimées.
+**Logo et nom par défaut** : `LogoEntrepriseName.png` (racine du projet) est le logo par défaut ; son emblème est décliné dans `darcraft-frontend/public/` en `logo.png` (256 px), `logo-128.png`, `favicon.png` et `apple-touch-icon.png`. Le nom par défaut de l'application est **Entreprise Name** (`darcraft.societe.nom`). Logo et nom apparaissent dans la barre, sur la page de connexion, en favicon et en en-tête des factures imprimées ; l'administrateur peut les changer (Administration → Paramètres de l'application).
 
 ---
 
@@ -53,7 +55,7 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - Rôles : **`ADMIN`** et **`EMPLOYE`** (enum `Role`).
 - Gestion des comptes (admin) : création, modification, activation/désactivation, réinitialisation du mot de passe, suppression.
 - Garde-fous : impossible de se désactiver soi-même ou de supprimer le dernier administrateur actif.
-- Page « Mon profil » : changement de son propre mot de passe.
+- Page **Mes paramètres** (fiche façon Business Central) : onglets **Général** (nom, rôle, e-mail, téléphone, état, commission), **Paramètres régionaux** (langue, devise TND, format de date, fuseau horaire) et **Mot de passe** (afficher les mots de passe, indicateur de force Faible / Moyen / Bon) ; volet de droite avec dernière connexion, date de création du compte et **accès** du rôle.
 
 ### 🚚 Fournisseurs
 - Fiche complète : code auto (`FRN-0001`), raison sociale, **matricule fiscal tunisien** (format `1234567/A/M/000`), contact, adresse, **gouvernorat** (liste des 24), spécialité artisanale.
@@ -65,17 +67,19 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - **SKU** calculé à partir de la fiche : `NOM-DESIGN-FOURNISSEUR-N°`, chaque partie abrégée (un mot → ses 3 premières lettres, plusieurs mots → initiales des 3 premiers ; accents, petits mots et mesures ignorés). Exemple : *Plat décoratif Nabeul* / *Floral* / *Atelier Céramique Nabeul* / `PRD-00001` → `PDN-FLO-ACN-00001`. Le n° de l'article le rend unique.
 - **Code-barres EAN-13** : saisi (13 chiffres, chiffre de contrôle vérifié, unique) ou, laissé vide, attribué automatiquement : `619` (préfixe GS1 de la Tunisie) + identifiant de l'article sur 9 chiffres + chiffre de contrôle. Au démarrage, les articles sans code-barres en reçoivent un et les codes `200…` de l'ancienne version sont remplacés par leur équivalent `619…` ; un code saisi n'est jamais modifié.
 - **Seuil de quantité** (quantité de sécurité, 0 par défaut) : quand le stock descend à ce niveau, l'article est signalé **avant la rupture** (badge « Alerte », notifications, page **À commander**).
-- La **liste des articles** affiche N°, SKU, code-barres, nom, description, catégorie, fournisseur, couleur, design, seuil de quantité et **date d'ajout** (triable). Coûts, prix et stock se consultent dans **État du stock** et dans la fiche article.
+- Dans toutes les tables (articles, état du stock, écritures, lignes de vente et d'achat, factures imprimées, À commander, sélection d'articles), l'article est identifié par son **SKU** ; le n° interne `PRD-…` n'est plus affiché.
+- La **liste des articles** affiche SKU, code-barres, nom, description, catégorie, fournisseur, couleur, design, seuil de quantité et **date d'ajout** (triable). Coûts, prix et stock se consultent dans **État du stock** et dans la fiche article.
 - La FactBox reprend le SKU, le code-barres, la date d'ajout et le seuil. Couleur et design apparaissent aussi dans la recherche et le choix des articles dans les ventes et les achats (pour distinguer les variantes).
 - Le **prix vendeur** (prix de vente TTC de l'article) est fixé à l'achat ; à la vente, il ne sert que de repère : le prix unitaire est saisi sur chaque ligne.
 - Prix d'achat HT, prix de vente HT, **TVA (19 %, 13 %, 7 %, 0 %)**, calcul automatique du **prix TTC** et de la **marge**.
 - État du stock : **Disponible** (stock > 0) ou **Rupture** (stock à 0). Un nouvel article commence à **0** (Rupture) : son stock arrive par un achat.
-- Recherche paginée côté serveur (n°, nom, **code-barres**, couleur…), tri, filtres par catégorie / actif (les articles à 0 se voient dans État du stock → « En rupture »).
+- Recherche paginée côté serveur (Articles et État du stock) par **SKU, nom ou catégorie / sous-catégorie**, tri, filtres par catégorie / actif (les articles à 0 se voient dans État du stock → « En rupture »). Le SKU n'est pas stocké : la recherche calcule celui de chaque article (`RechercheSku`).
 - **Catégories et sous-catégories** (page Catégories) : liste hiérarchique (chaque catégorie se déplie sur ses sous-catégories) avec le nombre d'articles et la date d'ajout. Le nom d'une sous-catégorie est unique dans sa catégorie ; elle ne peut être supprimée, ni changer de catégorie, tant que des articles y sont rattachés. Supprimer une catégorie sans article supprime aussi ses sous-catégories.
 
 ### 🛒 Module Achats
 - Même principe que les ventes : **pas de statut**, tout achat saisi est **réceptionné** dès sa validation.
-- Menu Achats : **Nouvel achat**, **Factures d'achat**, **Achats du jour**, Fournisseurs.
+- Menu Achats : **Nouvel achat**, **Factures d'achat**, Fournisseurs (les achats du jour se filtrent dans la liste : vue « Aujourd'hui »).
+- Recherche des factures d'achat par n°, fournisseur, ou par un article des lignes (**SKU, code-barres, nom, catégorie**).
 - Facture d'achat (`ACH-2026-00001`) multi-lignes : **Quantité · Prix unitaire · Montant de ligne · Prix vendeur** (facultatif), et un seul **Montant total** (pas de TVA, ni HT / TTC, ni réduction).
 - `Montant de ligne = PU × Qté`.
 - Les lignes sont identifiées par le **SKU** de l'article (saisie, détail et facture imprimée). Une fois le fournisseur choisi, seuls **ses articles** sont proposés (liste de recherche et « Sélectionner des articles »).
@@ -87,20 +91,20 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 
 ### 📊 Module Stock
 - État du stock : valeur au coût (CMUP) et au prix de vente, nombre d'articles, alertes, ruptures ; colonne **Seuil**, stock mis en évidence quand il est au seuil ou en dessous.
-- **Alertes** : articles actifs en rupture ou au seuil de quantité (ou en dessous). La cloche de la barre d'application les liste (rupture en rouge, sous le seuil en orange) avec un lien vers l'article.
-- Page **À commander** (menu à côté de Stock, badge = nombre d'alertes), façon Business Central :
+- **Alertes** : articles actifs en rupture ou au seuil de quantité (ou en dessous). La cloche de la barre les liste (**rupture en rouge**, **sous le seuil en jaune**) avec la **date de l'alerte** (dernière écriture de stock, ou création de l'article s'il n'a jamais été approvisionné) et un lien vers l'article.
+- Page **À commander** (menu Stock, badge = nombre d'alertes sur « Stock » et à côté du lien), façon Business Central :
   - articles en rupture ou au seuil, **regroupés par fournisseur** (« Sans fournisseur » en dernier, avec un rappel de le renseigner dans la fiche) ; vues Tous / En rupture / Seuil atteint, filtre fournisseur, recherche (article, SKU, fournisseur) ;
   - **quantité suggérée** = seuil − stock + 1 (au moins 1), modifiable par l'administrateur (bouton « Quantités suggérées » pour revenir aux valeurs proposées) ; total des pièces et **coût estimé** au CMUP (administrateur) ;
   - **bon de commande** par fournisseur (n° `BC-AAAAMMJJ-FRN-0001`), imprimé ou enregistré en PDF depuis le navigateur : articles et quantités, total des pièces, zones de signature.
 - **Trois types d'écriture seulement** : **Entrée achat (+)** à chaque facture d'achat, **Sortie vente (−)** à chaque vente, **Sortie casse (−)** pour un article cassé en magasin. Pas d'autre ajustement manuel.
 - **Déclarer une casse** (administrateur ; État du stock, Écritures de stock ou menu Stock) : article (la ligne sélectionnée ou la liste de recherche), quantité cassée (au plus le stock disponible) et **motif obligatoire** ; la **perte estimée** (quantité × CMUP) s'affiche avant validation. L'écriture reçoit un n° `CAS-2026-00001` ; le coût unitaire (CMUP) ne change pas.
 - **Annuler la casse** (Écritures de stock, ligne « Sortie casse » sélectionnée) : pour corriger une erreur, l'écriture est retirée et l'article revient en stock.
-- **Écritures de stock** : date, type, document d'origine (lien vers la facture), article, quantité (+/−), stock avant → après, motif, utilisateur. Vues « Entrées achat » / « Sorties vente » / « Sorties casse », filtres par type, période et article.
+- **Écritures de stock** : date, type, document d'origine (lien vers la facture), article, quantité (+/−), stock avant → après, motif, utilisateur. Vues « Entrées achat » / « Sorties vente » / « Sorties casse », filtres par type, période et article, recherche par SKU, code-barres, article, catégorie ou n° de document ; ouverture directe filtrée (`/stock/mouvements?type=SORTIE_CASSE`).
 - Le stock d'un article est toujours égal à la somme de ses écritures ; supprimer une vente ou un achat, ou annuler une casse, retire ses écritures et recalcule le journal.
 - Verrou optimiste (`@Version`) sur les produits pour éviter les incohérences en cas d'accès simultanés.
 
 ### 💳 Module Ventes (boutique)
-- **Vente au comptoir** : lignes saisies par n° d'article (lookup) ou via « Sélectionner des articles », quantités, **prix unitaire saisi par le vendeur** (champ vide au départ, obligatoire et supérieur à 0), **sans réduction** (montant de ligne = quantité × prix unitaire), mode de paiement (espèces, carte, chèque, virement), contrôle du stock disponible.
+- **Vente au comptoir** : lignes saisies par **SKU ou nom** (lookup), par **scan du code-barres** à la douchette, ou via « Sélectionner des articles », quantités, **prix unitaire saisi par le vendeur** (champ vide au départ, obligatoire et supérieur à 0), **sans réduction** (montant de ligne = quantité × prix unitaire), mode de paiement (espèces, carte, chèque, virement), contrôle du stock disponible.
 - Dans la liste de recherche, dans « Sélectionner des articles » et sous la description de chaque ligne, le **fournisseur** et le **prix vendeur** servent de repère. Le prix vendeur est **masqué par défaut** (`•••••`, bouton œil pour l'afficher) pour que le client ne le voie pas ; rien de cela n'apparaît sur la facture imprimée.
 - Le fournisseur d'un article ajouté sans fournisseur est renseigné automatiquement par son **premier achat**.
 - **Pas de statut ni de vente en attente** : toute vente enregistrée est validée et le stock est déduit immédiatement.
@@ -108,11 +112,12 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - **Prix TTC (TVA incluse)** : comme le prix affiché en boutique ; seul le **Montant total** (= somme des montants de ligne) est affiché. La TVA est calculée en interne pour les statistiques.
 - **Facture** `FAC-2026-00001` imprimable : lignes, **montant total**, **« Arrêtée la présente facture à la somme de … »**.
 - Suppression (admin), pour corriger une erreur : ses écritures « Sortie vente » sont retirées et les articles **reviennent en stock**.
-- Historique des ventes : vues par période (aujourd'hui, 7 j, 30 j), recherche, FactBox avec lignes et totaux.
+- **Scan à la douchette** : le pistolet tape le code-barres (ou le SKU) puis « Entrée » ; l'article correspondant exactement est ajouté, le curseur passe à la ligne vide suivante, et un article scanné une 2e fois voit sa **quantité augmentée** au lieu d'une nouvelle ligne.
+- Historique des ventes : vues par période (aujourd'hui, 7 j, 30 j), recherche par n° de facture, remarque ou article des lignes (**SKU, code-barres, nom, catégorie**), FactBox avec lignes et totaux.
 - Chaque ligne de vente garde une **copie du prix vendeur** de l'article au moment de la vente : c'est la base du salaire du vendeur (voir **Charges et salaires**).
 
 ### 💰 Charges et salaires (administrateur)
-- Page **Charges**, dans la barre de navigation à côté de **À commander** : un **mois** à la fois (flèches mois précédent / suivant, sélecteur de mois).
+- Page **Charges**, dans la barre de navigation à côté de **Stock** : un **mois** à la fois (flèches mois précédent / suivant, sélecteur de mois).
 - **Salaire des employés** calculé automatiquement à partir de leurs ventes : `Salaire = (prix de vente − prix vendeur) × commission %`, ligne par ligne ; un article vendu au prix vendeur ou en dessous ne rapporte rien (jamais de salaire négatif).
 - Le **pourcentage de commission** de chaque employé est fixé par l'administrateur directement dans la grille (colonne « Commission (%) », de 0 à 100 %). Le prix vendeur reste masqué au client pendant la vente : l'écart négocié fait le salaire du vendeur.
 - Grille des salaires : employé, commission, nombre de ventes, articles, montant vendu, total des prix vendeur, écart, salaire, total.
@@ -120,17 +125,16 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (tablette et t�
 - Indicateurs du mois : ventes, achats, salaires, charges et **résultat du mois = ventes − achats − salaires − charges**. Le gain net du tableau de bord reste « ventes − achats ».
 
 ### 📈 Tableau de bord
-- Bandeau d'accueil : date, salutation, actualités du jour qui défilent, boutons **Nouvelle vente** / **Nouvel achat**.
-- 5 cartes d'indicateurs : **ventes du mois** (tendance vs mois précédent + courbe 30 jours), **achats du mois** (montant, factures, pièces entrées), **gain net du mois** (ventes − achats, en vert ou en rouge, écart avec le mois précédent), **ventes du jour** (CA, panier moyen), **valeur du stock** (articles en rupture).
+- Présentation sobre façon « Role Center » : titre **Tableau de bord**, salutation et date.
+- **8 tuiles** plates (cliquables) : **ventes du mois** (tendance vs mois précédent), **achats du mois** (factures, pièces entrées), **gain net du mois** (ventes − achats, vert ou rouge), **ventes du jour**, **charges du mois** (salaires + charges), **casses du mois** (pièces cassées et déclarations), **valeur du stock**, **articles en rupture**.
 - **Gain net = ventes − achats** : ventes = montant TTC encaissé, achats = montant payé aux fournisseurs.
-- Graphique **Chart.js** des 30 derniers jours : **ventes** et **achats** jour par jour (barres) et **gain net cumulé** (courbe), avec les totaux de la période.
-- Carte **Bilan** : ventes, achats, gain net et marge (gain / ventes) pour **ce mois**, **cette année** ou **depuis le début**.
-- Ventes par catégorie (anneau + légende en %), top 5 des articles vendus, dernières ventes.
-- Derniers achats, **activité du stock** (entrées / sorties du mois et dernières écritures), articles en rupture (stock à 0 + bouton « Acheter »).
+- Graphique **Chart.js** des 30 derniers jours : **ventes** (sarcelle) et **achats** (gris) jour par jour, avec les totaux de la période.
+- Carte **Bilan** : ventes, achats, gain net et marge pour **ce mois**, **cette année** ou **depuis le début** ; pour le mois en cours, aussi **salaires et charges** et **résultat du mois** (ventes − achats − salaires − charges).
+- 6 listes courtes : dernières ventes, derniers achats, meilleures ventes (30 jours), articles en rupture (lien « Acheter »), **charges du mois** et **dernières casses** du mois.
 
 ### ⚙️ Administration : gestion de l'application
 - Écran **Administration → Paramètres de l'application** (administrateur) : **logo**, **nom**, **description** de la boutique et coordonnées imprimées sur les factures : **matricule fiscal**, **email** et **téléphone**.
-- Le logo importé (PNG, JPEG ou GIF, 5 Mo max.) est redimensionné automatiquement et stocké en base ; bouton « Logo par défaut » pour revenir au logo DarCraft.
+- Le logo importé (PNG, JPEG ou GIF, 5 Mo max.) est redimensionné automatiquement et stocké en base ; bouton « Logo par défaut » pour revenir au logo par défaut.
 - Le nom et le logo sont utilisés partout : barre d'application, barre de navigation, page de connexion, titre et icône de l'onglet.
 - L'**en-tête des factures de vente et d'achat imprimées (PDF)** reprend le logo, le nom, la description, le matricule fiscal, le téléphone et l'email ; un aperçu s'affiche à côté du formulaire. Un champ laissé vide n'est pas imprimé.
 
@@ -485,19 +489,19 @@ Les erreurs sont renvoyées au format `{ status, error, message, path, errors }`
 | GET | `/api/categories` | Lister (avec sous-catégories et nombre de produits) | tous |
 | POST/PUT/DELETE | `/api/categories[/{id}]` | Gérer | ADMIN |
 | POST/PUT/DELETE | `/api/categories/sous-categories[/{id}]` | Gérer les sous-catégories | ADMIN |
-| GET | `/api/produits?q=&categorieId=&actif=&enRupture=&page=&size=&tri=&sens=` | Recherche paginée (`q` : n°, nom, code-barres, couleur…) | tous |
+| GET | `/api/produits?q=&categorieId=&actif=&enRupture=&page=&size=&tri=&sens=` | Recherche paginée (`q` : SKU, nom, catégorie / sous-catégorie) | tous |
 | GET | `/api/produits/selection` | Produits actifs (lignes de vente et d'achat) | tous |
 | POST/PUT/DELETE/PATCH | `/api/produits[/{id}[/actif]]` | Gérer | ADMIN |
 | GET | `/api/stock/resume` | Valorisation et compteurs | tous |
-| GET | `/api/stock/alertes` | Articles en rupture ou au seuil de quantité (ou en dessous) | tous |
-| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=` | Écritures de stock (`type` = `ENTREE_ACHAT`, `SORTIE_VENTE` ou `SORTIE_CASSE`) | ADMIN |
+| GET | `/api/stock/alertes` | Articles en rupture ou au seuil de quantité (ou en dessous), avec `dateAlerte` (dernière écriture de stock) | tous |
+| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=` | Écritures de stock (`type` = `ENTREE_ACHAT`, `SORTIE_VENTE` ou `SORTIE_CASSE` ; `q` : SKU, code-barres, article, catégorie, n° de document) | ADMIN |
 | POST | `/api/stock/casses` | Déclarer une casse `{ produitId, quantite, motif }` → écriture « Sortie casse » | ADMIN |
 | DELETE | `/api/stock/casses/{mouvementId}` | Annuler une casse → l'article revient en stock | ADMIN |
-| GET | `/api/achats?q=&fournisseurId=&du=&au=&page=` | Factures d'achat paginées | tous |
+| GET | `/api/achats?q=&fournisseurId=&du=&au=&page=` | Factures d'achat paginées (`q` : n°, fournisseur, ou SKU / code-barres / nom / catégorie d'un article des lignes) | tous |
 | GET | `/api/achats/{id}` | Détail d'un achat | tous |
 | POST | `/api/achats` | Enregistrer un achat → entrée en stock + CMUP (prix vendeur facultatif par ligne) | ADMIN |
 | DELETE | `/api/achats/{id}?motif=` | Supprimer un achat → sortie du stock | ADMIN |
-| GET | `/api/ventes?q=&du=&au=&page=` | Ventes paginées | tous |
+| GET | `/api/ventes?q=&du=&au=&page=` | Ventes paginées (`q` : n°, remarque, ou SKU / code-barres / nom / catégorie d'un article des lignes) | tous |
 | GET | `/api/ventes/{id}` | Détail d'une vente | tous |
 | POST | `/api/ventes` | Enregistrer une vente (validée, stock déduit) | tous |
 | DELETE | `/api/ventes/{id}?motif=` | Supprimer → écritures retirées, articles remis en stock | ADMIN |
