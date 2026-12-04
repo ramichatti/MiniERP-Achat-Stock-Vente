@@ -116,6 +116,7 @@ public class VenteService {
             ligne.setDesignation(produit.getDesignation());
             ligne.setQuantite(l.quantite());
             ligne.setPrixUnitaire(prix);
+            ligne.setPrixVendeur(produit.getPrixVenteTTC());
             ligne.setTauxTva(produit.getTauxTva());
             ligne.calculer();
             vente.ajouterLigne(ligne);
