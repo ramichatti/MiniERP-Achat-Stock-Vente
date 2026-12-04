@@ -56,7 +56,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/application", "/api/application/logo").permitAll()
                         // Employé : ventes, factures d'achat (consultation), fournisseurs, articles, catégories et état du stock
-                        .requestMatchers("/api/utilisateurs/**", "/api/dashboard/**", "/api/stock/mouvements/**")
+                        .requestMatchers("/api/utilisateurs/**", "/api/dashboard/**", "/api/stock/mouvements/**",
+                                "/api/charges/**")
                                 .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/achats/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
