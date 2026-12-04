@@ -9,10 +9,12 @@ import tn.darcraft.erp.common.exception.BusinessException;
 import tn.darcraft.erp.common.exception.NotFoundException;
 import tn.darcraft.erp.security.CurrentUserService;
 import tn.darcraft.erp.utilisateur.dto.ChangePasswordRequest;
+import tn.darcraft.erp.utilisateur.dto.CommissionRequest;
 import tn.darcraft.erp.utilisateur.dto.ResetPasswordRequest;
 import tn.darcraft.erp.utilisateur.dto.UtilisateurRequest;
 import tn.darcraft.erp.utilisateur.dto.UtilisateurResponse;
 
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -63,6 +65,13 @@ public class UtilisateurService {
         if (request.password() != null && !request.password().isBlank()) {
             utilisateur.setPassword(passwordEncoder.encode(request.password()));
         }
+        return UtilisateurResponse.from(utilisateur);
+    }
+
+    /** Taux de commission (%) de l'utilisateur, fixé par l'administrateur. */
+    public UtilisateurResponse changerCommission(Long id, CommissionRequest request) {
+        Utilisateur utilisateur = get(id);
+        utilisateur.setTauxCommission(request.tauxCommission().setScale(2, RoundingMode.HALF_UP));
         return UtilisateurResponse.from(utilisateur);
     }
 
