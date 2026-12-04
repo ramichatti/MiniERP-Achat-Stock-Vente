@@ -49,6 +49,13 @@ public class LigneVente extends BaseEntity {
     @Column(nullable = false, precision = 12, scale = 3)
     private BigDecimal prixUnitaire;
 
+    /**
+     * Copie du prix vendeur (TTC) de l'article au moment de la vente : base du salaire du vendeur,
+     * (prix unitaire − prix vendeur) × quantité × taux de commission. Null pour les ventes plus anciennes.
+     */
+    @Column(precision = 12, scale = 3)
+    private BigDecimal prixVendeur;
+
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal tauxTva;
 
