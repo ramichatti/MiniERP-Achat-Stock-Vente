@@ -3,6 +3,7 @@ package tn.darcraft.erp.utilisateur.dto;
 import tn.darcraft.erp.utilisateur.Role;
 import tn.darcraft.erp.utilisateur.Utilisateur;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record UtilisateurResponse(
@@ -16,10 +17,13 @@ public record UtilisateurResponse(
         Role role,
         boolean actif,
         LocalDateTime derniereConnexion,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        /* Taux de commission (%) : salaire = (prix de vente − prix vendeur) × taux. */
+        BigDecimal tauxCommission) {
 
     public static UtilisateurResponse from(Utilisateur u) {
         return new UtilisateurResponse(u.getId(), u.getNom(), u.getPrenom(), u.getNomComplet(), u.getUsername(),
-                u.getEmail(), u.getTelephone(), u.getRole(), u.isActif(), u.getDerniereConnexion(), u.getCreatedAt());
+                u.getEmail(), u.getTelephone(), u.getRole(), u.isActif(), u.getDerniereConnexion(), u.getCreatedAt(),
+                u.getTauxCommission());
     }
 }
