@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { ApplicationConfig, ApplicationRequest } from '../models';
 
 const DEFAUT: ApplicationConfig = {
-  nom: 'DarCraft',
+  nom: 'Entreprise Name',
   slogan: 'L’artisanat, au cœur de votre maison',
   logoPersonnalise: false,
   version: 0,

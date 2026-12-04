@@ -1,89 +1,86 @@
 <div class="login">
-  <dc-langue class="login-langue" />
-  <!-- ================= Panneau de marque ================= -->
-  <aside class="marque">
-    <div class="marque-haut">
-      <div class="logo-cadre"><dc-logo [taille]="72" /></div>
-      <div>
-        <div class="marque-nom">{{ app.nom() }}</div>
-        <div class="marque-type">{{ 'ERP Artisanat' | t }}</div>
-      </div>
+  <main class="carte">
+    <!-- Logo et nom de l'application, discrets en haut à gauche -->
+    <div class="marque">
+      <dc-logo [taille]="32" />
+      <span class="marque-nom">{{ app.nom() }}</span>
     </div>
 
-    <div class="marque-centre">
-      <h2>{{ (app.config().slogan | t) || ('Achats, stock et ventes de votre boutique' | t) }}</h2>
-      <p>{{ 'Gérez votre boutique d’artisanat tunisien au quotidien, depuis un seul espace.' | t }}</p>
-      <ul class="atouts">
-        <li>
-          <span class="atout-icone"><i class="bi bi-receipt"></i></span>
-          <div><strong>{{ 'Ventes au comptoir' | t }}</strong><span>{{ 'Facture en quelques clics, prix saisi et impression' | t }}</span></div>
-        </li>
-        <li>
-          <span class="atout-icone"><i class="bi bi-truck"></i></span>
-          <div><strong>{{ 'Achats fournisseurs' | t }}</strong><span>{{ 'Entrée en stock immédiate et coût moyen pondéré' | t }}</span></div>
-        </li>
-        <li>
-          <span class="atout-icone"><i class="bi bi-boxes"></i></span>
-          <div><strong>{{ 'Stock en temps réel' | t }}</strong><span>{{ '+ à chaque achat, − à chaque vente, alertes de réassort' | t }}</span></div>
-        </li>
-      </ul>
-    </div>
-
-    <p class="marque-bas">© {{ annee }} {{ app.nom() }} · {{ 'Fait pour l’artisanat tunisien' | t }}</p>
-  </aside>
-
-  <!-- ================= Formulaire ================= -->
-  <main class="cote-form">
-    <form class="form" [formGroup]="form" (ngSubmit)="connecter()" novalidate>
-      <h1>{{ 'Bienvenue' | t }}</h1>
+    <form [formGroup]="form" (ngSubmit)="connecter()" novalidate>
+      <h1>{{ 'Connexion' | t }}</h1>
       <p class="sous-titre">{{ 'Connectez-vous à votre espace {nom}.' | t: { nom: app.nom() } }}</p>
 
       @if (erreur()) {
-        <div class="erreur" role="alert"><i class="bi bi-exclamation-circle-fill"></i><span>{{ erreur() }}</span></div>
+        <div class="erreur" role="alert" aria-live="assertive">{{ erreur() }}</div>
       }
 
       <label class="champ-label" for="username">{{ 'Nom d’utilisateur' | t }}</label>
-      <div class="champ" [class.invalide]="form.controls.username.touched && form.controls.username.invalid">
-        <i class="bi bi-person"></i>
-        <input id="username" formControlName="username" autocomplete="username" [placeholder]="'ex. admin' | t" autofocus />
+      <div class="champ" [class.invalide]="invalide('username')">
+        <input
+          id="username"
+          formControlName="username"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          [placeholder]="'ex. admin' | t"
+          [attr.aria-invalid]="invalide('username')"
+          [attr.aria-describedby]="invalide('username') ? 'username-erreur' : null"
+          autofocus
+        />
       </div>
-      @if (form.controls.username.touched && form.controls.username.invalid) {
-        <div class="champ-erreur">{{ 'Entrez votre nom d’utilisateur.' | t }}</div>
+      @if (invalide('username')) {
+        <div class="champ-erreur" id="username-erreur">{{ 'Entrez votre nom d’utilisateur.' | t }}</div>
       }
 
       <label class="champ-label" for="password">{{ 'Mot de passe' | t }}</label>
-      <div class="champ" [class.invalide]="form.controls.password.touched && form.controls.password.invalid">
-        <i class="bi bi-lock"></i>
+      <div class="champ" [class.invalide]="invalide('password')">
         <input
           id="password"
           [type]="afficherMotDePasse() ? 'text' : 'password'"
           formControlName="password"
           autocomplete="current-password"
           [placeholder]="'Votre mot de passe' | t"
+          [attr.aria-invalid]="invalide('password')"
+          [attr.aria-describedby]="invalide('password') ? 'password-erreur' : null"
           (keyup)="verifierMajuscules($event)"
           (keydown)="verifierMajuscules($event)"
+          (blur)="majuscules.set(false)"
         />
-        <button type="button" class="oeil" (click)="afficherMotDePasse.set(!afficherMotDePasse())"
-          [attr.aria-label]="(afficherMotDePasse() ? 'Masquer le mot de passe' : 'Afficher le mot de passe') | t">
+        <button
+          type="button"
+          class="oeil"
+          (click)="afficherMotDePasse.set(!afficherMotDePasse())"
+          [attr.aria-pressed]="afficherMotDePasse()"
+          [attr.aria-label]="(afficherMotDePasse() ? 'Masquer le mot de passe' : 'Afficher le mot de passe') | t"
+          [title]="(afficherMotDePasse() ? 'Masquer le mot de passe' : 'Afficher le mot de passe') | t"
+        >
           <i class="bi" [class.bi-eye]="!afficherMotDePasse()" [class.bi-eye-slash]="afficherMotDePasse()"></i>
         </button>
       </div>
-      @if (form.controls.password.touched && form.controls.password.invalid) {
-        <div class="champ-erreur">{{ 'Entrez votre mot de passe.' | t }}</div>
+      @if (invalide('password')) {
+        <div class="champ-erreur" id="password-erreur">{{ 'Entrez votre mot de passe.' | t }}</div>
       }
       @if (majuscules()) {
-        <div class="champ-info"><i class="bi bi-capslock-fill"></i> {{ 'Verrouillage des majuscules activé' | t }}</div>
+        <div class="champ-info" role="status"><i class="bi bi-capslock-fill"></i> {{ 'Verrouillage des majuscules activé' | t }}</div>
       }
 
-      <button class="valider" type="submit" [disabled]="chargement()">
-        @if (chargement()) {
-          <span class="spinner" aria-hidden="true"></span> {{ 'Connexion…' | t }}
-        } @else {
-          {{ 'Se connecter' | t }} <i class="bi bi-arrow-right"></i>
-        }
-      </button>
+      <p class="aide">{{ 'Mot de passe oublié ? Demandez à l’administrateur de le réinitialiser.' | t }}</p>
 
-      <p class="aide"><i class="bi bi-info-circle"></i> {{ 'Mot de passe oublié ? Demandez à l’administrateur de le réinitialiser.' | t }}</p>
+      <div class="actions">
+        <button class="valider" type="submit" [disabled]="chargement()" [attr.aria-busy]="chargement()">
+          @if (chargement()) {
+            <span class="spinner" aria-hidden="true"></span> {{ 'Connexion…' | t }}
+          } @else {
+            {{ 'Se connecter' | t }}
+          }
+        </button>
+      </div>
     </form>
   </main>
+
+  <!-- Pied de page : copyright à gauche, langue à droite -->
+  <footer class="pied">
+    <span>© {{ annee }} {{ app.nom() }}</span>
+    <dc-langue />
+  </footer>
 </div>

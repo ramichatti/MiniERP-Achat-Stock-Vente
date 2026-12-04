@@ -86,7 +86,7 @@ interface GroupeFournisseur {
             <table class="table">
               <thead>
                 <tr>
-                  <th>{{ 'N°' | t }}</th>
+                  <th>{{ 'SKU' | t }}</th>
                   <th>{{ 'Nom' | t }}</th>
                   <th class="num">{{ 'Stock' | t }}</th>
                   <th class="num">{{ 'Seuil' | t }}</th>
@@ -106,7 +106,7 @@ interface GroupeFournisseur {
                   </tr>
                   @for (p of g.articles; track p.id) {
                     <tr [class.selected]="selectionId() === p.id" [class.zero]="p.aCommander === 0" (click)="selectionner(p)">
-                      <td class="mono"><a routerLink="/produits" [queryParams]="{ q: p.reference }">{{ p.sku }}</a></td>
+                      <td class="mono"><a routerLink="/produits" [queryParams]="{ q: p.sku }">{{ p.sku }}</a></td>
                       <td>{{ p.designation }}</td>
                       <td class="num"><span class="stock-pill" [class.stock-RUPTURE]="p.quantiteStock <= 0" [class.sous-seuil]="p.quantiteStock > 0">{{ p.quantiteStock }}</span></td>
                       <td class="num text-muted">{{ p.seuilQuantite }}</td>
@@ -299,7 +299,7 @@ export class ACommanderComponent {
         const articles = g.articles.filter(
           (p) =>
             (filtre === 'tous' || (filtre === 'rupture' ? p.quantiteStock <= 0 : p.quantiteStock > 0)) &&
-            (!q || frsCorrespond || [p.designation, p.sku, p.reference].some((v) => v?.toLowerCase().includes(q))),
+            (!q || frsCorrespond || [p.designation, p.sku, p.categorieNom].some((v) => v?.toLowerCase().includes(q))),
         );
         return { ...g, articles };
       })

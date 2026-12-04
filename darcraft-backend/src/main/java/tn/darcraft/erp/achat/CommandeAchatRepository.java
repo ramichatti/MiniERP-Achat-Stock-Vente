@@ -18,12 +18,20 @@ public interface CommandeAchatRepository extends JpaRepository<CommandeAchat, Lo
             select c from CommandeAchat c
             where (:q is null
                    or lower(c.numero) like lower(concat('%', :q, '%'))
-                   or lower(c.fournisseur.raisonSociale) like lower(concat('%', :q, '%')))
+                   or lower(c.fournisseur.raisonSociale) like lower(concat('%', :q, '%'))
+                   or exists (select 1 from LigneCommandeAchat l join l.produit pr left join pr.sousCategorie sc
+                              where l.commande = c and (lower(pr.designation) like lower(concat('%', :q, '%'))
+                   or lower(pr.reference) like lower(concat('%', :q, '%'))
+                   or coalesce(pr.codeBarres, '') like concat('%', :q, '%')
+                   or lower(pr.categorie.nom) like lower(concat('%', :q, '%'))
+                   or lower(coalesce(sc.nom, '')) like lower(concat('%', :q, '%'))
+                   or pr.id in :skuIds)))
               and (:fournisseurId is null or c.fournisseur.id = :fournisseurId)
               and (:du is null or c.dateAchat >= :du)
               and (:au is null or c.dateAchat <= :au)
             """)
     Page<CommandeAchat> rechercher(@Param("q") String q,
+                                   @Param("skuIds") List<Long> skuIds,
                                    @Param("fournisseurId") Long fournisseurId,
                                    @Param("du") LocalDate du,
                                    @Param("au") LocalDate au,

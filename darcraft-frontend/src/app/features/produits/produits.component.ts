@@ -165,7 +165,7 @@ export class ProduitsComponent {
 
   ecritures(): void {
     const p = this.selection();
-    if (p && this.auth.estAdmin()) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.reference } });
+    if (p && this.auth.estAdmin()) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.sku } });
   }
 
   /** Sous-catégories de la catégorie choisie dans la fiche. */
@@ -212,7 +212,7 @@ export class ProduitsComponent {
     this.enregistrement.set(true);
     (p ? this.service.modifier(p.id, requete) : this.service.creer(requete)).subscribe({
       next: (res) => {
-        this.toast.success(t(p ? 'Article {ref} mis à jour' : 'Article {ref} créé', { ref: res.reference }));
+        this.toast.success(t(p ? 'Article {ref} mis à jour' : 'Article {ref} créé', { ref: res.sku }));
         this.modalOuvert.set(false);
         this.enregistrement.set(false);
         this.selection.set(res);
@@ -232,7 +232,7 @@ export class ProduitsComponent {
   async supprimer(p: Produit): Promise<void> {
     const ok = await this.confirm.confirmer({
       titre: t('Supprimer l’article'),
-      message: t('Voulez-vous supprimer l’article {ref} « {nom} » ? Un article ayant des écritures de stock ne peut qu’être désactivé.', { ref: p.reference, nom: p.designation }),
+      message: t('Voulez-vous supprimer l’article {ref} « {nom} » ? Un article ayant des écritures de stock ne peut qu’être désactivé.', { ref: p.sku, nom: p.designation }),
       libelleConfirmer: t('Oui'),
       danger: true,
     });

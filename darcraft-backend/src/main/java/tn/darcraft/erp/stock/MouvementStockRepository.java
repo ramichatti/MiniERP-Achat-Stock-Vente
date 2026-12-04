@@ -12,6 +12,10 @@ import java.util.List;
 
 public interface MouvementStockRepository extends JpaRepository<MouvementStock, Long> {
 
+    /** Date de la dernière écriture de chaque article : [id de l'article, date]. */
+    @Query("select m.produit.id, max(m.dateMouvement) from MouvementStock m where m.produit.id in :ids group by m.produit.id")
+    List<Object[]> dernieresEcritures(@Param("ids") List<Long> ids);
+
     @EntityGraph(attributePaths = {"produit", "utilisateur"})
     @Query("""
             select m from MouvementStock m
@@ -20,11 +24,15 @@ public interface MouvementStockRepository extends JpaRepository<MouvementStock, 
               and (:q is null
                    or lower(m.produit.designation) like lower(concat('%', :q, '%'))
                    or lower(m.produit.reference) like lower(concat('%', :q, '%'))
+                   or coalesce(m.produit.codeBarres, '') like concat('%', :q, '%')
+                   or lower(m.produit.categorie.nom) like lower(concat('%', :q, '%'))
+                   or m.produit.id in :skuIds
                    or lower(coalesce(m.referenceDocument, '')) like lower(concat('%', :q, '%')))
               and (:du is null or m.dateMouvement >= :du)
               and (:au is null or m.dateMouvement < :au)
             """)
     Page<MouvementStock> rechercher(@Param("q") String q,
+                                    @Param("skuIds") List<Long> skuIds,
                                     @Param("produitId") Long produitId,
                                     @Param("type") TypeMouvement type,
                                     @Param("du") LocalDateTime du,

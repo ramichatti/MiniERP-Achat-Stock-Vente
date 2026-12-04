@@ -14,6 +14,7 @@ import tn.darcraft.erp.common.exception.NotFoundException;
 import tn.darcraft.erp.common.sequence.SequenceService;
 import tn.darcraft.erp.produit.Produit;
 import tn.darcraft.erp.produit.ProduitRepository;
+import tn.darcraft.erp.produit.RechercheSku;
 import tn.darcraft.erp.produit.dto.ProduitResponse;
 import tn.darcraft.erp.security.CurrentUserService;
 import tn.darcraft.erp.stock.dto.CasseRequest;
@@ -39,6 +40,7 @@ import java.util.Map;
 public class StockService {
 
     private final MouvementStockRepository mouvementRepository;
+    private final RechercheSku rechercheSku;
     private final ProduitRepository produitRepository;
     private final SequenceService sequenceService;
     private final CurrentUserService currentUserService;
@@ -138,7 +140,7 @@ public class StockService {
                                                            LocalDate du, LocalDate au, int page, int size) {
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
                 Sort.by(Sort.Direction.DESC, "dateMouvement").and(Sort.by(Sort.Direction.DESC, "id")));
-        return PageResponse.of(mouvementRepository.rechercher(Textes.normaliser(q), produitId, type,
+        return PageResponse.of(mouvementRepository.rechercher(Textes.normaliser(q), rechercheSku.ids(Textes.normaliser(q)), produitId, type,
                         du == null ? null : du.atStartOfDay(),
                         au == null ? null : au.plusDays(1).atStartOfDay(),
                         pageable),
@@ -157,6 +159,15 @@ public class StockService {
 
     @Transactional(readOnly = true)
     public List<ProduitResponse> alertes() {
-        return produitRepository.sousSeuil().stream().map(ProduitResponse::from).toList();
+        List<Produit> produits = produitRepository.sousSeuil();
+        if (produits.isEmpty()) {
+            return List.of();
+        }
+        // Date de l'alerte = dernière écriture de stock de l'article (vente, casse… qui l'a fait passer sous le seuil)
+        Map<Long, LocalDateTime> dates = new java.util.HashMap<>();
+        for (Object[] ligne : mouvementRepository.dernieresEcritures(produits.stream().map(Produit::getId).toList())) {
+            dates.put((Long) ligne[0], (LocalDateTime) ligne[1]);
+        }
+        return produits.stream().map(p -> ProduitResponse.from(p, dates.get(p.getId()))).toList();
     }
 }

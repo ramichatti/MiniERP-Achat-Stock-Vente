@@ -1,14 +1,50 @@
-<!-- ================= Barre d'application ================= -->
+<!-- ================= Barre unique : logo, menus, recherche, notifications, profil ================= -->
 <header class="appbar no-print">
   <button class="ab-btn waffle" (click)="navMobile.set(!navMobile())" [attr.aria-label]="'Menu' | t">
-    <i class="bi bi-grid-3x3-gap-fill"></i>
+    <i class="bi" [class.bi-list]="!navMobile()" [class.bi-x-lg]="navMobile()"></i>
   </button>
   <a class="ab-brand" [routerLink]="auth.accueil()">
     <dc-logo [taille]="34" />
     <span class="ab-name">{{ app.nom() }}</span>
-    <span class="ab-sep"></span>
-    <span class="ab-product">{{ 'ERP Artisanat' | t }}</span>
   </a>
+
+    <!-- Menus (sur téléphone : repliés derrière le bouton ☰) -->
+  <nav class="navbar" [class.mobile-ouvert]="navMobile()">
+    @if (auth.estAdmin()) {
+      <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">{{ 'Tableau de bord' | t }}</a>
+    }
+    @for (m of menusVisibles(); track m.id) {
+      <div class="nb-menu">
+        <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)">
+          {{ m.libelle }}
+          @if (m.id === 'stock' && alertes().length) { <span class="nb-badge" [title]="'À commander' | t">{{ alertes().length }}</span> }
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        @if (menuOuvert() === m.id) {
+          <div class="nb-dropdown">
+            @for (g of m.groupes; track g.titre) {
+              <div class="nb-groupe">
+                <div class="nb-groupe-titre">{{ g.titre }}</div>
+                @for (l of g.liens; track l.libelle) {
+                  <a [routerLink]="l.lien" [queryParams]="l.params ?? {}">
+                    <i class="bi" [class]="'bi ' + l.icone"></i>
+                    <span class="nb-lien">{{ l.libelle }}</span>
+                    @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+      @if (m.id === 'stock') {
+        @if (auth.estAdmin()) {
+          <!-- Salaires des employés (commission) et charges : électricité, internet, eau -->
+          <a class="nb-item" routerLink="/charges" routerLinkActive="actif">{{ 'Charges' | t }}</a>
+        }
+      }
+    }
+  </nav>
 
   <div class="ab-right">
     <button class="ab-search" (click)="ouvrirRecherche()" [title]="'Rechercher (Alt+Q)' | t">
@@ -25,18 +61,22 @@
         <div class="ab-panel">
           <div class="ab-panel-head">{{ 'Notifications' | t }}</div>
           @for (p of alertes().slice(0, 6); track p.id) {
-            <a class="notif" routerLink="/produits" [queryParams]="{ q: p.reference }">
+            <a class="notif" [class.rupture]="p.quantiteStock <= 0" [class.seuil]="p.quantiteStock > 0" routerLink="/produits" [queryParams]="{ q: p.sku }">
               @if (p.quantiteStock <= 0) {
                 <i class="bi bi-x-octagon text-danger"></i>
               } @else {
                 <i class="bi bi-exclamation-triangle text-warning"></i>
               }
-              <span>
+              <span class="notif-texte">
                 <strong>{{ p.designation }}</strong><br />
-                <span class="small text-muted">
-                  {{ (p.quantiteStock <= 0 ? 'Rupture de stock' : 'Stock sous le seuil') | t }} · {{ 'Stock {stock} · seuil {seuil}' | t: { stock: p.quantiteStock, seuil: p.seuilQuantite } }}
+                <span class="small">
+                  <span class="notif-statut">{{ (p.quantiteStock <= 0 ? 'Rupture de stock' : 'Stock sous le seuil') | t }}</span>
+                  <span class="text-muted"> · {{ 'Stock {stock} · seuil {seuil}' | t: { stock: p.quantiteStock, seuil: p.seuilQuantite } }}</span>
                 </span>
               </span>
+              <!-- Date de l'alerte : dernière écriture de stock, sinon création de l'article (jamais approvisionné) -->
+              @let date = p.dateAlerte ?? p.createdAt;
+              <time class="notif-date" [attr.datetime]="date" [title]="date | date: 'dd/MM/yyyy HH:mm'">{{ quand(date) }}</time>
             </a>
           } @empty {
             <div class="notif text-muted"><i class="bi bi-check-circle text-success"></i> {{ 'Aucune notification.' | t }}</div>
@@ -48,90 +88,44 @@
       }
     </div>
 
-    <div class="ab-item opt">
-      <button class="ab-btn" [class.on]="panneau() === 'reglages'" (click)="basculerPanneau('reglages')" [title]="'Paramètres' | t">
-        <i class="bi bi-gear"></i>
-      </button>
-      @if (panneau() === 'reglages') {
-        <div class="ab-panel menu">
-          <a routerLink="/profil"><i class="bi bi-person-circle"></i> {{ 'Mes paramètres' | t }}</a>
-          @if (auth.estAdmin()) {
-            <a routerLink="/administration/application"><i class="bi bi-sliders"></i> {{ 'Paramètres de l’application' | t }}</a>
-            <a routerLink="/utilisateurs"><i class="bi bi-shield-lock"></i> {{ 'Utilisateurs' | t }}</a>
-            <a routerLink="/categories"><i class="bi bi-tags"></i> {{ 'Catégories d’articles' | t }}</a>
-          }
-          <div class="menu-langue"><span>{{ 'Langue' | t }}</span><dc-langue /></div>
-        </div>
-      }
-    </div>
-
     @if (auth.utilisateur(); as u) {
       <div class="ab-item">
         <button class="ab-avatar" (click)="basculerPanneau('profil')" [title]="u.nomComplet">{{ initiales(u.nomComplet) }}</button>
         @if (panneau() === 'profil') {
-          <div class="ab-panel profil">
+          <div class="ab-panel profil" role="menu">
+            <!-- En-tête : avatar, nom, e-mail, rôle et dernière connexion -->
             <div class="profil-head">
               <span class="avatar big">{{ initiales(u.nomComplet) }}</span>
-              <div>
-                <div class="fw-600">{{ u.nomComplet }}</div>
-                <div class="small text-muted">{{ u.email }}</div>
-                <div class="small">{{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}</div>
+              <div class="profil-id">
+                <div class="profil-nom">{{ u.nomComplet }}</div>
+                <div class="profil-mail" [title]="u.email">{{ u.email }}</div>
+                <span class="profil-role" [class.admin]="u.role === 'ADMIN'">
+                  <i class="bi" [class.bi-shield-check]="u.role === 'ADMIN'" [class.bi-person-badge]="u.role !== 'ADMIN'"></i>
+                  {{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}
+                </span>
               </div>
             </div>
-            <a routerLink="/profil"><i class="bi bi-person"></i> {{ 'Mon profil' | t }}</a>
-            <div class="menu-langue"><span>{{ 'Langue' | t }}</span><dc-langue /></div>
-            <button (click)="deconnecter()"><i class="bi bi-box-arrow-right"></i> {{ 'Se déconnecter' | t }}</button>
+            @if (u.derniereConnexion) {
+              <div class="profil-connexion"><i class="bi bi-clock-history"></i> {{ 'Dernière connexion' | t }} : {{ u.derniereConnexion | date: 'dd/MM/yyyy HH:mm' }}</div>
+            }
+
+            <div class="profil-groupe">
+              <a routerLink="/profil" role="menuitem"><i class="bi bi-person-circle"></i><span>{{ 'Mon profil' | t }}<small>{{ 'Informations et paramètres régionaux' | t }}</small></span></a>
+              <a routerLink="/profil" [queryParams]="{ mdp: 1 }" role="menuitem"><i class="bi bi-key"></i><span>{{ 'Changer le mot de passe' | t }}<small>{{ 'Sécurité du compte' | t }}</small></span></a>
+              @if (auth.estAdmin()) {
+                <a routerLink="/administration/application" role="menuitem"><i class="bi bi-sliders"></i><span>{{ 'Paramètres de l’application' | t }}<small>{{ 'Nom, logo et coordonnées' | t }}</small></span></a>
+              }
+            </div>
+
+            <div class="menu-langue"><span><i class="bi bi-translate"></i> {{ 'Langue' | t }}</span><dc-langue /></div>
+
+            <button class="profil-sortie" role="menuitem" (click)="deconnecter()"><i class="bi bi-box-arrow-right"></i> {{ 'Se déconnecter' | t }}</button>
           </div>
         }
       </div>
     }
   </div>
 </header>
-
-<!-- ================= Barre de navigation ================= -->
-<nav class="navbar no-print" [class.mobile-ouvert]="navMobile()">
-  <span class="nb-societe">{{ 'Boutique {nom}' | t: { nom: app.nom() } }}</span>
-  @if (auth.estAdmin()) {
-    <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">{{ 'Tableau de bord' | t }}</a>
-  }
-  @for (m of menusVisibles(); track m.id) {
-    <div class="nb-menu">
-      <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)">
-        {{ m.libelle }} <i class="bi bi-chevron-down"></i>
-      </button>
-      @if (menuOuvert() === m.id) {
-        <div class="nb-dropdown">
-          @for (g of m.groupes; track g.titre) {
-            <div class="nb-groupe">
-              <div class="nb-groupe-titre">{{ g.titre }}</div>
-              @for (l of g.liens; track l.libelle) {
-                <a [routerLink]="l.lien" [queryParams]="l.params ?? {}">
-                  <i class="bi" [class]="'bi ' + l.icone"></i>
-                  <span>
-                    <span class="nb-lien">{{ l.libelle }}</span>
-                    <span class="nb-desc">{{ l.description }}</span>
-                  </span>
-                </a>
-              }
-            </div>
-          }
-        </div>
-      }
-    </div>
-    @if (m.id === 'stock') {
-      <!-- Articles au seuil de quantité ou en rupture, regroupés par fournisseur -->
-      <a class="nb-item" routerLink="/a-commander" routerLinkActive="actif">
-        {{ 'À commander' | t }}
-        @if (alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
-      </a>
-      @if (auth.estAdmin()) {
-        <!-- Salaires des employés (commission) et charges : électricité, internet, eau -->
-        <a class="nb-item" routerLink="/charges" routerLinkActive="actif">{{ 'Charges' | t }}</a>
-      }
-    }
-  }
-  <a class="nb-quick" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
-</nav>
 
 @if (menuOuvert() || panneau()) {
   <div class="menu-overlay" (click)="fermerTout()"></div>
@@ -144,43 +138,50 @@
 <!-- ================= Recherche « Tell Me » ================= -->
 @if (rechercheOuverte()) {
   <div class="tellme-backdrop" (mousedown)="rechercheOuverte.set(false)">
-    <div class="tellme" (mousedown)="$event.stopPropagation()">
+    <div class="tellme" role="dialog" [attr.aria-label]="'Rechercher' | t" (mousedown)="$event.stopPropagation()">
       <div class="tellme-input">
         <i class="bi bi-search"></i>
         <input
           id="tell-me"
-          [placeholder]="'Que voulez-vous faire ?' | t"
+          [placeholder]="'Page, article (SKU, code-barres, nom), n° de facture…' | t"
           autocomplete="off"
+          role="combobox"
+          aria-controls="tell-me-resultats"
+          [attr.aria-expanded]="true"
           [value]="requete()"
           (input)="requete.set($any($event.target).value); selection.set(0)"
           (keydown)="clavierRecherche($event)"
         />
+        @if (chargementDocuments()) { <span class="tm-chargement" aria-hidden="true"></span> }
+        @if (requete()) {
+          <button type="button" class="tm-effacer" (click)="requete.set(''); selection.set(0)" [attr.aria-label]="'Effacer' | t"><i class="bi bi-x-lg"></i></button>
+        }
       </div>
-      <div class="tellme-results">
-        @if (resultats().documents.length) {
-          <div class="tm-groupe">{{ 'Documents' | t }}</div>
-          @for (r of resultats().documents; track r.detail) {
-            <button class="tm-item" [class.sel]="index(r) === selection()" (click)="aller(r)">
-              <i class="bi" [class]="'bi ' + r.icone"></i><span class="grow">{{ r.libelle }}</span><span class="tm-detail">{{ r.detail }}</span>
+      <div class="tellme-results" id="tell-me-resultats" role="listbox">
+        @for (g of resultats().groupes; track g.titre) {
+          <div class="tm-groupe">{{ g.titre }}</div>
+          @for (r of g.items; track $index) {
+            <button class="tm-item" role="option" [class.sel]="index(r) === selection()" [class.voir-tout]="r.voirTout"
+              [attr.aria-selected]="index(r) === selection()" (mouseenter)="selection.set(index(r))" (click)="aller(r)">
+              <i class="bi" [class]="'bi ' + r.icone"></i>
+              <span class="tm-textes">
+                <span class="tm-libelle">@for (s of surligner(r.libelle); track $index) {<span [class.m]="s.m">{{ s.t }}</span>}</span>
+                @if (r.detail) { <span class="tm-detail">@for (s of surligner(r.detail); track $index) {<span [class.m]="s.m">{{ s.t }}</span>}</span> }
+              </span>
+              @if (r.droite) { <span class="tm-droite">{{ r.droite }}</span> }
             </button>
           }
-        }
-        <div class="tm-groupe">{{ 'Aller aux pages et tâches' | t }}</div>
-        @for (r of resultats().pages; track r.libelle + r.lien) {
-          <button class="tm-item" [class.sel]="index(r) === selection()" (click)="aller(r)">
-            <i class="bi" [class]="'bi ' + r.icone"></i><span class="grow">{{ r.libelle }}</span><span class="tm-detail">{{ r.detail }}</span>
-          </button>
         } @empty {
-          <div class="tm-vide">{{ 'Aucune page ne correspond.' | t }}</div>
-        }
-        @if (resultats().articles.length) {
-          <div class="tm-groupe">{{ 'Articles' | t }}</div>
-          @for (r of resultats().articles; track r.params?.['q']) {
-            <button class="tm-item" [class.sel]="index(r) === selection()" (click)="aller(r)">
-              <i class="bi" [class]="'bi ' + r.icone"></i><span class="grow">{{ r.libelle }}</span><span class="tm-detail">{{ r.detail }}</span>
-            </button>
+          @if (!chargementDocuments()) {
+            <div class="tm-vide"><i class="bi bi-search"></i> {{ 'Aucun résultat pour « {q} »' | t: { q: requete().trim() } }}</div>
           }
         }
+      </div>
+      <div class="tm-pied">
+        <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'naviguer' | t }}</span>
+        <span><kbd>Entrée</kbd> {{ 'ouvrir' | t }}</span>
+        <span><kbd>Échap</kbd> {{ 'fermer' | t }}</span>
+        <span class="tm-raccourci">Alt+Q · Ctrl+K</span>
       </div>
     </div>
   </div>

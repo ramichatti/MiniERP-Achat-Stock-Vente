@@ -3,8 +3,8 @@ import { Component, ElementRef, OnDestroy, computed, effect, inject, signal, vie
 import { RouterLink } from '@angular/router';
 import { Chart, registerables } from 'chart.js';
 import { arrondi3 } from '../../core/utils';
-import { Dashboard } from '../../core/models';
-import { DashboardService } from '../../core/services/api.services';
+import { ChargesMois, Dashboard, MouvementStock } from '../../core/models';
+import { ChargeService, DashboardService, StockService } from '../../core/services/api.services';
 import { AuthService } from '../../core/services/auth.service';
 import { TndPipe } from '../../shared/tnd.pipe';
 import { LOCALE, t } from '../../core/i18n/i18n';
@@ -12,7 +12,6 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 Chart.register(...registerables);
 
-const COULEURS = ['#00777f', '#c8693d', '#2f8f4e', '#e4a11b', '#6b4fa3', '#0078d4', '#d13438', '#8a6d4b'];
 const FORMAT_DT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 const FORMAT_DT3 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const FORMAT_PCT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
@@ -28,11 +27,17 @@ type Periode = 'mois' | 'annee' | 'total';
 })
 export class DashboardComponent implements OnDestroy {
   private readonly service = inject(DashboardService);
+  private readonly chargeService = inject(ChargeService);
+  private readonly stockService = inject(StockService);
   readonly auth = inject(AuthService);
 
   readonly data = signal<Dashboard | null>(null);
   readonly chargement = signal(true);
-  readonly insight = signal(0);
+  /** Salaires, charges et résultat du mois en cours (page Charges). */
+  readonly chargesMois = signal<ChargesMois | null>(null);
+  /** Casses déclarées depuis le début du mois (écritures « Sortie casse »). */
+  readonly casses = signal<MouvementStock[]>([]);
+  readonly piecesCassees = computed(() => this.casses().reduce((s, m) => s + m.quantite, 0));
 
   /** Période du bilan (gain net). */
   readonly periode = signal<Periode>('mois');
@@ -43,13 +48,8 @@ export class DashboardComponent implements OnDestroy {
   ];
 
   private readonly canvasCa = viewChild<ElementRef<HTMLCanvasElement>>('chartCa');
-  private readonly canvasCat = viewChild<ElementRef<HTMLCanvasElement>>('chartCategories');
-  /** Graphiques affichés (barres + ligne, anneau) : détruits avant d'être redessinés. */
+  /** Graphique affiché : détruit avant d'être redessiné. */
   private charts: { destroy(): void }[] = [];
-  private readonly minuterie = setInterval(() => {
-    const n = this.insights().length;
-    if (n) this.insight.set((this.insight() + 1) % n);
-  }, 7000);
 
   readonly salutation = (() => {
     const h = new Date().getHours();
@@ -97,64 +97,26 @@ export class DashboardComponent implements OnDestroy {
     };
   });
 
-  /** Phrases du bandeau d'accueil. */
-  readonly insights = computed<string[]>(() => {
-    const d = this.data();
-    if (!d) return [];
-    const l: string[] = [];
-    l.push(t('Aujourd’hui : {n} vente(s) pour {montant} DT de chiffre d’affaires.', { n: d.ventesJour, montant: FORMAT_DT3.format(d.chiffreAffairesJour) }));
-    const evo = this.evolution();
-    l.push(
-      evo === null
-        ? t('Le chiffre d’affaires du mois atteint {montant} DT.', { montant: FORMAT_DT.format(d.chiffreAffairesMois) })
-        : t('Le chiffre d’affaires du mois atteint {montant} DT ({evo} % par rapport à {mois}).', {
-            montant: FORMAT_DT.format(d.chiffreAffairesMois),
-            evo: (evo >= 0 ? '+' : '') + FORMAT_PCT.format(evo),
-            mois: this.moisPrecedent,
-          }),
-    );
-    l.push(t('Gain net du mois (ventes − achats) : {montant} DT.', { montant: this.signe(this.gainMois()) }));
-    if (d.topProduits[0]) l.push(t('Meilleure vente des 30 derniers jours : « {article} » ({n} vendus).', { article: d.topProduits[0].designation, n: d.topProduits[0].quantite }));
-    l.push(t('Ce mois-ci, le stock a reçu {entrees} pièce(s) par les achats et en a sorti {sorties} par les ventes.', { entrees: d.entreesMois, sorties: d.sortiesMois }));
-    if (d.produitsEnRupture) l.push(t('{n} article(s) en rupture de stock : à racheter.', { n: d.produitsEnRupture }));
-    return l;
-  });
-
   readonly total30Jours = computed(() => arrondi3(this.data()?.ventes30Jours.reduce((s, p) => s + p.valeur, 0) ?? 0));
   readonly totalAchats30 = computed(() => arrondi3(this.data()?.achats30Jours?.reduce((s, p) => s + p.valeur, 0) ?? 0));
-  readonly gain30 = computed(() => arrondi3(this.total30Jours() - this.totalAchats30()));
-
-  /** Courbe miniature du CA (30 jours) pour la carte « Chiffre d'affaires du mois ». */
-  readonly sparkline = computed(() => {
-    const valeurs = this.data()?.ventes30Jours.map((p) => p.valeur) ?? [];
-    if (valeurs.length < 2) return { ligne: '', aire: '' };
-    const max = Math.max(...valeurs, 1);
-    const pas = 120 / (valeurs.length - 1);
-    const points = valeurs.map((v, i) => `${(i * pas).toFixed(1)},${(30 - (v / max) * 26).toFixed(1)}`);
-    return { ligne: `M${points.join(' L')}`, aire: `M0,32 L${points.join(' L')} L120,32 Z` };
-  });
-
-  readonly categories = computed(() => {
-    const serie = this.data()?.ventesParCategorie ?? [];
-    const total = serie.reduce((s, c) => s + c.valeur, 0) || 1;
-    return serie.map((c, i) => ({ ...c, pct: (c.valeur / total) * 100, couleur: COULEURS[i % COULEURS.length] }));
-  });
-  readonly totalCategories = computed(() => this.categories().reduce((s, c) => s + c.valeur, 0));
-
-  readonly maxTop = computed(() => Math.max(...(this.data()?.topProduits.map((p) => p.montant) ?? [1]), 1));
 
   constructor() {
     this.charger();
     effect(() => {
       const d = this.data();
       const ca = this.canvasCa();
-      const cat = this.canvasCat();
-      if (d && ca && cat) this.dessiner(d, ca.nativeElement, cat.nativeElement);
+      if (d && ca) this.dessiner(d, ca.nativeElement);
     });
   }
 
   charger(): void {
     this.chargement.set(true);
+    const maintenant = new Date();
+    const mois = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, '0')}`;
+    this.chargeService.mois(mois).subscribe({ next: (c) => this.chargesMois.set(c), error: () => this.chargesMois.set(null) });
+    this.stockService
+      .mouvements({ type: 'SORTIE_CASSE', du: `${mois}-01`, size: 200 })
+      .subscribe({ next: (p) => this.casses.set(p.content), error: () => this.casses.set([]) });
     this.service.indicateurs().subscribe({
       next: (d) => {
         this.data.set(d);
@@ -179,62 +141,34 @@ export class DashboardComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    clearInterval(this.minuterie);
     this.charts.forEach((c) => c.destroy());
   }
 
-  private dessiner(d: Dashboard, ca: HTMLCanvasElement, cat: HTMLCanvasElement): void {
+  /** Barres simples : ventes (couleur de l'application) et achats (gris), jour par jour. */
+  private dessiner(d: Dashboard, ca: HTMLCanvasElement): void {
     this.charts.forEach((c) => c.destroy());
     Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
     Chart.defaults.color = '#605e5c';
 
-    const ctx = ca.getContext('2d')!;
-    const degrade = ctx.createLinearGradient(0, 0, 0, 280);
-    degrade.addColorStop(0, '#00949e');
-    degrade.addColorStop(1, '#00777f');
-    const ventes = d.ventes30Jours.map((p) => p.valeur);
-    const achats = (d.achats30Jours ?? []).map((p) => p.valeur);
-    // Gain net cumulé jour après jour sur les 30 jours : somme(ventes - achats)
-    let cumul = 0;
-    const gainCumule = ventes.map((v, i) => (cumul = arrondi3(cumul + v - (achats[i] ?? 0))));
-
     this.charts = [
-      new Chart<'bar' | 'line', number[], string>(ca, {
+      new Chart(ca, {
         type: 'bar',
         data: {
           labels: d.ventes30Jours.map((p) => new Date(p.label).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' })),
           datasets: [
             {
-              type: 'line',
-              label: t('Gain net cumulé'),
-              data: gainCumule,
-              borderColor: '#2f8f4e',
-              backgroundColor: '#2f8f4e',
-              borderWidth: 2,
-              pointRadius: 0,
-              pointHoverRadius: 4,
-              tension: 0.3,
-              order: 0,
-            },
-            {
-              type: 'bar',
               label: t('Ventes'),
-              data: ventes,
-              backgroundColor: degrade,
+              data: d.ventes30Jours.map((p) => p.valeur),
+              backgroundColor: '#00777f',
               hoverBackgroundColor: '#005c63',
-              borderRadius: 4,
-              maxBarThickness: 14,
-              order: 1,
+              maxBarThickness: 12,
             },
             {
-              type: 'bar',
               label: t('Achats'),
-              data: achats,
-              backgroundColor: '#c8693d',
-              hoverBackgroundColor: '#a4502a',
-              borderRadius: 4,
-              maxBarThickness: 14,
-              order: 1,
+              data: (d.achats30Jours ?? []).map((p) => p.valeur),
+              backgroundColor: '#b3b0ad',
+              hoverBackgroundColor: '#8a8886',
+              maxBarThickness: 12,
             },
           ],
         },
@@ -251,39 +185,11 @@ export class DashboardComponent implements OnDestroy {
             },
           },
           scales: {
-            x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+            x: { grid: { display: false }, border: { color: '#e1dfdd' }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
             y: {
               border: { display: false },
-              grid: { color: '#f0efee' },
-              ticks: { maxTicksLimit: 6, callback: (v) => FORMAT_DT.format(Number(v)) },
-            },
-          },
-        },
-      }),
-      new Chart(cat, {
-        type: 'doughnut',
-        data: {
-          labels: d.ventesParCategorie.map((s) => s.label),
-          datasets: [
-            {
-              data: d.ventesParCategorie.map((s) => s.valeur),
-              backgroundColor: COULEURS,
-              borderColor: '#fff',
-              borderWidth: 3,
-              hoverOffset: 6,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '68%',
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#1f1f1f',
-              padding: 10,
-              callbacks: { label: (c) => ` ${c.label} : ${FORMAT_DT.format(Number(c.raw))} DT` },
+              grid: { color: '#f3f2f1' },
+              ticks: { maxTicksLimit: 5, callback: (v) => FORMAT_DT.format(Number(v)) },
             },
           },
         },

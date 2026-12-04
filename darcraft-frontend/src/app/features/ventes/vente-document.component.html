@@ -50,7 +50,7 @@
           <table class="table lignes">
             <thead>
               <tr>
-                <th style="width: 130px">{{ 'N°' | t }}</th>
+                <th style="width: 190px">{{ 'SKU' | t }}</th>
                 <th>{{ 'Description' | t }}</th>
                 <th class="num" style="width: 90px">{{ 'Quantité' | t }}</th>
                 <th class="num" style="width: 115px">{{ 'Prix unitaire' | t }}</th>
@@ -91,7 +91,7 @@
                     <td class="num fw-600">{{ montants()[i] !== null ? (montants()[i]! | tnd: false) : '' }}</td>
                     <td><button class="btn-icon danger" (click)="$event.stopPropagation(); supprimerLigne(l.cle)" [attr.aria-label]="'Supprimer la ligne' | t"><i class="bi bi-x-lg"></i></button></td>
                   } @else {
-                    <td colspan="5" class="text-muted small">{{ 'Saisissez le n° ou le nom d’un article pour ajouter une ligne.' | t }}</td>
+                    <td colspan="5" class="text-muted small">{{ 'Scannez le code-barres ou saisissez le SKU ou le nom d’un article pour ajouter une ligne.' | t }}</td>
                   }
                 </tr>
               }

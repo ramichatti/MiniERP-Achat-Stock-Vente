@@ -87,7 +87,7 @@ public class ApplicationService {
     public ParametreApplication parametres() {
         return repository.findFirstByOrderByIdAsc().orElseGet(() -> {
             ParametreApplication p = new ParametreApplication();
-            p.setNom(societe.nom() != null ? societe.nom() : "DarCraft");
+            p.setNom(societe.nom() != null ? societe.nom() : "Entreprise Name");
             p.setSlogan(societe.slogan());
             p.setMatriculeFiscal(societe.matriculeFiscal());
             p.setEmail(societe.email());

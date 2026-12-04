@@ -53,7 +53,7 @@
               <tbody>
                 @for (l of c.lignes; track l.id) {
                   <tr>
-                    <td><a class="mono nowrap" routerLink="/produits" [queryParams]="{ q: l.produitReference }" [title]="l.produitReference">{{ l.produitSku }}</a></td>
+                    <td><a class="mono nowrap" routerLink="/produits" [queryParams]="{ q: l.produitSku }" [title]="l.produitReference">{{ l.produitSku }}</a></td>
                     <td>{{ l.produitDesignation }}</td>
                     <td class="num">{{ l.quantite }}</td>
                     <td class="num">{{ l.prixUnitaire | tnd: false }}</td>

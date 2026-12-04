@@ -15,6 +15,7 @@ import tn.darcraft.erp.common.exception.NotFoundException;
 import tn.darcraft.erp.common.sequence.SequenceService;
 import tn.darcraft.erp.produit.Produit;
 import tn.darcraft.erp.produit.ProduitService;
+import tn.darcraft.erp.produit.RechercheSku;
 import tn.darcraft.erp.security.CurrentUserService;
 import tn.darcraft.erp.stock.StockService;
 import tn.darcraft.erp.stock.TypeMouvement;
@@ -39,6 +40,7 @@ import java.util.List;
 public class VenteService {
 
     private final VenteRepository repository;
+    private final RechercheSku rechercheSku;
     private final ProduitService produitService;
     private final StockService stockService;
     private final SequenceService sequenceService;
@@ -52,7 +54,7 @@ public class VenteService {
     public PageResponse<VenteResponse> rechercher(String q, LocalDate du, LocalDate au, int page, int size) {
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
                 Sort.by(Sort.Direction.DESC, "dateVente").and(Sort.by(Sort.Direction.DESC, "id")));
-        return PageResponse.of(repository.rechercher(Textes.normaliser(q),
+        return PageResponse.of(repository.rechercher(Textes.normaliser(q), rechercheSku.ids(Textes.normaliser(q)),
                         du == null ? null : du.atStartOfDay(),
                         au == null ? null : au.plusDays(1).atStartOfDay(),
                         pageable),

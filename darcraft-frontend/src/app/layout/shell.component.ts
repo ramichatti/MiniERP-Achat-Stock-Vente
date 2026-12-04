@@ -1,13 +1,15 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { t } from '../core/i18n/i18n';
 import { TPipe } from '../core/i18n/t.pipe';
-import { Produit } from '../core/models';
-import { ProduitService, StockService } from '../core/services/api.services';
+import { CommandeAchat, Produit, Vente } from '../core/models';
+import { AchatService, ProduitService, StockService, VenteService } from '../core/services/api.services';
 import { ApplicationService } from '../core/services/application.service';
 import { AuthService } from '../core/services/auth.service';
 import { initiales } from '../core/utils';
+import { LOCALE } from '../core/i18n/i18n';
 import { LangueComponent } from '../shared/langue.component';
 import { LogoComponent } from '../shared/logo.component';
 
@@ -32,14 +34,31 @@ interface ResultatRecherche {
   libelle: string;
   detail: string;
   icone: string;
-  lien: string;
+  /** Commande du routeur : '/ventes' ou ['/ventes', 12]. */
+  lien: string | (string | number)[];
   params?: Record<string, string>;
+  /** Texte aligné à droite (montant, stock). */
+  droite?: string;
+  /** Ligne « Voir tout » d'un groupe (style discret). */
+  voirTout?: boolean;
 }
+
+interface GroupeRecherche {
+  titre: string;
+  items: ResultatRecherche[];
+}
+
+/** Minuscules sans accents, pour comparer « categorie » et « Catégorie ». */
+function normaliser(v: string | null | undefined): string {
+  return (v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+const FORMAT_MONTANT = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 /** Interface principale façon Business Central : barre d'application + barre de navigation. */
 @Component({
   selector: 'dc-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, LangueComponent, TPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, LangueComponent, TPipe, DatePipe],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
@@ -49,6 +68,8 @@ export class ShellComponent {
   private readonly router = inject(Router);
   private readonly stockService = inject(StockService);
   private readonly produitService = inject(ProduitService);
+  private readonly venteService = inject(VenteService);
+  private readonly achatService = inject(AchatService);
   readonly initiales = initiales;
 
   readonly menuOuvert = signal<string | null>(null);
@@ -62,6 +83,10 @@ export class ShellComponent {
   readonly requete = signal('');
   readonly selection = signal(0);
   private readonly catalogue = signal<Produit[]>([]);
+  /** Factures trouvées par le serveur pour le texte saisi (3 caractères minimum). */
+  private readonly documents = signal<{ q: string; ventes: Vente[]; nbVentes: number; achats: CommandeAchat[]; nbAchats: number } | null>(null);
+  readonly chargementDocuments = signal(false);
+  private minuterieDocuments: ReturnType<typeof setTimeout> | undefined;
 
   readonly menus: Menu[] = [
     {
@@ -74,7 +99,6 @@ export class ShellComponent {
           liens: [
             { libelle: t('Nouvelle vente'), description: t('Saisir une vente au comptoir'), icone: 'bi-plus-square', lien: '/ventes/nouvelle' },
             { libelle: t('Factures de vente'), description: t('Historique des ventes'), icone: 'bi-receipt', lien: '/ventes' },
-            { libelle: t('Ventes du jour'), description: t('Factures d’aujourd’hui'), icone: 'bi-calendar-day', lien: '/ventes', params: { periode: 'jour' } },
           ],
         },
       ],
@@ -89,7 +113,6 @@ export class ShellComponent {
           liens: [
             { libelle: t('Nouvel achat'), description: t('Facture fournisseur, entrée en stock'), icone: 'bi-plus-square', lien: '/achats/nouveau', admin: true },
             { libelle: t('Factures d’achat'), description: t('Historique des achats'), icone: 'bi-receipt-cutoff', lien: '/achats' },
-            { libelle: t('Achats du jour'), description: t('Achats d’aujourd’hui'), icone: 'bi-calendar-day', lien: '/achats', params: { periode: 'jour' } },
           ],
         },
         {
@@ -101,7 +124,7 @@ export class ShellComponent {
     {
       id: 'stock',
       libelle: t('Stock'),
-      prefixes: ['/produits', '/categories', '/stock'],
+      prefixes: ['/produits', '/categories', '/stock', '/a-commander'],
       groupes: [
         {
           titre: t('Articles'),
@@ -114,6 +137,7 @@ export class ShellComponent {
           titre: t('Stock'),
           liens: [
             { libelle: t('État du stock'), description: t('Niveaux et valorisation'), icone: 'bi-clipboard-data', lien: '/stock' },
+            { libelle: t('À commander'), description: t('Articles au seuil ou en rupture'), icone: 'bi-cart-plus', lien: '/a-commander' },
             { libelle: t('Déclarer une casse'), description: t('Article cassé en magasin : sortie de stock'), icone: 'bi-heartbreak', lien: '/stock', params: { casse: 'oui' }, admin: true },
             { libelle: t('Écritures de stock'), description: t('Journal des mouvements'), icone: 'bi-arrow-left-right', lien: '/stock/mouvements', admin: true },
           ],
@@ -194,26 +218,98 @@ export class ShellComponent {
   });
 
   readonly resultats = computed(() => {
-    const q = this.requete().trim().toLowerCase();
-    const pages = this.taches().filter((r) => !q || r.libelle.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q));
+    const brut = this.requete().trim();
+    const q = normaliser(brut);
+    const groupes: GroupeRecherche[] = [];
+
+    // Pages et tâches (accès rapide quand rien n'est saisi)
+    const pages = this.taches().filter((r) => !q || normaliser(r.libelle).includes(q) || normaliser(r.detail).includes(q)).slice(0, q ? 6 : 8);
+
+    // Articles : SKU, code-barres, nom ou catégorie ; un code scanné (exact) passe en premier
+    const exact = q ? this.catalogue().find((p) => normaliser(p.codeBarres) === q || normaliser(p.sku) === q) : undefined;
     const articles: ResultatRecherche[] = q.length < 2 ? [] : this.catalogue()
-      .filter((p) => p.reference.toLowerCase().includes(q) || p.designation.toLowerCase().includes(q))
+      .filter((p) => [p.sku, p.codeBarres, p.designation, p.categorieNom, p.sousCategorieNom].some((v) => normaliser(v).includes(q)))
+      .sort((a, b) => (a === exact ? -1 : b === exact ? 1 : 0))
       .slice(0, 6)
       .map((p) => ({
         libelle: p.designation,
-        detail: t('Article {ref} · stock {stock}', { ref: p.reference, stock: p.quantiteStock }),
-        icone: 'bi-box',
+        detail: `${p.sku} · ${p.categorieNom}`,
+        icone: 'bi-box-seam',
         lien: '/produits',
-        params: { q: p.reference },
+        params: { q: p.sku },
+        droite: t('Stock {n}', { n: p.quantiteStock }),
       }));
-    const documents: ResultatRecherche[] = [];
-    if (/^fac/i.test(q)) documents.push({ libelle: t('Rechercher « {q} »', { q: this.requete().trim() }), detail: t('Factures de vente'), icone: 'bi-receipt', lien: '/ventes', params: { q: this.requete().trim() } });
-    if (/^(ach|pur)/i.test(q)) documents.push({ libelle: t('Rechercher « {q} »', { q: this.requete().trim() }), detail: t('Factures d’achat'), icone: 'bi-receipt-cutoff', lien: '/achats', params: { q: this.requete().trim() } });
-    return { pages: pages.slice(0, 8), articles, documents, tous: [...documents, ...pages.slice(0, 8), ...articles] };
+
+    // Factures (serveur) : n°, fournisseur, article…
+    const d = this.documents();
+    const docsAJour = d && d.q === brut;
+    const ventes: ResultatRecherche[] = docsAJour
+      ? d.ventes.map((v) => ({
+          libelle: v.numero,
+          detail: `${new Date(v.dateVente).toLocaleDateString(LOCALE)} · ${v.vendeur ?? ''}`,
+          icone: 'bi-receipt',
+          lien: ['/ventes', v.id],
+          droite: `${FORMAT_MONTANT.format(v.totalTTC)} DT`,
+        }))
+      : [];
+    if (docsAJour && d.nbVentes > d.ventes.length) {
+      ventes.push({ libelle: t('Voir les {n} factures de vente', { n: d.nbVentes }), detail: '', icone: 'bi-arrow-right', lien: '/ventes', params: { q: brut }, voirTout: true });
+    }
+    const achats: ResultatRecherche[] = docsAJour
+      ? d.achats.map((c) => ({
+          libelle: c.numero,
+          detail: `${new Date(c.dateAchat).toLocaleDateString(LOCALE)} · ${c.fournisseurNom}`,
+          icone: 'bi-receipt-cutoff',
+          lien: ['/achats', c.id],
+          droite: `${FORMAT_MONTANT.format(c.montantTotal)} DT`,
+        }))
+      : [];
+    if (docsAJour && d.nbAchats > d.achats.length) {
+      achats.push({ libelle: t('Voir les {n} factures d’achat', { n: d.nbAchats }), detail: '', icone: 'bi-arrow-right', lien: '/achats', params: { q: brut }, voirTout: true });
+    }
+
+    // Un code scanné ou un n° de facture : ces résultats d'abord
+    const numeroFacture = /^(fac|ach)/i.test(brut);
+    if (exact) groupes.push({ titre: t('Articles'), items: articles });
+    if (numeroFacture) {
+      if (ventes.length) groupes.push({ titre: t('Factures de vente'), items: ventes });
+      if (achats.length) groupes.push({ titre: t('Factures d’achat'), items: achats });
+    }
+    if (pages.length) groupes.push({ titre: q ? t('Pages et tâches') : t('Accès rapide'), items: pages });
+    if (!exact && articles.length) groupes.push({ titre: t('Articles'), items: articles });
+    if (!numeroFacture) {
+      if (ventes.length) groupes.push({ titre: t('Factures de vente'), items: ventes });
+      if (achats.length) groupes.push({ titre: t('Factures d’achat'), items: achats });
+    }
+    return { groupes, tous: groupes.flatMap((g) => g.items) };
   });
+
+  /** Découpe un texte pour surligner la partie qui correspond à la recherche (sans tenir compte des accents). */
+  surligner(texte: string): { t: string; m: boolean }[] {
+    const q = normaliser(this.requete().trim());
+    const i = q ? normaliser(texte).indexOf(q) : -1;
+    if (i < 0) return [{ t: texte, m: false }];
+    return [
+      { t: texte.slice(0, i), m: false },
+      { t: texte.slice(i, i + q.length), m: true },
+      { t: texte.slice(i + q.length), m: false },
+    ].filter((s) => s.t);
+  }
 
   constructor() {
     this.chargerAlertes();
+    // Factures : recherche au serveur 250 ms après la dernière frappe
+    effect(() => {
+      const q = this.requete().trim();
+      clearTimeout(this.minuterieDocuments);
+      if (!this.rechercheOuverte() || q.length < 3) {
+        this.documents.set(null);
+        this.chargementDocuments.set(false);
+        return;
+      }
+      this.chargementDocuments.set(true);
+      this.minuterieDocuments = setTimeout(() => this.chercherDocuments(q), 250);
+    });
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
       this.urlCourante.set((e as NavigationEnd).urlAfterRedirects);
       this.menuOuvert.set(null);
@@ -261,7 +357,24 @@ export class ShellComponent {
 
   aller(r: ResultatRecherche): void {
     this.rechercheOuverte.set(false);
-    this.router.navigate([r.lien], { queryParams: r.params ?? {} });
+    this.router.navigate(Array.isArray(r.lien) ? r.lien : [r.lien], { queryParams: r.params ?? {} });
+  }
+
+  private chercherDocuments(q: string): void {
+    let ventes: Vente[] = [], nbVentes = 0, achats: CommandeAchat[] = [], nbAchats = 0, restants = 2;
+    const fin = () => {
+      if (--restants > 0 || this.requete().trim() !== q) return;
+      this.documents.set({ q, ventes, nbVentes, achats, nbAchats });
+      this.chargementDocuments.set(false);
+    };
+    this.venteService.rechercher({ q, size: 3 }).subscribe({
+      next: (p) => { ventes = p.content; nbVentes = p.totalElements; fin(); },
+      error: () => fin(),
+    });
+    this.achatService.rechercher({ q, size: 3 }).subscribe({
+      next: (p) => { achats = p.content; nbAchats = p.totalElements; fin(); },
+      error: () => fin(),
+    });
   }
 
   clavierRecherche(e: KeyboardEvent): void {
@@ -291,6 +404,16 @@ export class ShellComponent {
       this.rechercheOuverte.set(false);
       this.fermerTout();
     }
+  }
+
+  /** Date courte d'une notification : « 15:09 » aujourd'hui, « Hier », sinon « 02/12 ». */
+  quand(iso: string): string {
+    const d = new Date(iso);
+    const jour = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const ecart = Math.round((jour(new Date()) - jour(d)) / 86_400_000);
+    if (ecart === 0) return d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+    if (ecart === 1) return t('Hier');
+    return d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
   }
 
   deconnecter(): void {

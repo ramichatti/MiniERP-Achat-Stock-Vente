@@ -128,6 +128,8 @@ export interface Produit {
   statutStock: StatutStock;
   actif: boolean;
   createdAt: string;
+  /** Alertes de stock : date de la dernière écriture de stock (passage sous le seuil). */
+  dateAlerte?: string | null;
 }
 
 /** Fiche article : nom, catégorie, description, couleur, design (les autres champs restent inchangés). */
@@ -157,6 +159,7 @@ export interface MouvementStock {
   sens: number;
   produitId: number;
   produitReference: string;
+  produitSku: string;
   produitDesignation: string;
   quantite: number;
   stockAvant: number;
@@ -230,6 +233,8 @@ export interface LigneVente {
   id: number;
   produitId: number;
   reference: string;
+  /** SKU de l'article (calculé côté serveur). */
+  sku: string;
   designation: string;
   quantite: number;
   /** Prix unitaire TTC (TVA incluse), saisi à la vente. */

@@ -32,6 +32,7 @@ public class ProduitService {
     private final FournisseurService fournisseurService;
     private final SequenceService sequenceService;
     private final MouvementStockRepository mouvementStockRepository;
+    private final RechercheSku rechercheSku;
 
     @Transactional(readOnly = true)
     public PageResponse<ProduitResponse> rechercher(String q, Long categorieId, Boolean actif, Boolean enRupture,
@@ -40,7 +41,7 @@ public class ProduitService {
         Sort sort = Sort.by("desc".equalsIgnoreCase(sens) ? Sort.Direction.DESC : Sort.Direction.ASC, champ);
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100), sort);
         return PageResponse.of(
-                repository.rechercher(Textes.normaliser(q), categorieId, actif, enRupture, pageable),
+                repository.rechercher(Textes.normaliser(q), rechercheSku.ids(Textes.normaliser(q)), categorieId, actif, enRupture, pageable),
                 ProduitResponse::from);
     }
 

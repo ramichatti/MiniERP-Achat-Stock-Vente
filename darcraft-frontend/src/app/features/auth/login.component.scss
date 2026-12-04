@@ -1,314 +1,182 @@
-// Page de connexion : panneau de marque (gauche) + formulaire (droite).
+// Page de connexion sobre, dans l'esprit des ERP de gestion (Business Central) :
+// fond gris neutre, carte blanche carrée, petit logo, champs soulignés, bouton à droite.
 .login {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr);
-  min-height: 100vh;
-  background: #fff;
-}
-
-/* Sélecteur de langue en haut à droite */
-.login-langue {
-  position: absolute;
-  top: 18px;
-  right: 22px;
-  z-index: 2;
-}
-
-/* ---------------------------------------------------------------- Marque */
-.marque {
-  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 32px;
-  padding: 40px 56px;
-  color: #fff;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 85% 10%, rgba(200, 105, 61, 0.5), transparent 40%),
-    radial-gradient(circle at 0% 100%, rgba(0, 148, 158, 0.55), transparent 45%),
-    linear-gradient(150deg, #0b3d42 0%, #00606a 55%, #093438 100%);
+  min-height: 100vh;
+  background: #f3f2f1;
 }
 
-// Motif inspiré des carreaux de céramique de Nabeul
-.marque::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.08;
-  background-image:
-    radial-gradient(circle at 50% 50%, transparent 30%, #fff 31%, #fff 34%, transparent 35%),
-    linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%),
-    linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%);
-  background-size: 56px 56px;
-  pointer-events: none;
+/* ---------------------------------------------------------------- Carte */
+.carte {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  margin: auto;
+  padding: 44px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
-.marque > * {
-  position: relative;
-}
-
-.marque-haut {
+.marque {
   display: flex;
   align-items: center;
-  gap: 14px;
-}
-
-.logo-cadre {
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
 .marque-nom {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.marque-type {
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.marque-centre {
-  max-width: 520px;
-}
-
-.marque-centre h2 {
-  font-size: 34px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  color: #fff;
-}
-
-.marque-centre p {
-  margin: 14px 0 28px;
-  font-size: 16px;
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.atouts {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.atouts li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(4px);
-}
-
-.atout-icone {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.atouts strong {
-  display: block;
-  font-size: 14.5px;
-}
-
-.atouts span {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.marque-bas {
-  margin: 0;
-  font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-/* ---------------------------------------------------------------- Formulaire */
-.cote-form {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 24px;
-  background: linear-gradient(180deg, #ffffff 0%, var(--bc-bg-2) 100%);
-}
-
-.form {
-  width: 100%;
-  max-width: 380px;
+  color: #605e5c;
 }
 
 h1 {
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #1b1b1b;
 }
 
 .sous-titre {
-  margin: 6px 0 28px;
-  font-size: 15px;
-  color: var(--bc-muted);
+  margin: 4px 0 16px;
+  font-size: 13.5px;
+  color: #605e5c;
 }
 
 .erreur {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 18px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--bc-red-bg);
-  color: var(--bc-red);
+  margin: 8px 0 4px;
   font-size: 13.5px;
+  color: #a4262c;
 }
 
-.erreur i {
-  margin-top: 1px;
-}
-
+/* ---------------------------------------------------------------- Champs */
 .champ-label {
   display: block;
-  margin: 16px 0 6px;
-  font-size: 13.5px;
+  margin: 16px 0 2px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--bc-text-2);
+  color: #323130;
 }
 
 .champ {
   display: flex;
   align-items: center;
-  height: 46px;
-  padding: 0 4px 0 14px;
-  border: 1px solid #c8c6c4;
-  border-radius: 10px;
-  background: #fff;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  border-bottom: 1px solid #666;
+  transition: border-color 0.1s ease;
 }
 
 .champ:hover {
-  border-color: var(--bc-muted-2);
+  border-bottom-color: #323130;
 }
 
+// Soulignement épais à la couleur de l'application quand le champ est actif
 .champ:focus-within {
-  border-color: var(--bc-accent);
-  box-shadow: 0 0 0 3px rgba(0, 119, 127, 0.18);
+  border-bottom: 2px solid var(--bc-accent);
+  margin-bottom: -1px;
 }
 
-.champ.invalide {
-  border-color: var(--bc-red-bar);
-}
-
+.champ.invalide,
 .champ.invalide:focus-within {
-  box-shadow: 0 0 0 3px rgba(209, 52, 56, 0.15);
-}
-
-.champ > i {
-  font-size: 17px;
-  color: var(--bc-muted-2);
-}
-
-.champ:focus-within > i {
-  color: var(--bc-accent);
+  border-bottom-color: #a4262c;
 }
 
 .champ input {
   flex: 1;
   min-width: 0;
-  height: 100%;
-  padding: 0 10px;
+  height: 36px;
+  padding: 0;
   border: none;
   outline: none;
   background: transparent;
   font: inherit;
   font-size: 15px;
-  color: var(--bc-text);
+  color: #1b1b1b;
 }
 
 .champ input::placeholder {
-  color: #a19f9d;
+  color: #8a8886;
+}
+
+.champ input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 40px #fff inset;
 }
 
 .oeil {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   border: none;
-  border-radius: 8px;
   background: transparent;
-  color: var(--bc-muted);
+  color: #605e5c;
   cursor: pointer;
 }
 
 .oeil:hover {
-  background: var(--bc-hover);
-  color: var(--bc-text);
+  color: #1b1b1b;
 }
 
-.champ-erreur,
-.champ-info {
-  margin-top: 6px;
-  font-size: 12.5px;
+.oeil:focus-visible {
+  outline: 1px solid #1b1b1b;
 }
 
 .champ-erreur {
-  color: var(--bc-red);
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #a4262c;
 }
 
 .champ-info {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--bc-amber);
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #8a5a00;
+}
+
+.aide {
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: #605e5c;
+}
+
+/* ---------------------------------------------------------------- Bouton */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
 }
 
 .valider {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 100%;
-  height: 48px;
-  margin-top: 28px;
+  min-width: 120px;
+  height: 34px;
+  padding: 0 16px;
   border: none;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #00858e, var(--bc-accent));
-  box-shadow: 0 8px 20px rgba(0, 119, 127, 0.28);
+  border-radius: 2px;
+  background: var(--bc-accent);
   color: #fff;
   font: inherit;
-  font-size: 15.5px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
 
 .valider:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 26px rgba(0, 119, 127, 0.34);
-  filter: brightness(1.05);
+  background: var(--bc-accent-hover);
+}
+
+.valider:active:not(:disabled) {
+  background: var(--bc-accent-pressed);
 }
 
 .valider:focus-visible {
-  outline: 2px solid var(--bc-text);
+  outline: 1px solid #1b1b1b;
   outline-offset: 2px;
 }
 
@@ -317,17 +185,9 @@ h1 {
   cursor: progress;
 }
 
-.valider i {
-  transition: transform 0.15s ease;
-}
-
-.valider:hover:not(:disabled) i {
-  transform: translateX(3px);
-}
-
 .spinner {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border: 2px solid rgba(255, 255, 255, 0.4);
   border-top-color: #fff;
   border-radius: 50%;
@@ -340,53 +200,28 @@ h1 {
   }
 }
 
-.aide {
+/* ---------------------------------------------------------------- Pied de page */
+.pied {
   display: flex;
-  gap: 6px;
-  margin: 22px 0 0;
-  font-size: 12.5px;
-  color: var(--bc-muted);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  font-size: 12px;
+  color: #605e5c;
 }
 
 /* ---------------------------------------------------------------- Responsive */
-@media (max-width: 960px) {
+@media (max-width: 480px) {
   .login {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    background: #fff;
   }
 
-  .marque {
-    padding: 22px 20px;
-  }
-
-  .marque-centre,
-  .marque-bas {
-    display: none;
-  }
-
-  .logo-cadre {
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
-  }
-
-  .logo-cadre ::ng-deep img {
-    width: 46px;
-    height: 46px;
-  }
-
-  .marque-nom {
-    font-size: 21px;
-  }
-
-  .cote-form {
-    align-items: flex-start;
-    padding: 32px 20px 40px;
-  }
-}
-
-@media (max-width: 420px) {
-  h1 {
-    font-size: 26px;
+  // Sur téléphone : pas de carte, le formulaire occupe l'écran
+  .carte {
+    width: 100%;
+    margin: 0 auto auto;
+    padding: 28px 24px;
+    box-shadow: none;
   }
 }

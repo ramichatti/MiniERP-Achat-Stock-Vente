@@ -31,6 +31,8 @@ export class MouvementsComponent implements OnInit {
   /** Paramètres d'URL optionnels : ?produit=ID&ref=REF (depuis l'état du stock). */
   readonly produit = input<string>();
   readonly ref = input<string>();
+  /** ?type=SORTIE_CASSE (depuis le tableau de bord) : ouvre le journal filtré sur ce type. */
+  readonly typeUrl = input<string | undefined>(undefined, { alias: 'type' });
 
   readonly types = Object.entries(TYPES_MOUVEMENT).map(([valeur, e]) => ({ valeur: valeur as TypeMouvement, label: e.label }));
   readonly resultat = signal<Page<MouvementStock> | null>(null);
@@ -56,6 +58,8 @@ export class MouvementsComponent implements OnInit {
       this.produitId.set(id);
       this.produitRef.set(this.ref() ?? `#${id}`);
     }
+    const type = this.typeUrl();
+    if (type && type in TYPES_MOUVEMENT) this.type.set(type as TypeMouvement);
     this.charger();
   }
 
