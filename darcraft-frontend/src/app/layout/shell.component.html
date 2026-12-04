@@ -124,6 +124,10 @@
         {{ 'À commander' | t }}
         @if (alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
       </a>
+      @if (auth.estAdmin()) {
+        <!-- Salaires des employés (commission) et charges : électricité, internet, eau -->
+        <a class="nb-item" routerLink="/charges" routerLinkActive="actif">{{ 'Charges' | t }}</a>
+      }
     }
   }
   <a class="nb-quick" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>

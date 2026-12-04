@@ -1,5 +1,5 @@
 import { t } from './i18n/i18n';
-import { ModePaiement, StatutStock, TypeMouvement } from './models';
+import { ModePaiement, StatutStock, TypeCharge, TypeMouvement } from './models';
 
 /** Libellé (traduit dans la langue de l'application) + classe CSS de badge. */
 export interface Etiquette {
@@ -27,6 +27,14 @@ export const MODES_PAIEMENT: { valeur: ModePaiement; label: string; icone: strin
 export function libelleModePaiement(mode: ModePaiement | null | undefined): string {
   return MODES_PAIEMENT.find((m) => m.valeur === mode)?.label ?? '—';
 }
+
+/** Charges saisies par l'administrateur (page Charges). */
+export const TYPES_CHARGE: { valeur: TypeCharge; label: string; icone: string }[] = [
+  { valeur: 'ELECTRICITE', label: t('Électricité'), icone: 'bi-lightning-charge' },
+  { valeur: 'INTERNET', label: t('Internet'), icone: 'bi-wifi' },
+  { valeur: 'EAU', label: t('Eau'), icone: 'bi-droplet' },
+  { valeur: 'AUTRE', label: t('Autre'), icone: 'bi-three-dots' },
+];
 
 export const TAUX_TVA = [19, 13, 7, 0];
 
