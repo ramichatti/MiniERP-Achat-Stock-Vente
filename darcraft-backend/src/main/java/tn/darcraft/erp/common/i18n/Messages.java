@@ -83,6 +83,10 @@ public final class Messages {
                     "Insufficient stock for “{0}” ({1}): available {2}, requested {3}"),
             Map.entry("Opération impossible : le stock de « {0} » ({1}) deviendrait négatif ({2}). Les articles concernés ont déjà été vendus.",
                     "Operation not possible: the stock of “{0}” ({1}) would become negative ({2}). These items have already been sold."),
+            Map.entry("Le motif de la casse est obligatoire", "The breakage reason is required"),
+            Map.entry("Le motif ne doit pas dépasser 200 caractères", "The reason must not exceed 200 characters"),
+            Map.entry("Écriture de stock introuvable (id = {0})", "Stock entry not found (id = {0})"),
+            Map.entry("Seule une écriture « Sortie casse » peut être annulée", "Only a “Breakage write-off” entry can be cancelled"),
             // ------------------------------------------------ Charges et commissions
             Map.entry("Le taux de commission est obligatoire", "The commission rate is required"),
             Map.entry("Le taux de commission doit être compris entre 0 et 100 %", "The commission rate must be between 0 and 100%"),

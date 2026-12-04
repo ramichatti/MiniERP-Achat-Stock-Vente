@@ -7,7 +7,7 @@ export type ModePaiement = 'ESPECES' | 'CARTE_BANCAIRE' | 'CHEQUE' | 'VIREMENT';
 /** Deux états : disponible (stock > 0) ou rupture (stock à 0). */
 export type StatutStock = 'DISPONIBLE' | 'RUPTURE';
 /** Le stock monte avec un achat (+) et descend avec une vente (−). */
-export type TypeMouvement = 'ENTREE_ACHAT' | 'SORTIE_VENTE';
+export type TypeMouvement = 'ENTREE_ACHAT' | 'SORTIE_VENTE' | 'SORTIE_CASSE';
 
 export interface Page<T> {
   content: T[];
@@ -113,11 +113,8 @@ export interface Produit {
   sousCategorieNom: string | null;
   fournisseurId: number | null;
   fournisseurNom: string | null;
-  origine: string | null;
-  matiere: string | null;
   couleur: string | null;
   design: string | null;
-  unite: string;
   prixAchatHT: number;
   prixVenteHT: number;
   tauxTva: number;
@@ -169,6 +166,13 @@ export interface MouvementStock {
   utilisateur: string;
 }
 
+/** Article cassé en magasin : la quantité sort du stock (écriture « Sortie casse »). */
+export interface CasseRequest {
+  produitId: number;
+  quantite: number;
+  motif: string;
+}
+
 export interface StockResume {
   valeurStockAchat: number;
   valeurStockVente: number;
@@ -186,7 +190,6 @@ export interface LigneCommandeAchat {
   /** SKU de l'article. */
   produitSku: string;
   produitDesignation: string;
-  unite: string;
   quantite: number;
   prixUnitaire: number;
   montantLigne: number;

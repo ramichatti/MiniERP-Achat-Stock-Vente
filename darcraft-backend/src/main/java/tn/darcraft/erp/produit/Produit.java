@@ -51,14 +51,6 @@ public class Produit extends BaseEntity {
     @JoinColumn(name = "fournisseur_id")
     private Fournisseur fournisseur;
 
-    /** Région artisanale d'origine : Nabeul, Kairouan, Djerba, Sejnane... */
-    @Column(length = 80)
-    private String origine;
-
-    /** Matière principale : argile, laine, cuivre, argent, bois d'olivier... */
-    @Column(length = 80)
-    private String matiere;
-
     /** Couleur de l'article : bleu, rouge et or, naturel... */
     @Column(length = 50)
     private String couleur;
@@ -66,9 +58,6 @@ public class Produit extends BaseEntity {
     /** Design / motif : berbère, fleuri, géométrique, poisson... */
     @Column(length = 80)
     private String design;
-
-    @Column(nullable = false, length = 20)
-    private String unite = "Pièce";
 
     /** Prix d'achat HT = coût moyen unitaire pondéré (CMUP), mis à jour à chaque réception. */
     @Column(nullable = false, precision = 12, scale = 3)

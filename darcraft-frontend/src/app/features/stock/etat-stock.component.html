@@ -13,6 +13,7 @@
     }
     <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-receipt"></i> {{ 'Nouvelle vente' | t }}</a>
     @if (auth.estAdmin()) {
+      <button class="cmd" (click)="ouvrirCasse(selection())" [title]="'Article cassé en magasin : sortie de stock' | t"><i class="bi bi-heartbreak"></i> {{ 'Déclarer une casse' | t }}</button>
       <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
     }
     <span class="cmd-sep"></span>
@@ -92,6 +93,7 @@
           <div class="small text-muted" style="padding: 4px 0">
             <div><span class="text-success fw-600">{{ '+ Entrée achat' | t }}</span> {{ ': chaque facture d’achat ajoute ses articles.' | t }}</div>
             <div class="mt-1"><span class="text-danger fw-600">{{ '− Sortie vente' | t }}</span> {{ ': chaque vente retire ses articles.' | t }}</div>
+            <div class="mt-1"><span class="text-danger fw-600">{{ '− Sortie casse' | t }}</span> {{ ': un article cassé en magasin est retiré du stock.' | t }}</div>
           </div>
         </dc-factbox>
       }
@@ -99,3 +101,5 @@
     </aside>
   </div>
 </div>
+
+<dc-casse-dialog [ouvert]="casseOuverte()" [produitInitial]="casseProduit()" (fermer)="casseOuverte.set(false)" (enregistre)="charger()" />

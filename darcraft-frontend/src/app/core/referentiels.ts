@@ -15,6 +15,7 @@ export const STATUTS_STOCK: Record<StatutStock, Etiquette> = {
 export const TYPES_MOUVEMENT: Record<TypeMouvement, Etiquette> = {
   ENTREE_ACHAT: { label: t('Entrée achat'), cls: 'badge-success' },
   SORTIE_VENTE: { label: t('Sortie vente'), cls: 'badge-info' },
+  SORTIE_CASSE: { label: t('Sortie casse'), cls: 'badge-warning' },
 };
 
 export const MODES_PAIEMENT: { valeur: ModePaiement; label: string; icone: string }[] = [
@@ -37,8 +38,6 @@ export const TYPES_CHARGE: { valeur: TypeCharge; label: string; icone: string }[
 ];
 
 export const TAUX_TVA = [19, 13, 7, 0];
-
-export const UNITES = ['Pièce', 'Lot', 'Paire', 'Set', 'm²', 'kg'];
 
 /** Les 24 gouvernorats de Tunisie. */
 export const GOUVERNORATS = [

@@ -12,7 +12,6 @@ public record LigneCommandeAchatResponse(
         /* SKU de l'article (NOM-DESIGN-FOURNISSEUR abrégés). */
         String produitSku,
         String produitDesignation,
-        String unite,
         int quantite,
         BigDecimal prixUnitaire,
         BigDecimal montantLigne,
@@ -21,7 +20,7 @@ public record LigneCommandeAchatResponse(
 
     public static LigneCommandeAchatResponse from(LigneCommandeAchat l) {
         return new LigneCommandeAchatResponse(l.getId(), l.getProduit().getId(), l.getProduit().getReference(), Sku.de(l.getProduit()),
-                l.getProduit().getDesignation(), l.getProduit().getUnite(), l.getQuantite(), l.getPrixUnitaire(),
+                l.getProduit().getDesignation(), l.getQuantite(), l.getPrixUnitaire(),
                 l.getMontantLigne(), l.getPrixVente());
     }
 }

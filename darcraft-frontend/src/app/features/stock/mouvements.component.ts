@@ -4,19 +4,29 @@ import { RouterLink } from '@angular/router';
 import { MouvementStock, Page, TypeMouvement } from '../../core/models';
 import { TYPES_MOUVEMENT } from '../../core/referentiels';
 import { StockService } from '../../core/services/api.services';
+import { ConfirmService } from '../../core/services/confirm.service';
+import { ToastService } from '../../core/services/toast.service';
 import { debounce } from '../../core/utils';
 import { BadgeComponent } from '../../shared/badge.component';
+import { CasseDialogComponent } from '../../shared/casse-dialog.component';
 import { PaginatorComponent } from '../../shared/paginator.component';
 import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-mouvements',
-  imports: [TPipe, DatePipe, RouterLink, BadgeComponent, PaginatorComponent],
+  imports: [TPipe, DatePipe, RouterLink, BadgeComponent, PaginatorComponent, CasseDialogComponent],
   templateUrl: './mouvements.component.html',
 })
 export class MouvementsComponent implements OnInit {
   private readonly service = inject(StockService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
+
+  /** Écriture sélectionnée (« Annuler la casse »). */
+  readonly selection = signal<MouvementStock | null>(null);
+  /** Déclaration de casse. */
+  readonly casseOuverte = signal(false);
 
   /** Paramètres d'URL optionnels : ?produit=ID&ref=REF (depuis l'état du stock). */
   readonly produit = input<string>();
@@ -64,6 +74,7 @@ export class MouvementsComponent implements OnInit {
       .subscribe({
         next: (r) => {
           this.resultat.set(r);
+          this.selection.set(r.content.find((m) => m.id === this.selection()?.id) ?? null);
           this.chargement.set(false);
         },
         error: () => this.chargement.set(false),
@@ -104,9 +115,33 @@ export class MouvementsComponent implements OnInit {
     this.charger();
   }
 
+  /** Casse déclarée par erreur : l'écriture est retirée et l'article revient en stock. */
+  async annulerCasse(): Promise<void> {
+    const m = this.selection();
+    if (!m || m.type !== 'SORTIE_CASSE') return;
+    const ok = await this.confirm.confirmer({
+      titre: t('Annuler la casse {ref} ?', { ref: m.referenceDocument ?? '' }),
+      message: t('L’écriture « Sortie casse » est retirée du journal et {n} × {article} revient en stock.', {
+        n: m.quantite,
+        article: m.produitDesignation,
+      }),
+      libelleConfirmer: t('Oui, annuler la casse'),
+      danger: true,
+    });
+    if (!ok) return;
+    this.service.annulerCasse(m.id).subscribe(() => {
+      this.toast.success(t('Casse {ref} annulée : l’article revient en stock', { ref: m.referenceDocument ?? '' }));
+      this.selection.set(null);
+      this.charger();
+    });
+  }
+
   /** Libellé de l'écriture (enregistré en français) traduit dans la langue de l'application. */
-  motif(texte: string | null): string {
+  motif(m: MouvementStock): string {
+    const texte = m.motif;
     if (!texte) return '';
+    // Motif d'une casse : saisi par l'utilisateur, affiché tel quel
+    if (m.type === 'SORTIE_CASSE') return texte;
     const achat = /^Achat (\S+) - (.+)$/.exec(texte);
     if (achat) return t('Achat {ref} - {fournisseur}', { ref: achat[1], fournisseur: achat[2] });
     const vente = /^Vente (\S+)$/.exec(texte);

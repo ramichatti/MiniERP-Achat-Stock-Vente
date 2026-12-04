@@ -12,13 +12,15 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import tn.darcraft.erp.common.BaseEntity;
 import tn.darcraft.erp.produit.Produit;
 import tn.darcraft.erp.utilisateur.Utilisateur;
 
 import java.time.LocalDateTime;
 
-/** Journal des écritures de stock : entrées (achats) et sorties (ventes). */
+/** Journal des écritures de stock : entrées (achats) et sorties (ventes, casse). */
 @Entity
 @Table(name = "mouvements_stock", indexes = {
         @Index(name = "idx_mouvement_date", columnList = "date_mouvement"),
@@ -33,7 +35,12 @@ public class MouvementStock extends BaseEntity {
     @JoinColumn(name = "produit_id", nullable = false)
     private Produit produit;
 
+    /**
+     * VARCHAR et non ENUM MySQL : un nouveau type d'écriture (ex. SORTIE_CASSE) n'oblige pas à modifier la colonne.
+     * Sur une ancienne base (colonne ENUM), Hibernate (ddl-auto=update) la convertit au démarrage.
+     */
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 30)
     private TypeMouvement type;
 
@@ -46,7 +53,7 @@ public class MouvementStock extends BaseEntity {
     @Column(nullable = false)
     private int stockApres;
 
-    /** Document à l'origine du mouvement : facture de vente FAC-2026-00001 ou d'achat ACH-2026-00001. */
+    /** Document à l'origine du mouvement : facture de vente FAC-2026-00001, d'achat ACH-2026-00001 ou casse CAS-2026-00001. */
     @Column(length = 40)
     private String referenceDocument;
 
