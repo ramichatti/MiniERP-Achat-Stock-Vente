@@ -1,0 +1,191 @@
+<div class="bc-page">
+  <div class="bc-head">
+    <div class="bc-crumb">{{ 'Finances' | t }}</div>
+    <div class="bc-title">
+      <h1>{{ 'Charges' | t }}</h1>
+      <span class="bc-count">{{ libelleMois() }}</span>
+    </div>
+  </div>
+
+  <div class="cmdbar">
+    <button class="cmd strong" (click)="ouvrir(null)"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle charge' | t }}</button>
+    <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
+    <button class="cmd danger" [disabled]="!selection()" (click)="supprimer()"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
+    <span class="cmd-sep"></span>
+    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+  </div>
+
+  <div class="filters">
+    <span class="lbl">{{ 'Mois :' | t }}</span>
+    <span class="mois-nav">
+      <button class="btn-icon" (click)="decaler(-1)" [title]="'Mois précédent' | t" [attr.aria-label]="'Mois précédent' | t"><i class="bi bi-chevron-left"></i></button>
+      <input class="input" type="month" style="min-width: 0; width: 170px" [value]="mois()" [max]="moisCourant"
+        [attr.aria-label]="'Mois' | t" (change)="choisirMois($any($event.target).value)" />
+      <button class="btn-icon" (click)="decaler(1)" [disabled]="mois() >= moisCourant" [title]="'Mois suivant' | t" [attr.aria-label]="'Mois suivant' | t"><i class="bi bi-chevron-right"></i></button>
+    </span>
+    @if (mois() !== moisCourant) {
+      <button class="cmd" (click)="choisirMois(moisCourant)">{{ 'Mois en cours' | t }}</button>
+    }
+  </div>
+
+  @if (chargement()) { <div class="loading-bar"></div> }
+
+  @if (donnees(); as d) {
+    <div class="kpis">
+      <div class="kpi"><span>{{ 'Ventes du mois' | t }}</span><strong>{{ d.ventes | tnd }}</strong></div>
+      <div class="kpi"><span>{{ 'Achats du mois' | t }}</span><strong>{{ d.achats | tnd }}</strong></div>
+      <div class="kpi"><span>{{ 'Salaires des employés' | t }}</span><strong>{{ d.totalSalaires | tnd }}</strong></div>
+      <div class="kpi"><span>{{ 'Électricité, internet, eau…' | t }}</span><strong>{{ d.totalCharges | tnd }}</strong></div>
+      <div class="kpi resultat" [class.negatif]="d.resultat < 0">
+        <span>{{ 'Résultat du mois' | t }}</span>
+        <strong>{{ d.resultat | tnd }}</strong>
+        <small>{{ 'ventes − achats − salaires − charges' | t }}</small>
+      </div>
+    </div>
+
+    <div class="bc-body">
+      <div class="bc-main">
+        <dc-fasttab titre="Salaires des employés" [resume]="d.totalSalaires | tnd">
+          <p class="small text-muted formule">
+            {{ 'Salaire = (prix de vente − prix vendeur) × commission, sur chaque article vendu dans le mois. Un article vendu au prix vendeur ou en dessous ne rapporte rien.' | t }}
+          </p>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Employé' | t }}</th>
+                  <th class="num">{{ 'Commission (%)' | t }}</th>
+                  <th class="num">{{ 'Ventes' | t }}</th>
+                  <th class="num">{{ 'Articles' | t }}</th>
+                  <th class="num">{{ 'Montant vendu' | t }}</th>
+                  <th class="num">{{ 'Prix vendeur' | t }}</th>
+                  <th class="num">{{ 'Écart' | t }}</th>
+                  <th class="num">{{ 'Salaire' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of d.salaires; track s.utilisateurId) {
+                  <tr>
+                    <td>
+                      {{ s.nomComplet }}
+                      @if (s.role === 'ADMIN') { <span class="badge badge-neutral">{{ 'Administrateur' | t }}</span> }
+                    </td>
+                    <td class="num">
+                      <input class="cell-input num taux" type="number" min="0" max="100" step="0.5" [value]="s.tauxCommission"
+                        [attr.aria-label]="'Commission de {nom} (%)' | t: { nom: s.nomComplet }"
+                        (change)="changerTaux(s, +$any($event.target).value)" />
+                    </td>
+                    <td class="num">{{ s.nombreVentes }}</td>
+                    <td class="num">{{ s.quantite }}</td>
+                    <td class="num">{{ s.montantVentes | tnd: false }}</td>
+                    <td class="num text-muted">{{ s.montantPrixVendeur | tnd: false }}</td>
+                    <td class="num">{{ s.surplus | tnd: false }}</td>
+                    <td class="num fw-600">{{ s.salaire | tnd: false }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="8"><div class="empty"><i class="bi bi-people"></i>{{ 'Aucun employé' | t }}</div></td></tr>
+                }
+              </tbody>
+              @if (d.salaires.length) {
+                <tfoot>
+                  <tr><td colspan="7">{{ 'Total des salaires' | t }}</td><td class="num">{{ d.totalSalaires | tnd: false }}</td></tr>
+                </tfoot>
+              }
+            </table>
+          </div>
+        </dc-fasttab>
+
+        <dc-fasttab titre="Électricité, internet, eau" [resume]="d.totalCharges | tnd">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Date' | t }}</th>
+                  <th>{{ 'Type' | t }}</th>
+                  <th>{{ 'Libellé' | t }}</th>
+                  <th>{{ 'Saisie par' | t }}</th>
+                  <th class="num">{{ 'Montant' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of d.charges; track c.id) {
+                  <tr [class.selected]="selection()?.id === c.id" (click)="selection.set(c)" (dblclick)="ouvrir(c)" [title]="'Double-cliquez pour modifier' | t">
+                    <td class="nowrap">{{ c.dateCharge | date: 'dd/MM/yyyy' }}</td>
+                    <td><span class="type-charge"><i [class]="'bi ' + icone(c.type)"></i> {{ libelleType(c.type) }}</span></td>
+                    <td>{{ c.libelle ?? '' }}</td>
+                    <td class="text-muted">{{ c.creePar ?? '' }}</td>
+                    <td class="num">{{ c.montant | tnd: false }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5"><div class="empty"><i class="bi bi-receipt"></i>{{ 'Aucune charge saisie pour ce mois' | t }}</div></td></tr>
+                }
+              </tbody>
+              @if (d.charges.length) {
+                <tfoot>
+                  <tr><td colspan="4">{{ 'Total des charges' | t }}</td><td class="num">{{ d.totalCharges | tnd: false }}</td></tr>
+                </tfoot>
+              }
+            </table>
+          </div>
+        </dc-fasttab>
+      </div>
+
+      <aside class="factbox-pane">
+        <dc-factbox titre="Total du mois">
+          <div class="fb-row"><span>{{ 'Salaires des employés' | t }}</span><span>{{ d.totalSalaires | tnd }}</span></div>
+          @for (r of repartition(); track r.valeur) {
+            <div class="fb-row"><span><i [class]="'bi ' + r.icone"></i> {{ r.label }}</span><span>{{ r.montant | tnd }}</span></div>
+          }
+          <div class="fb-row fw-600"><span>{{ 'Total des charges' | t }}</span><span>{{ d.total | tnd }}</span></div>
+        </dc-factbox>
+        <dc-factbox titre="Calcul du salaire">
+          <div class="small text-muted" style="padding: 4px 0">
+            <div>{{ 'Le prix vendeur est fixé à l’achat et masqué au client pendant la vente.' | t }}</div>
+            <div class="mt-1">{{ 'Exemple : prix vendeur 100 DT, vendu 120 DT, commission 10 % → salaire 2 DT.' | t }}</div>
+            <div class="mt-1">{{ 'Le pourcentage de chaque employé se modifie dans la colonne « Commission (%) ».' | t }}</div>
+          </div>
+        </dc-factbox>
+      </aside>
+    </div>
+  }
+</div>
+
+<dc-modal [ouvert]="modalOuvert()" [titre]="edition() ? 'Modifier la charge' : 'Nouvelle charge'" (fermer)="modalOuvert.set(false)">
+  <form id="form-charge" [formGroup]="form" (ngSubmit)="enregistrer()">
+    <div class="bc-field">
+      <span class="lbl">{{ 'Type' | t }} <span class="req">*</span></span>
+      <div class="val">
+        <select class="input" formControlName="type" [attr.aria-label]="'Type' | t">
+          @for (ty of types; track ty.valeur) { <option [value]="ty.valeur">{{ ty.label }}</option> }
+        </select>
+      </div>
+    </div>
+    <div class="bc-field">
+      <span class="lbl">{{ 'Date' | t }} <span class="req">*</span></span>
+      <div class="val">
+        <input class="input" type="date" formControlName="dateCharge" [attr.aria-label]="'Date' | t" />
+        @if (form.controls.dateCharge.touched && form.controls.dateCharge.invalid) { <div class="field-error">{{ 'La date est obligatoire' | t }}</div> }
+      </div>
+    </div>
+    <div class="bc-field">
+      <span class="lbl">{{ 'Montant (DT)' | t }} <span class="req">*</span></span>
+      <div class="val">
+        <input class="input num" type="number" min="0" step="0.001" formControlName="montant" [attr.aria-label]="'Montant (DT)' | t" />
+        @if (form.controls.montant.touched && form.controls.montant.invalid) { <div class="field-error">{{ 'Le montant doit être supérieur à 0' | t }}</div> }
+      </div>
+    </div>
+    <div class="bc-field">
+      <span class="lbl">{{ 'Libellé' | t }} @if (form.controls.type.value === 'AUTRE') { <span class="req">*</span> }</span>
+      <div class="val">
+        <input class="input" formControlName="libelle" maxlength="120" [placeholder]="'ex : Facture novembre, loyer…' | t" [attr.aria-label]="'Libellé' | t" />
+        @if (form.controls.libelle.touched && form.controls.type.value === 'AUTRE' && !form.controls.libelle.value.trim()) {
+          <div class="field-error">{{ 'Précisez le libellé d’une charge de type « Autre »' | t }}</div>
+        }
+      </div>
+    </div>
+  </form>
+  <div modal-footer>
+    <button class="btn btn-primary" type="submit" form="form-charge" [disabled]="enregistrement()">{{ 'OK' | t }}</button>
+    <button class="btn" type="button" (click)="modalOuvert.set(false)">{{ 'Annuler' | t }}</button>
+  </div>
+</dc-modal>
