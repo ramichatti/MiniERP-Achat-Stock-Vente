@@ -5,31 +5,40 @@ import { Chart, registerables } from 'chart.js';
 import { arrondi3 } from '../../core/utils';
 import { ChargesMois, Dashboard, MouvementStock } from '../../core/models';
 import { ChargeService, DashboardService, StockService } from '../../core/services/api.services';
+import { ApplicationService } from '../../core/services/application.service';
 import { AuthService } from '../../core/services/auth.service';
+import { LogoComponent } from '../../shared/logo.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { deviseCourante, montant } from '../../core/devise';
+import { couleurCourante } from '../../core/couleur';
 import { LOCALE, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 Chart.register(...registerables);
 
 const FORMAT_DT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
-const FORMAT_DT3 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const FORMAT_PCT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 
 type Periode = 'mois' | 'annee' | 'total';
 
-/** Tableau de bord du gérant : ventes, achats, gain net (ventes - achats), stock et activité. */
+/**
+ * Tableau de bord du gérant : ventes, achats, gain net (ventes - achats), stock et activité.
+ * Même style que l'Accueil : bandeau de bienvenue, sections titrées, cartes colorées par domaine.
+ */
 @Component({
   selector: 'dc-dashboard',
-  imports: [TPipe, RouterLink, DatePipe, TndPipe],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe, LogoComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnDestroy {
+  /** Symbole de la devise de l'application (DT par défaut). */
+  readonly symbole = deviseCourante().symbole;
   private readonly service = inject(DashboardService);
   private readonly chargeService = inject(ChargeService);
   private readonly stockService = inject(StockService);
   readonly auth = inject(AuthService);
+  readonly app = inject(ApplicationService);
 
   readonly data = signal<Dashboard | null>(null);
   readonly chargement = signal(true);
@@ -56,7 +65,8 @@ export class DashboardComponent implements OnDestroy {
     return t(h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir');
   })();
 
-  readonly aujourdhui = new Date();
+  /** « décembre 2026 » : mois des indicateurs. */
+  readonly moisCourant = new Date().toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
   readonly moisPrecedent = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString(LOCALE, { month: 'long' });
 
   /** Évolution du CA du mois par rapport au mois précédent (en %). */
@@ -144,7 +154,7 @@ export class DashboardComponent implements OnDestroy {
     this.charts.forEach((c) => c.destroy());
   }
 
-  /** Barres simples : ventes (couleur de l'application) et achats (gris), jour par jour. */
+  /** Barres simples : ventes (couleur principale de l'application) et achats (gris), jour par jour. */
   private dessiner(d: Dashboard, ca: HTMLCanvasElement): void {
     this.charts.forEach((c) => c.destroy());
     Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
@@ -159,9 +169,10 @@ export class DashboardComponent implements OnDestroy {
             {
               label: t('Ventes'),
               data: d.ventes30Jours.map((p) => p.valeur),
-              backgroundColor: '#00777f',
-              hoverBackgroundColor: '#005c63',
+              backgroundColor: couleurCourante(),
+              hoverBackgroundColor: couleurCourante('--bc-accent-hover'),
               maxBarThickness: 12,
+              borderRadius: 3,
             },
             {
               label: t('Achats'),
@@ -169,6 +180,7 @@ export class DashboardComponent implements OnDestroy {
               backgroundColor: '#b3b0ad',
               hoverBackgroundColor: '#8a8886',
               maxBarThickness: 12,
+              borderRadius: 3,
             },
           ],
         },
@@ -181,7 +193,7 @@ export class DashboardComponent implements OnDestroy {
             tooltip: {
               backgroundColor: '#1f1f1f',
               padding: 10,
-              callbacks: { label: (c) => ` ${c.dataset.label} : ${FORMAT_DT3.format(Number(c.raw))} DT` },
+              callbacks: { label: (c) => ` ${c.dataset.label} : ${montant(Number(c.raw))}` },
             },
           },
           scales: {

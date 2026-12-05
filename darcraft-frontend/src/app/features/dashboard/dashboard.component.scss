@@ -1,5 +1,8 @@
-// Tableau de bord sobre, dans l'esprit d'un « Role Center » d'ERP :
-// titre + actions, tuiles d'indicateurs plates, un graphique, des listes courtes.
+// Tableau de bord, même style que l'Accueil : bandeau de bienvenue et titres de section
+// (communs, voir shared/_bandeau.scss), indicateurs en cartes colorées par domaine,
+// un graphique, le bilan et des listes courtes.
+@use '../../shared/bandeau';
+
 $bord: #e1dfdd;
 $texte: #1b1b1b;
 $gris: #605e5c;
@@ -7,73 +10,88 @@ $vert: #107c10;
 $rouge: #a4262c;
 
 .db {
-  max-width: 1440px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 20px 28px 40px;
+  padding: 24px 28px 44px;
 }
 
-/* ---------------------------------------------------------------- En-tête */
-.entete h1 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  color: $texte;
+.hausse {
+  color: $vert;
 }
 
-.salut {
-  margin: 2px 0 0;
-  font-size: 13.5px;
-  color: $gris;
+.baisse {
+  color: $rouge;
 }
 
-.salut::first-letter {
-  text-transform: uppercase;
-}
-
-/* ---------------------------------------------------------------- Tuiles */
-.section {
-  margin: 24px 0 10px;
-  font-size: 15px;
-  font-weight: 600;
-  color: $texte;
-}
-
+/* ---------------------------------------------------------------- Indicateurs */
 .tuiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 16px;
 }
 
 .tuile {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-height: 112px;
-  padding: 14px 16px;
+  min-height: 146px;
+  padding: 18px 20px 16px;
   border: 1px solid $bord;
-  border-top: 3px solid var(--bc-accent);
+  border-radius: 10px;
   background: #fff;
   color: $texte;
   text-decoration: none !important;
-  transition: background 0.1s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
-a.tuile:hover {
-  background: #faf9f8;
+// Trait de couleur au survol (comme les cartes de l'Accueil)
+.tuile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 20px;
+  left: 20px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--c, var(--bc-accent));
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
 
-.tuile.alerte {
-  border-top-color: $rouge;
+a.tuile:hover,
+a.tuile:focus-visible {
+  border-color: var(--c, var(--bc-accent));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  transform: translateY(-3px);
 }
 
-// Casses du mois : orange quand il y en a
-.tuile.attention {
-  border-top-color: #ca5010;
+a.tuile:hover::before,
+a.tuile:focus-visible::before {
+  opacity: 1;
 }
 
-.tuile-label {
-  font-size: 13px;
+.tuile-tete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
   color: $gris;
+}
+
+.tuile-icone {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--c-fond, #f3f2f1);
+  color: var(--c, $gris);
+  font-size: 18px;
 }
 
 .tuile-valeur {
@@ -92,27 +110,36 @@ a.tuile:hover {
 }
 
 .tuile-detail {
-  font-size: 12px;
+  padding-right: 22px;
+  font-size: 12.5px;
   color: $gris;
 }
 
-.hausse {
-  color: $vert;
+.tendance {
+  font-weight: 600;
 }
 
-.baisse {
-  color: $rouge;
+.tuile-fleche {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  color: var(--c, var(--bc-accent));
+  font-size: 16px;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.tuile.alerte .tuile-valeur {
-  color: $rouge;
+a.tuile:hover .tuile-fleche,
+a.tuile:focus-visible .tuile-fleche {
+  opacity: 1;
+  transform: none;
 }
 
 /* ---------------------------------------------------------------- Cartes */
 .grille {
   display: grid;
   gap: 16px;
-  margin-top: 16px;
 }
 
 .g-2-1 {
@@ -125,17 +152,39 @@ a.tuile:hover {
 
 .carte {
   min-width: 0;
-  padding: 14px 16px 12px;
+  padding: 18px 20px 14px;
   border: 1px solid $bord;
+  border-radius: 10px;
   background: #fff;
 }
 
 .carte-tete {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.carte-titre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.carte-icone {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--c-fond, #f3f2f1);
+  color: var(--c, $gris);
+  font-size: 15px;
 }
 
 .carte-tete h2 {
@@ -150,16 +199,41 @@ a.tuile:hover {
   color: $gris;
 }
 
+// « Tout voir → » en pastille
 .lien {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  margin-right: -10px; // texte aligné sur le bord droit des listes
+  border-radius: 999px;
+  color: var(--c, var(--bc-accent));
+  font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
+  text-decoration: none !important;
+  transition: background 0.15s ease;
+}
+
+.lien:hover,
+.lien:focus-visible {
+  background: var(--c-fond, #f3f2f1);
+}
+
+.lien i {
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+.lien:hover i {
+  transform: translateX(2px);
 }
 
 /* ---------------------------------------------------------------- Graphique */
 .legende {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 14px;
   font-size: 12.5px;
   color: $gris;
 }
@@ -173,10 +247,11 @@ a.tuile:hover {
 .pastille {
   width: 10px;
   height: 10px;
+  border-radius: 3px;
 }
 
 .pastille.ventes {
-  background: #00777f;
+  background: var(--bc-accent);
 }
 
 .pastille.achats {
@@ -185,27 +260,38 @@ a.tuile:hover {
 
 .chart {
   position: relative;
-  height: 260px;
+  height: 280px;
 }
 
 /* ---------------------------------------------------------------- Bilan */
 .periode {
-  height: 28px;
-  padding: 0 6px;
-  border: 1px solid #8a8886;
-  border-radius: 2px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #c8c6c4;
+  border-radius: 6px;
   background: #fff;
   font: inherit;
   font-size: 13px;
+  cursor: pointer;
+}
+
+.periode:hover {
+  border-color: #8a8886;
+}
+
+.periode:focus-visible {
+  outline: 2px solid var(--c, var(--bc-accent));
+  outline-offset: 1px;
 }
 
 .bilan {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
 }
 
 .bilan div {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   padding: 10px 0;
   border-bottom: 1px solid #f3f2f1;
   font-size: 14px;
@@ -219,18 +305,31 @@ a.tuile:hover {
 .bilan dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
+// Totaux : bloc teinté (vert si positif, rouge si négatif)
 .bilan .total {
+  margin: 6px 0;
+  padding: 10px 12px;
   border-bottom: none;
-  border-top: 2px solid $texte;
-  font-size: 18px;
+  border-radius: 8px;
+  background: #f3f2f1;
+  font-size: 17px;
   font-weight: 600;
 }
 
 .bilan .total dt {
-  color: inherit;
+  color: $texte;
   font-weight: 600;
+}
+
+.bilan .total.hausse {
+  background: #dff6dd;
+}
+
+.bilan .total.baisse {
+  background: #fde7e9;
 }
 
 .bilan .total.hausse dd {
@@ -242,9 +341,31 @@ a.tuile:hover {
 }
 
 .marge {
-  margin: 4px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
   font-size: 12.5px;
   color: $gris;
+}
+
+.marge i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f3f2f1;
+  font-size: 11px;
+}
+
+.marge.negative {
+  color: $rouge;
+}
+
+.marge.negative i {
+  background: #fde7e9;
 }
 
 /* ---------------------------------------------------------------- Listes */
@@ -256,13 +377,17 @@ a.tuile:hover {
 }
 
 .liste td {
-  padding: 7px 8px 7px 0;
+  padding: 8px 8px 8px 0;
   border-top: 1px solid #f3f2f1;
   white-space: nowrap;
 }
 
 .liste tr:first-child td {
   border-top: none;
+}
+
+.liste tbody tr:hover td {
+  background: #faf9f8;
 }
 
 .liste td:first-child {
@@ -286,11 +411,44 @@ a.tuile:hover {
 
 .liste .vide {
   width: auto;
-  padding: 12px 0;
+  padding: 14px 0;
   color: $gris;
 }
 
+.liste .vide i {
+  margin-right: 4px;
+}
+
+// Rang des meilleures ventes : 1, 2, 3…
+.rang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--c-fond, #f3f2f1);
+  color: var(--c, $gris);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.acheter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
 /* ---------------------------------------------------------------- Responsive */
+@media (max-width: 1100px) {
+  .tuiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 960px) {
   .g-2-1,
   .g-2 {
@@ -298,20 +456,63 @@ a.tuile:hover {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   .db {
     padding: 16px 14px 32px;
   }
 
   .tuiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tuile {
+    min-height: 0;
+    padding: 14px 14px 12px;
+  }
+
+  .tuile-tete {
+    margin-bottom: 8px;
+    font-size: 12.5px;
+  }
+
+  .tuile-icone {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
   }
 
   .tuile-valeur {
     font-size: 22px;
   }
 
+  .tuile-detail {
+    padding-right: 0;
+    font-size: 12px;
+  }
+
+  .carte {
+    padding: 14px 14px 10px;
+  }
+
   .chart {
     height: 220px;
+  }
+
+  // Listes : colonne secondaire (vendeur, fournisseur, motif) masquée faute de place
+  .liste .secondaire {
+    display: none;
+  }
+
+  .liste td:first-child {
+    width: 46%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuile,
+  .tuile-fleche,
+  .lien,
+  .lien i {
+    transition: none;
   }
 }

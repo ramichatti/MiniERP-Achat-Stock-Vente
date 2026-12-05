@@ -1,0 +1,15 @@
+// Couleur des icônes de chaque domaine (--c : icône et texte, --c-fond : fond clair).
+// Utilisée par l'Accueil, le Tableau de bord et les sous-menus de la barre de navigation.
+// Tous les domaines suivent la couleur de l'application (Paramètres de l'application) ;
+// les classes restent séparées pour pouvoir distinguer un domaine plus tard.
+.vente,
+.achat,
+.catalogue,
+.stock,
+.gestion {
+  --c: var(--bc-accent);
+  --c-fond: var(--bc-accent-light);
+}
+
+// Alerte (rupture, perte) : toujours rouge, quelle que soit la couleur de l'application
+.alerte { --c: #a4262c; --c-fond: #fde7e9; }

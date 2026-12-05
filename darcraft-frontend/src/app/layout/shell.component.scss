@@ -1,4 +1,7 @@
-/* ---------- Barre unique (blanche) : logo, menus, recherche, notifications, profil ---------- */
+// Barre unique : logo, menus en pastilles, recherche, notifications, profil.
+@use '../shared/domaines';
+
+/* ---------- Barre unique (blanche) ---------- */
 .appbar {
   position: sticky;
   top: 0;
@@ -7,34 +10,56 @@
   display: flex;
   align-items: stretch;
   gap: 4px;
-  padding: 0 8px 0 16px;
+  padding: 0 12px 0 16px;
   background: #fff;
   border-bottom: 1px solid var(--bc-border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   color: var(--bc-text);
 }
 
+// Boutons ronds : notifications, ☰
 .ab-btn {
   position: relative;
-  width: 48px;
-  height: var(--bc-appbar-h);
-  border: none;
-  background: transparent;
-  color: var(--bc-text-2);
-  font-size: 17px;
-  cursor: pointer;
+  align-self: center;
   display: grid;
   place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: 0 2px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bc-text-2);
+  font-size: 18px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.ab-btn:hover,
-.ab-btn.on {
+.ab-btn:hover {
   background: var(--bc-hover);
+  color: var(--bc-text);
+}
+
+.ab-btn.on {
+  background: var(--bc-accent-light);
+  color: var(--bc-accent-hover);
+}
+
+// Contour au clavier seulement
+.ab-btn:focus-visible,
+.ab-search:focus-visible,
+.ab-avatar:focus-visible,
+.nb-item:focus-visible,
+.nb-dropdown a:focus-visible {
+  outline: 2px solid var(--bc-accent);
+  outline-offset: 2px;
 }
 
 // Bouton ☰ : seulement sur petit écran
 .waffle {
   display: none;
-  margin-left: -16px;
+  margin-left: -6px;
+  border-radius: 8px;
   font-size: 20px;
 }
 
@@ -49,38 +74,64 @@
 }
 
 .ab-name {
-  font-weight: 600;
   font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .ab-right {
-  margin-left: auto;
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  gap: 2px;
+  margin-left: auto;
 }
 
+// Recherche : champ arrondi avec le raccourci clavier
 .ab-search {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 32px;
-  width: 220px;
+  gap: 8px;
+  width: 240px;
+  height: 36px;
   margin-right: 6px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 2px;
-  background: var(--bc-bg-2);
-  border: 1px solid var(--bc-border);
+  padding: 0 6px 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--bc-bg);
   color: var(--bc-muted);
   font-size: 13.5px;
-  cursor: pointer;
   text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .ab-search:hover {
-  border-color: var(--bc-muted-2);
+  border-color: var(--bc-border);
+  background: #fff;
+  box-shadow: var(--bc-shadow-4);
   color: var(--bc-text);
+}
+
+.ab-search-texte {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ab-search kbd {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid #d2d0ce;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--bc-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .ab-item {
@@ -90,52 +141,76 @@
   height: 100%;
 }
 
+// Pastille rouge détourée de blanc
 .ab-badge {
   position: absolute;
-  top: 8px;
-  right: 7px;
-  min-width: 16px;
-  height: 16px;
+  top: 1px;
+  right: 0;
+  min-width: 19px;
+  height: 19px;
   padding: 0 4px;
-  border-radius: 8px;
+  border: 2px solid #fff;
+  border-radius: 10px;
   background: #d13438;
   color: #fff;
   font-size: 10.5px;
   font-weight: 700;
-  line-height: 16px;
+  line-height: 15px;
 }
 
 .ab-avatar {
-  width: 32px;
-  height: 32px;
-  margin: 0 8px;
-  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  margin: 0 2px 0 8px;
   border: none;
+  border-radius: 50%;
   background: var(--bc-accent);
   color: #fff;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: box-shadow 0.15s ease;
 }
 
+.ab-avatar:hover {
+  box-shadow: 0 0 0 3px var(--bc-accent-light);
+}
+
+// Panneaux : notifications, profil
 .ab-panel {
   position: absolute;
+  top: calc(100% + 4px);
   right: 0;
-  top: calc(100% + 2px);
+  z-index: 95;
   width: 340px;
   max-width: calc(100vw - 16px);
+  overflow: hidden;
+  padding: 6px 0;
+  border: 1px solid var(--bc-border);
+  border-radius: 12px;
   background: #fff;
   color: var(--bc-text);
-  box-shadow: var(--bc-shadow-64);
-  z-index: 95;
-  padding: 6px 0;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
   animation: pop 0.14s ease;
 }
 
 .ab-panel-head {
-  font-weight: 600;
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 16px 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ab-panel-compte {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--bc-red-bg);
+  color: var(--bc-red);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
 }
 
 .ab-panel a,
@@ -157,21 +232,6 @@
 .ab-panel a:hover,
 .ab-panel button:hover {
   background: var(--bc-hover);
-}
-
-.ab-panel.menu {
-  width: 250px;
-}
-
-/* Choix de la langue FR / EN (menu Paramètres et menu du profil) */
-.menu-langue {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 16px;
-  border-top: 1px solid var(--bc-border-2);
-  font-size: 13px;
-  color: var(--bc-muted);
 }
 
 .ab-panel a i,
@@ -242,23 +302,51 @@
 
 /* ---------- Panneau du profil ---------- */
 .profil {
-  width: 320px;
+  width: 336px;
   padding: 0;
 }
 
+// En-tête aux couleurs de l'application (même dégradé que les bandeaux de l'Accueil)
 .profil-head {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 18px 18px 14px;
-  background: var(--bc-bg-2);
+  position: relative;
+  overflow: hidden;
+  padding: 18px 18px 12px;
+  background: linear-gradient(135deg, var(--bc-accent-deep) 0%, var(--bc-accent-dark) 55%, var(--bc-accent-bright) 100%);
+  color: #fff;
 }
 
-.avatar.big {
-  width: 52px;
-  height: 52px;
+.profil-head::after {
+  content: '';
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.profil-identite {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profil-avatar {
+  display: grid;
   flex-shrink: 0;
-  font-size: 17px;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--bc-accent-hover);
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
 }
 
 .profil-id {
@@ -266,116 +354,187 @@
 }
 
 .profil-nom {
+  overflow: hidden;
   font-size: 15.5px;
   font-weight: 600;
-  color: var(--bc-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .profil-mail {
   overflow: hidden;
   font-size: 12.5px;
-  color: var(--bc-muted);
+  opacity: 0.82;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-// Rôle : pastille (sarcelle pour l'administrateur, grise pour l'employé)
+// Rôle : pastille claire sur le dégradé (sans icône)
 .profil-role {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-  padding: 1px 8px;
+  display: inline-block;
+  margin-top: 7px;
+  padding: 0 10px;
   border-radius: 999px;
-  background: #edebe9;
-  color: var(--bc-text-2);
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
   font-size: 11.5px;
   font-weight: 600;
-}
-
-.profil-role.admin {
-  background: var(--bc-accent-light);
-  color: var(--bc-accent-hover);
-}
-
-.ab-panel .profil-role i {
-  color: inherit;
+  line-height: 20px;
 }
 
 .profil-connexion {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 18px;
-  border-top: 1px solid var(--bc-border-2);
-  border-bottom: 1px solid var(--bc-border-2);
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
   font-size: 12px;
-  color: var(--bc-muted);
+  opacity: 0.85;
 }
 
+// Groupes de liens séparés par un trait fin
 .profil-groupe {
-  padding: 6px 0;
+  padding: 6px;
 }
 
-.profil-groupe a {
-  padding: 8px 18px !important;
+.profil-groupe + .profil-groupe {
+  border-top: 1px solid var(--bc-border-2);
 }
 
-.profil-groupe a > i {
+.profil-groupe-titre {
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bc-muted-2);
+}
+
+// Lien : icône dans un carré, libellé et description, flèche au survol
+.ab-panel .profil-groupe a {
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--bc-text);
+  transition: background 0.12s ease;
+}
+
+.ab-panel .profil-groupe a:hover {
+  background: var(--bc-hover);
+}
+
+.ab-panel .profil-groupe a.actif {
+  background: var(--bc-accent-soft);
+}
+
+.profil-icone {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--bc-accent-light);
+  color: var(--bc-accent);
   font-size: 16px;
 }
 
-.profil-groupe a span {
+.ab-panel .profil-icone i {
+  color: inherit;
+}
+
+.profil-texte {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
   font-size: 14px;
+  font-weight: 600;
   color: var(--bc-text);
 }
 
-.profil-groupe small {
+.profil-texte small {
   font-size: 12px;
+  font-weight: 400;
   color: var(--bc-muted);
 }
 
-.profil .menu-langue {
-  padding: 10px 18px;
+.ab-panel .profil-fleche {
+  color: var(--bc-muted-2);
+  font-size: 12px;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.menu-langue span {
-  display: inline-flex;
+.ab-panel .profil-groupe a:hover .profil-fleche,
+.ab-panel .profil-groupe a:focus-visible .profil-fleche,
+.ab-panel .profil-groupe a.actif .profil-fleche {
+  opacity: 1;
+  transform: none;
+}
+
+// Langue FR / EN
+.profil-langue {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  padding: 4px 10px;
+}
+
+// Pied : bouton de déconnexion
+.profil-pied {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--bc-border-2);
+  background: var(--bc-bg-2);
 }
 
 .ab-panel .profil-sortie {
-  padding: 11px 18px;
-  border-top: 1px solid var(--bc-border-2);
-  color: #a4262c;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--bc-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--bc-red);
   font-weight: 600;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
 
 .ab-panel .profil-sortie i {
-  color: #a4262c;
+  color: inherit;
 }
 
 .ab-panel .profil-sortie:hover {
-  background: #fdf3f4;
+  border-color: #f1bbbc;
+  background: var(--bc-red-bg);
 }
 
-/* ---------- Menus (dans la barre unique) ---------- */
+// Avatar entouré quand une page du menu du profil est ouverte
+.ab-avatar.actif {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bc-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-panel .profil-fleche {
+    transition: none;
+  }
+}
+
+/* ---------- Menus : pastilles ---------- */
 .navbar {
   display: flex;
-  align-items: stretch;
+  align-self: center;
+  align-items: center;
   gap: 2px;
   min-width: 0;
+  height: 36px;
   padding-left: 12px;
   border-left: 1px solid var(--bc-border);
-  margin: 10px 0;
-}
-
-.navbar > .nb-item,
-.navbar > .nb-menu {
-  margin: -10px 0;
 }
 
 .nb-menu {
@@ -384,18 +543,60 @@
 }
 
 .nb-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  height: 36px;
   padding: 0 12px;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: 8px;
   background: transparent;
   color: var(--bc-text-2);
+  font: inherit;
   font-size: 14px;
-  cursor: pointer;
   white-space: nowrap;
+  cursor: pointer;
   text-decoration: none !important;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nb-chevron {
+  font-size: 10px;
+  color: var(--bc-muted);
+  transition: transform 0.2s ease;
+}
+
+.nb-item:hover,
+.nb-item.ouvert {
+  background: var(--bc-hover);
+  color: var(--bc-text);
+}
+
+.nb-item.ouvert .nb-chevron {
+  transform: rotate(180deg);
+}
+
+// Page active : pastille sarcelle et trait au bas de la barre
+.nb-item.actif {
+  background: var(--bc-accent-light);
+  color: var(--bc-accent-hover);
+  font-weight: 600;
+}
+
+.nb-item.actif .nb-chevron {
+  color: var(--bc-accent);
+}
+
+.nb-item.actif::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  bottom: -8px;
+  left: 12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--bc-accent);
 }
 
 .nb-badge {
@@ -411,56 +612,97 @@
   text-align: center;
 }
 
-.nb-item i {
-  font-size: 10px;
-  color: var(--bc-muted);
-}
-
-.nb-item:hover,
-.nb-item.ouvert {
-  background: var(--bc-hover);
-  color: var(--bc-text);
-}
-
-.nb-item.actif {
-  border-bottom-color: var(--bc-accent);
-  font-weight: 600;
-  color: var(--bc-text);
-}
-
+// Sous-menu : carte arrondie, liens avec icône colorée (domaine) et description
 .nb-dropdown {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 10px);
   left: 0;
-  display: flex;
-  gap: 8px;
-  padding: 14px 8px 12px;
-  background: #fff;
-  box-shadow: var(--bc-shadow-16);
   z-index: 85;
-  animation: pop 0.12s ease;
+  display: flex;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--bc-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  animation: pop 0.14s ease;
 }
 
 .nb-groupe {
-  min-width: 210px;
+  width: 272px;
+}
+
+.nb-groupe + .nb-groupe {
+  padding-left: 4px;
+  border-left: 1px solid var(--bc-border-2);
 }
 
 .nb-groupe-titre {
-  padding: 0 12px 6px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--bc-muted);
+  color: var(--bc-muted-2);
 }
 
 .nb-dropdown a {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 12px;
-  color: var(--bc-text-2);
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--bc-text);
   text-decoration: none !important;
+  transition: background 0.12s ease;
+}
+
+.nb-dropdown a:hover {
+  background: var(--bc-hover);
+}
+
+// Page ouverte : fond de la couleur du domaine
+.nb-dropdown a.actif {
+  background: var(--c-fond);
+}
+
+.nb-lien-icone {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--c-fond);
+  color: var(--c);
+  font-size: 16px;
+  transition: transform 0.15s ease;
+}
+
+.nb-dropdown a:hover .nb-lien-icone {
+  transform: scale(1.06);
+}
+
+.nb-dropdown a.actif .nb-lien-icone {
+  background: #fff;
+}
+
+.nb-lien-texte {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nb-lien {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nb-lien-texte small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--bc-muted);
 }
 
 // Nombre d'articles à commander, aligné à droite du lien
@@ -468,17 +710,17 @@
   margin-left: auto;
 }
 
-.nb-dropdown a:hover {
-  background: var(--bc-hover);
+// Téléphone : page assombrie sous le menu ☰
+.menu-overlay.sombre {
+  background: rgba(0, 0, 0, 0.32);
+  animation: fade 0.15s ease;
 }
 
-.nb-dropdown a i {
-  color: var(--bc-accent);
-  font-size: 15px;
-}
-
-.nb-lien {
-  font-size: 14px;
+@keyframes glisse {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
 
 /* ---------- Recherche « Tell Me » ---------- */
@@ -692,7 +934,17 @@
 }
 
 /* ---------- Responsive ---------- */
-// Largeur moyenne : le nom de l'application s'efface (le logo reste) pour laisser la place aux menus
+// Largeur moyenne : on gagne de la place (raccourci, nom de l'application, texte de la recherche)
+@media (max-width: 1366px) {
+  .ab-search {
+    width: 200px;
+  }
+
+  .ab-search kbd {
+    display: none;
+  }
+}
+
 @media (max-width: 1180px) {
   .ab-name {
     display: none;
@@ -708,18 +960,35 @@
     padding: 0 9px;
   }
 
-  .ab-search {
-    width: 40px;
-    padding: 0;
-    justify-content: center;
-    background: transparent;
+  .nb-item.actif::after {
+    right: 9px;
+    left: 9px;
   }
 
-  .ab-search span {
+  // Recherche : simple loupe ronde
+  .ab-search {
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-right: 2px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 17px;
+  }
+
+  .ab-search:hover {
+    border-color: transparent;
+    background: var(--bc-hover);
+    box-shadow: none;
+  }
+
+  .ab-search-texte {
     display: none;
   }
 }
 
+// Téléphone : menus dans un panneau déroulant sous la barre
 @media (max-width: 960px) {
   .waffle {
     display: grid;
@@ -729,36 +998,41 @@
     display: none;
     position: fixed;
     top: var(--bc-appbar-h);
-    left: 0;
     right: 0;
-    max-height: calc(100vh - var(--bc-appbar-h));
-    overflow-y: auto;
+    left: 0;
     flex-direction: column;
-    margin: 0;
-    padding: 8px 0;
+    align-items: stretch;
+    gap: 2px;
+    height: auto;
+    max-height: calc(100vh - var(--bc-appbar-h) - 24px);
+    overflow-y: auto;
+    padding: 10px;
     border-left: none;
+    border-bottom: 1px solid var(--bc-border);
+    border-radius: 0 0 16px 16px;
     background: #fff;
-    box-shadow: var(--bc-shadow-16);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.16);
+    animation: glisse 0.18s ease;
   }
 
   .navbar.mobile-ouvert {
     display: flex;
   }
 
-  .navbar > .nb-item,
-  .navbar > .nb-menu {
-    margin: 0;
-  }
-
-  .nb-item {
-    height: 40px;
-    padding: 0 16px;
-    border-bottom: none;
-    border-left: 2px solid transparent;
-  }
-
+  .nb-item,
   .nb-item.actif {
-    border-left-color: var(--bc-accent);
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+
+  .nb-item.actif::after {
+    display: none;
+  }
+
+  .nb-chevron {
+    margin-left: auto;
   }
 
   .nb-menu {
@@ -767,15 +1041,62 @@
 
   .nb-dropdown {
     position: static;
-    box-shadow: none;
     flex-direction: column;
-    padding: 0 0 6px 12px;
+    gap: 0;
+    margin: 2px 0 6px;
+    padding: 0 0 0 22px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .nb-groupe {
+    width: auto;
+  }
+
+  .nb-groupe + .nb-groupe {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .nb-groupe-titre {
+    padding-top: 8px;
+  }
+
+  .nb-lien-icone {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  .nb-lien {
+    font-weight: 500;
+  }
+
+  .nb-lien-texte small {
+    display: none;
   }
 }
 
 @media (max-width: 480px) {
   .ab-item.opt {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-item,
+  .nb-chevron,
+  .nb-lien-icone,
+  .ab-btn,
+  .ab-search {
+    transition: none;
+  }
+
+  .navbar {
+    animation: none;
   }
 }
 

@@ -4,7 +4,7 @@
 
 **Application Web de Gestion Commerciale pour les Entreprises Tunisiennes**
 
-Achats · Stock · Ventes au comptoir · Charges et salaires · Reporting BI · Utilisateurs
+Achats · Stock · Ventes au comptoir · Charges et salaires · Power BI · Utilisateurs
 
 Spring Boot 4 · Angular 21 · MySQL · JWT
 
@@ -42,9 +42,9 @@ Ce mini-ERP web gère l'activité d'une boutique d'artisanat tunisien (poterie, 
 | **Stock** | Le stock ne bouge que par trois écritures tracées : **Entrée achat (+)**, **Sortie vente (−)** et **Sortie casse (−)**. Un article est **Disponible** ou en **Rupture** ; un **seuil** l'annonce avant la rupture. |
 | **Ventes** | Vente au comptoir validée immédiatement : articles saisis par SKU, nom ou **scan du code-barres**, prix TTC saisi par le vendeur, facture A4 avec le **montant en toutes lettres**. |
 | **Charges** | **Salaire des vendeurs** calculé sur leurs ventes (commission), charges d'électricité, d'internet et d'eau, **résultat du mois**. |
-| **Pilotage** | Tableau de bord, alertes de stock, page **À commander** avec bons de commande, pages de reporting Power BI. |
+| **Pilotage** | Page d'accueil pour chaque rôle, tableau de bord, alertes de stock, page **À commander** avec bons de commande, pages de reporting Power BI. |
 
-Le **nom** et le **logo** affichés sont des paramètres : par défaut **« Entreprise Name »** et le logo de `darcraft-frontend/public/`, modifiables par l'administrateur (*Administration → Paramètres de l'application*). L'interface s'inspire de **Microsoft Dynamics 365 Business Central** et existe en **français** et en **anglais**.
+Le **nom** et le **logo** affichés sont des paramètres : par défaut **« Entreprise Name »** et le logo de `darcraft-frontend/public/`, modifiables par l'administrateur (*menu du profil → Administration → Paramètres de l'application*). L'interface s'inspire de **Microsoft Dynamics 365 Business Central** et existe en **français** et en **anglais**.
 
 ---
 
@@ -159,7 +159,7 @@ npm install
 npm start
 ```
 
-Ouvrez **http://localhost:4200** : la page de connexion s'affiche. Après connexion, l'administrateur arrive sur le **tableau de bord**, l'employé sur les **factures d'achat**.
+Ouvrez **http://localhost:4200** : la page de connexion s'affiche. Après connexion, l'administrateur comme l'employé arrivent sur la page **Accueil**.
 
 ### Comptes de démonstration
 
@@ -204,7 +204,7 @@ C:\xampp\mysql\bin\mysql.exe -uroot -e "DROP DATABASE darcraft_erp;"
 
 3. Relancez le backend : Hibernate recrée les tables, puis les données de démonstration sont générées.
 
-> Les **paramètres de l'application** (nom, logo, coordonnées) et les **comptes** sont supprimés avec la base : ressaisissez-les, ou recopiez les tables `parametres_application` et `utilisateurs` depuis la sauvegarde.
+> Les **paramètres de l'application** (nom, logo, coordonnées, devise, couleur) et les **comptes** sont supprimés avec la base : ressaisissez-les, ou recopiez les tables `parametres_application` et `utilisateurs` depuis la sauvegarde.
 
 ---
 
@@ -215,17 +215,17 @@ C:\xampp\mysql\bin\mysql.exe -uroot -e "DROP DATABASE darcraft_erp;"
 | Élément | Description |
 |---|---|
 | **Connexion** | Carte blanche centrée sur fond gris, logo, champs soulignés, choix de la langue en pied de page |
-| **Barre unique** | Logo et nom · Tableau de bord · Ventes · Achats · Stock (badge = articles à commander) · Charges · Reporting · Administration · recherche · notifications · profil. Sur téléphone, les menus se replient derrière ☰ |
+| **Barre unique** | Logo et nom · Accueil · Tableau de bord (administrateur) · Ventes · Achats · Stock (badge = articles à commander) · Charges · Power BI · recherche · notifications · profil. Menus en **pastilles** ; la page active est surlignée dans la couleur de l'application. Les sous-menus sont des cartes : chaque lien a une icône dans la couleur de l'application et une courte description. Sur écran moyen, le nom de l'application s'efface ; sur téléphone, les menus passent dans un panneau derrière ☰ (page assombrie) |
 | **Recherche « Que voulez-vous faire ? »** (**Alt+Q** ou Ctrl+K) | Pages et tâches, **articles** (SKU, code-barres, nom, catégorie, avec le stock) et **factures** de vente et d'achat cherchées sur le serveur ; accents ignorés, navigation ↑ ↓ Entrée Échap |
 | **Notifications** | Articles en **rupture** (rouge) ou **sous le seuil** (jaune), avec la date de la dernière écriture de stock |
-| **Menu du profil** | Nom, e-mail, rôle, dernière connexion · Mon profil · Changer le mot de passe · Paramètres de l'application · langue FR / EN · Se déconnecter |
+| **Menu du profil** | En-tête aux couleurs de l'application : avatar, nom, e-mail, rôle, dernière connexion · Mon profil (le mot de passe se change sur cette page) · groupe **Administration** pour l'administrateur seulement (Utilisateurs, Paramètres de l'application) · langue FR / EN · Se déconnecter |
 | **Pages de liste** | Barre de commandes (Nouveau, Modifier, Supprimer…), recherche, **vues** (Aujourd'hui, 7 jours, En rupture…), filtres, grille avec ligne sélectionnée |
 | **FactBox** | Volet de droite qui détaille l'article, le fournisseur ou le document sélectionné |
 | **Fiches et documents** | Sections repliables (**FastTabs** : Général, Lignes, Paiement…), totaux en bas des lignes |
 | **Lignes de document** | Saisie par **SKU**, nom ou **scan du code-barres**, liste de recherche, action **« Sélectionner des articles »** (choix multiple avec quantités) |
 | **Dialogues** | Boutons OK / Annuler, confirmations Oui / Non |
 
-Police Segoe UI, couleur d'accent sarcelle, interface responsive (ordinateur, tablette, téléphone).
+Police Segoe UI, couleur d'accent sarcelle par défaut (modifiable dans *Paramètres de l'application*), interface responsive (ordinateur, tablette, téléphone).
 
 ### Authentification et utilisateurs
 
@@ -233,7 +233,7 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (ordinateur, ta
 - Deux rôles : **`ADMIN`** et **`EMPLOYE`**.
 - Gestion des comptes (administrateur) : création, modification, activation / désactivation, réinitialisation du mot de passe, suppression, **taux de commission**.
 - Garde-fous : on ne peut ni se désactiver soi-même, ni supprimer le dernier administrateur actif.
-- Page **Mon profil** (fiche « Mes paramètres ») : onglets **Général** (nom, rôle, e-mail, téléphone, commission), **Paramètres régionaux** (langue, devise TND, format de date, fuseau horaire) et **Mot de passe** (indicateur de force) ; volet avec la dernière connexion, la date de création et les accès du rôle.
+- Page **Mon profil** : carte d'identité (avatar, nom, rôle, état actif, identifiant ; dernière connexion, date de création, société, commission de l'employé), carte **Informations personnelles**, carte **Mot de passe** (œil sur chaque champ, indicateur de force, règles cochées pendant la saisie, confirmation vérifiée), carte **Préférences** (langue FR / EN et devise de l'application) et carte **Vos accès** selon le rôle.
 
 ### Fournisseurs
 
@@ -273,7 +273,7 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (ordinateur, ta
 
 - **Vente au comptoir** : lignes saisies par SKU ou nom, par **scan à la douchette** ou via « Sélectionner des articles » ; quantité, **prix unitaire saisi par le vendeur** (obligatoire, > 0), mode de paiement (espèces, carte, chèque, virement), contrôle du stock disponible.
 - **Scan** : le lecteur tape le code-barres puis Entrée ; l'article est ajouté et le curseur passe à la ligne suivante. Un article scanné une deuxième fois voit sa **quantité augmenter**.
-- Le **fournisseur** et le **prix vendeur** s'affichent comme repères ; le prix vendeur est **masqué par défaut** (bouton œil) pour que le client ne le voie pas, et n'apparaît jamais sur la facture.
+- Le **fournisseur** et le **prix vendeur** s'affichent comme repères sous chaque ligne. Le prix vendeur est une pastille **masquée par défaut** (« Prix vendeur ••••• », bouton œil) pour que le client ne le voie pas ; une fois affiché, un bouton → le recopie dans le prix unitaire. Il n'apparaît jamais sur la facture.
 - Pas de statut ni de vente en attente : une vente enregistrée est validée et le stock est déduit immédiatement.
 - Prix **TTC** (TVA incluse) ; montant de ligne = quantité × prix unitaire, sans réduction ; **montant total** = somme des lignes. La TVA est calculée en interne pour les statistiques.
 - **Facture** `FAC-2026-00001` imprimable avec « Arrêtée la présente facture à la somme de … ».
@@ -289,24 +289,39 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (ordinateur, ta
 - **Charges** saisies par l'administrateur : électricité, internet, eau, et « Autre » (libellé obligatoire).
 - **Résultat du mois** = ventes − achats − salaires − charges.
 
+### Accueil (administrateur et employé)
+
+- Première page après la connexion, juste avant **Tableau de bord** dans la barre de navigation (`/accueil`).
+- **Bandeau de bienvenue** : nom de l'application, salutation selon l'heure (Bonjour, Bon après-midi, Bonsoir) avec le prénom, et logo.
+- **8 actions rapides** en cartes, avec une icône dans la couleur de l'application, selon le rôle :
+  - administrateur : nouvelle vente, factures de vente, nouvel achat, factures d'achat, articles, état du stock, à commander, charges ;
+  - employé : nouvelle vente, factures de vente, factures d'achat, fournisseurs, catégories, articles, état du stock, à commander.
+- Page simple, sans chiffres : les indicateurs restent dans le **Tableau de bord** (administrateur). Sur téléphone, les cartes passent en liste compacte.
+
 ### Tableau de bord (administrateur)
 
-- **8 tuiles** cliquables : ventes du mois (tendance vs mois précédent), achats du mois, **gain net** du mois (ventes − achats), ventes du jour, charges du mois, casses du mois, valeur du stock, articles en rupture.
-- Graphique **Chart.js** des 30 derniers jours : ventes et achats jour par jour.
-- Carte **Bilan** pour ce mois, cette année ou depuis le début : ventes, achats, gain net, marge ; pour le mois en cours, salaires et charges et **résultat du mois**.
-- 6 listes courtes : dernières ventes, derniers achats, meilleures ventes (30 jours), articles en rupture, charges du mois, dernières casses.
+- Même style que l'Accueil : **bandeau de bienvenue** (nom de l'application, salutation, logo) puis trois sections titrées, en cartes arrondies avec une icône dans la couleur de l'application (les alertes restent en rouge).
+- **Activités** : 8 cartes cliquables avec icône : ventes du mois (tendance vs mois précédent), achats du mois, **gain net** du mois (ventes − achats, vert ou rouge), ventes du jour, charges du mois, casses du mois, valeur du stock, articles en rupture (rouge s'il y en a).
+- **Analyse** : graphique **Chart.js** des 30 derniers jours (ventes et achats jour par jour) et carte **Bilan** pour ce mois, cette année ou depuis le début : ventes, achats, gain net, marge ; pour le mois en cours, salaires et charges et **résultat du mois**.
+- **Activité récente** : 6 listes courtes : dernières ventes, derniers achats, meilleures ventes (30 jours, classées), articles en rupture (lien « Acheter »), charges du mois, dernières casses.
 
 ### Paramètres de l'application (administrateur)
 
-- **Logo**, **nom**, **description** de la boutique, **matricule fiscal**, **e-mail** et **téléphone**.
-- Logo importé en PNG, JPEG ou GIF (5 Mo maximum), redimensionné et stocké en base ; bouton « Logo par défaut ».
+- Page en cartes, accessible par le menu du profil → Administration :
+  - **Identité de la boutique** : **logo** (clic ou **glisser-déposer** sur la zone du logo), **nom** et **description**, avec compteurs de caractères ;
+  - **Couleur de l'application** : 9 couleurs proposées (**sarcelle par défaut**, bleu, bleu nuit, indigo, violet, vert, terre cuite, bordeaux, graphite) ou une couleur **personnalisée** (sélecteur du navigateur). Toute la palette en est déduite (survol, fonds clairs, dégradé des bandeaux) : boutons, liens, menus, bandeaux de l'Accueil, du Tableau de bord et du Profil, graphiques et page de connexion. Elle s'applique tout de suite, sans rechargement, pour tous les utilisateurs. Une couleur trop claire pour un texte blanc lisible (contraste < 4,5) est refusée ;
+  - **Coordonnées (factures)** : **matricule fiscal**, **téléphone** et **e-mail** ;
+  - **Devise** d'affichage des montants, en cartes à choix unique : **dinar tunisien (TND) par défaut**, ou euro, dollar américain, livre sterling, dirham marocain, dinar algérien. Elle fixe le symbole (DT, €, $…) et les décimales (3 pour le dinar, 2 pour les autres) de tous les montants ; les montants enregistrés ne sont pas convertis. Après un changement, l'application se recharge.
+- **Aperçu en direct** (colonne de droite), dans la couleur choisie : bandeau de l'accueil, boutons et liens, onglet du navigateur, barre de navigation et en-tête de facture avec un total dans la devise choisie.
+- Barre flottante **« Modifications non enregistrées »** avec Annuler / Enregistrer dès qu'un champ change.
+- Logo importé en PNG, JPEG ou GIF (5 Mo maximum), redimensionné et stocké en base ; lien « Logo par défaut » pour revenir au logo d'origine.
 - Nom et logo apparaissent dans la barre, sur la page de connexion, dans le titre et l'icône de l'onglet, et en **en-tête des factures** imprimées (avec la description et les coordonnées ; un champ vide n'est pas imprimé).
 
 ### Langues : français / anglais
 
 - Toute l'interface existe en **français** et en **anglais** : menus, pages, messages, factures, montant en toutes lettres, titres des onglets.
 - Choix de la langue sur la page de connexion, dans le menu du profil et sur la page Mon profil ; il est mémorisé dans le navigateur.
-- Dates, nombres et montants suivent la langue : `1 234,500 DT` en français, `1,234.500 DT` en anglais.
+- Dates, nombres et montants suivent la langue : `1 234,500 DT` en français, `1,234.500 DT` en anglais (symbole et décimales selon la devise choisie).
 - Les messages d'erreur du backend sont traduits selon l'en-tête `Accept-Language`.
 - Fonctionnement : le texte français sert de clé ; le dictionnaire anglais est dans `darcraft-frontend/src/app/core/i18n/en.ts` (backend : `common/i18n/Messages.java`).
 
@@ -316,6 +331,7 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (ordinateur, ta
 
 | Fonctionnalité | ADMIN | EMPLOYE |
 |---|:---:|:---:|
+| Accueil : actions rapides selon le rôle | ✅ | ✅ |
 | Tableau de bord | ✅ | ❌ |
 | Ventes : consulter, enregistrer, imprimer | ✅ | ✅ |
 | Ventes : supprimer | ✅ | ❌ |
@@ -327,10 +343,10 @@ Police Segoe UI, couleur d'accent sarcelle, interface responsive (ordinateur, ta
 | Stock : quantités à commander, coût estimé, bon de commande | ✅ | ❌ |
 | Stock : écritures de stock, casses | ✅ | ❌ |
 | Charges et salaires | ✅ | ❌ |
-| Reporting | ✅ | ❌ |
+| Power BI | ✅ | ❌ |
 | Utilisateurs, paramètres de l'application | ✅ | ❌ |
 
-Les droits sont vérifiés **côté serveur** (`@PreAuthorize` et règles d'URL de Spring Security : un employé reçoit `403`) et reflétés **côté client** (menus, boutons, recherche, `adminGuard`, page d'accueil selon le rôle).
+Les droits sont vérifiés **côté serveur** (`@PreAuthorize` et règles d'URL de Spring Security : un employé reçoit `403`) et reflétés **côté client** (menus, boutons, recherche, `adminGuard`, actions rapides de la page d'accueil).
 
 ---
 
@@ -382,7 +398,7 @@ tn.darcraft.erp
 ├── achat         CommandeAchat, LigneCommandeAchat, AchatService (entrée en stock + CMUP)
 ├── vente         Vente, LigneVente, ModePaiement, VenteService (sortie de stock)
 ├── charge        Charge, TypeCharge, Commissions (salaires), ChargeService
-├── application   ParametreApplication (nom, logo, coordonnées)
+├── application   ParametreApplication (nom, logo, coordonnées, devise, couleur)
 └── dashboard     indicateurs et statistiques
 ```
 
@@ -512,8 +528,8 @@ Toutes les routes, sauf la connexion et la lecture du nom / logo de l'applicatio
 | GET | `/api/charges?mois=2026-12` | Salaires, charges et résultat du mois | ADMIN |
 | POST / PUT / DELETE | `/api/charges[/{id}]` | Gérer les charges `{ type, libelle, montant, dateCharge }` | ADMIN |
 | GET | `/api/parametres` | Coordonnées de la boutique pour les factures | tous |
-| GET | `/api/application` · `/api/application/logo` | Nom, description et logo | public |
-| PUT | `/api/application` | Modifier nom, description, MF, e-mail, téléphone | ADMIN |
+| GET | `/api/application` · `/api/application/logo` | Nom, description, devise, couleur et logo | public |
+| PUT | `/api/application` | Modifier nom, description, MF, e-mail, téléphone, devise, couleur (`#RRGGBB`) | ADMIN |
 | POST / DELETE | `/api/application/logo` | Importer un logo (champ `fichier`) / revenir au logo par défaut | ADMIN |
 
 Exemple :
@@ -546,7 +562,7 @@ Frontend : l'URL de l'API (`http://localhost:8080/api`) est dans `darcraft-front
 
 ## Business Intelligence
 
-- Menu **Reporting** (administrateur) : pages **Dashboard Achat** et **Dashboard Vente**, prêtes à accueillir les rapports **Power BI** (`darcraft-frontend/src/app/features/reporting/`).
+- Menu **Power BI** (administrateur) : pages **Dashboard Achat** et **Dashboard Vente**, prêtes à accueillir les rapports **Power BI** (`darcraft-frontend/src/app/features/reporting/`).
 - Dossier **`BI/`** : scripts **SQL Server 2016+** (structure uniquement), à exécuter dans cet ordre :
   1. `StagingArea_DraftCraft.sql` : base de transit `StagingArea_DraftCraft`, copie brute des tables utiles de la base de l'application (`STG_Produits`, `STG_Ventes`, `STG_Lignes_Vente`…), sans contrainte, avec la date de chargement ;
   2. `DWH_DraftCraft.sql` : entrepôt `DWH_DraftCraft`, schéma `dwh`, **modèle en étoile** avec 2 tables de faits (`Fact_Achat`, `Fact_Vente`, grain = une ligne de facture) et 5 dimensions (`Dim_Date`, `Dim_Produit`, `Dim_Fournisseur`, `Dim_Utilisateur`, `Dim_ModePaiement`).
@@ -578,11 +594,13 @@ Mini-ERP-Project/
         ├── environments/       URL de l'API
         ├── styles.scss         styles globaux (couleurs, tableaux, formulaires, impression)
         └── app/
-            ├── core/           modèles, services HTTP, intercepteur JWT, guards, i18n
+            ├── core/           modèles, services HTTP, intercepteur JWT, guards, i18n,
+            │                   devise.ts (devise des montants), couleur.ts (couleur de l'application)
             ├── shared/         FastTab, FactBox, recherche d'articles, sélection d'articles,
-            │                   dialogues, pagination, badges, pipe TND, logo, notifications
-            ├── layout/         barre de navigation et recherche Alt+Q
-            └── features/       auth, dashboard, ventes, achats, fournisseurs, produits,
+            │                   dialogues, pagination, badges, pipe TND, logo, notifications,
+            │                   _bandeau.scss et _domaines.scss (bandeau et icônes de l'Accueil / Tableau de bord)
+            ├── layout/         barre de navigation, menu du profil et recherche Alt+Q
+            └── features/       auth, accueil, dashboard, ventes, achats, fournisseurs, produits,
                                 stock, charges, reporting, administration, utilisateurs, profil
 ```
 
@@ -620,7 +638,7 @@ cd darcraft-backend; .\mvnw.cmd clean package
 | `Access denied for user 'root'` | Définir `DB_PASSWORD` avec le bon mot de passe |
 | Avertissement `HHH000511 … 5.5.5 version … is no longer supported` | Normal avec MariaDB (XAMPP) : l'application fonctionne. MySQL 8 (Docker) supprime l'avertissement |
 | Le frontend affiche « Serveur injoignable » | Démarrer le backend (port 8080) |
-| Un compte de démonstration est refusé | Les comptes ne sont créés que sur une base vide ; utilisez le mot de passe actuel ou faites-le réinitialiser par un administrateur (Administration → Utilisateurs) |
+| Un compte de démonstration est refusé | Les comptes ne sont créés que sur une base vide ; utilisez le mot de passe actuel ou faites-le réinitialiser par un administrateur (menu du profil → Administration → Utilisateurs) |
 | Erreur CORS dans le navigateur | Ouvrir le frontend sur `http://localhost:4200` ou ajouter l'origine dans `darcraft.security.cors-origins` |
 | Retour à la page de connexion | Le jeton JWT expire après 8 h : se reconnecter |
 

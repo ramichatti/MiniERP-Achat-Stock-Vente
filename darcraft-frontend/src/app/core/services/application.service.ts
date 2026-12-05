@@ -3,16 +3,20 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { catchError, firstValueFrom, Observable, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApplicationConfig, ApplicationRequest } from '../models';
+import { DEVISE_PAR_DEFAUT, definirDevise, trouverDevise } from '../devise';
+import { COULEUR_PAR_DEFAUT, appliquerCouleur, normaliserCouleur } from '../couleur';
 
 const DEFAUT: ApplicationConfig = {
   nom: 'Entreprise Name',
   slogan: 'L’artisanat, au cœur de votre maison',
   logoPersonnalise: false,
   version: 0,
+  devise: DEVISE_PAR_DEFAUT,
+  couleur: COULEUR_PAR_DEFAUT,
 };
 
 /**
- * Identité de l'application (nom, description, logo) modifiable par l'administrateur.
+ * Identité de l'application (nom, description, logo, devise, couleur) modifiable par l'administrateur.
  * Chargée au démarrage (lecture publique) et partagée par toute l'interface.
  */
 @Injectable({ providedIn: 'root' })
@@ -22,6 +26,10 @@ export class ApplicationService {
 
   readonly config = signal<ApplicationConfig>(DEFAUT);
   readonly nom = computed(() => this.config().nom);
+  /** Devise d'affichage des montants (TND par défaut). */
+  readonly devise = computed(() => trouverDevise(this.config().devise));
+  /** Couleur principale de l'interface (sarcelle par défaut). */
+  readonly couleur = computed(() => normaliserCouleur(this.config().couleur));
 
   /** Logo grand format (page de connexion, impression). */
   readonly logo = computed(() => this.urlLogo('logo.png'));
@@ -59,6 +67,9 @@ export class ApplicationService {
 
   private appliquer(c: ApplicationConfig): void {
     this.config.set(c);
+    definirDevise(c.devise);
+    // Couleur principale : variables CSS de toute l'interface (sans rechargement)
+    appliquerCouleur(c.couleur);
     // Favicon de l'onglet = logo de l'application
     const icone = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (icone) {

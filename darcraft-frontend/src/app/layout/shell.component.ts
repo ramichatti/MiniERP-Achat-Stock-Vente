@@ -1,6 +1,6 @@
 import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { t } from '../core/i18n/i18n';
 import { TPipe } from '../core/i18n/t.pipe';
@@ -10,6 +10,7 @@ import { ApplicationService } from '../core/services/application.service';
 import { AuthService } from '../core/services/auth.service';
 import { initiales } from '../core/utils';
 import { LOCALE } from '../core/i18n/i18n';
+import { montant } from '../core/devise';
 import { LangueComponent } from '../shared/langue.component';
 import { LogoComponent } from '../shared/logo.component';
 
@@ -22,12 +23,15 @@ interface LienMenu {
   admin?: boolean;
 }
 
+/** Couleur d'un groupe de liens (voir shared/_domaines.scss). */
+type Domaine = 'vente' | 'achat' | 'catalogue' | 'stock' | 'gestion';
+
 interface Menu {
   id: string;
   libelle: string;
   prefixes: string[];
   admin?: boolean;
-  groupes: { titre: string; liens: LienMenu[] }[];
+  groupes: { titre: string; domaine: Domaine; liens: LienMenu[] }[];
 }
 
 interface ResultatRecherche {
@@ -53,7 +57,6 @@ function normaliser(v: string | null | undefined): string {
   return (v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-const FORMAT_MONTANT = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 /** Interface principale façon Business Central : barre d'application + barre de navigation. */
 @Component({
@@ -96,6 +99,7 @@ export class ShellComponent {
       groupes: [
         {
           titre: t('Ventes'),
+          domaine: 'vente',
           liens: [
             { libelle: t('Nouvelle vente'), description: t('Saisir une vente au comptoir'), icone: 'bi-plus-square', lien: '/ventes/nouvelle' },
             { libelle: t('Factures de vente'), description: t('Historique des ventes'), icone: 'bi-receipt', lien: '/ventes' },
@@ -110,6 +114,7 @@ export class ShellComponent {
       groupes: [
         {
           titre: t('Achats'),
+          domaine: 'achat',
           liens: [
             { libelle: t('Nouvel achat'), description: t('Facture fournisseur, entrée en stock'), icone: 'bi-plus-square', lien: '/achats/nouveau', admin: true },
             { libelle: t('Factures d’achat'), description: t('Historique des achats'), icone: 'bi-receipt-cutoff', lien: '/achats' },
@@ -117,6 +122,7 @@ export class ShellComponent {
         },
         {
           titre: t('Référentiel'),
+          domaine: 'achat',
           liens: [{ libelle: t('Fournisseurs'), description: t('Ateliers et artisans'), icone: 'bi-building', lien: '/fournisseurs' }],
         },
       ],
@@ -128,6 +134,7 @@ export class ShellComponent {
       groupes: [
         {
           titre: t('Articles'),
+          domaine: 'catalogue',
           liens: [
             { libelle: t('Articles'), description: t('Catalogue produits'), icone: 'bi-box-seam', lien: '/produits' },
             { libelle: t('Catégories'), description: t('Familles d’articles'), icone: 'bi-tags', lien: '/categories' },
@@ -135,6 +142,7 @@ export class ShellComponent {
         },
         {
           titre: t('Stock'),
+          domaine: 'stock',
           liens: [
             { libelle: t('État du stock'), description: t('Niveaux et valorisation'), icone: 'bi-clipboard-data', lien: '/stock' },
             { libelle: t('À commander'), description: t('Articles au seuil ou en rupture'), icone: 'bi-cart-plus', lien: '/a-commander' },
@@ -146,12 +154,13 @@ export class ShellComponent {
     },
     {
       id: 'reporting',
-      libelle: t('Reporting'),
+      libelle: t('Power BI'),
       prefixes: ['/reporting'],
       admin: true,
       groupes: [
         {
           titre: t('Tableaux de bord'),
+          domaine: 'gestion',
           liens: [
             { libelle: t('Dashboard Achat'), description: t('Analyse des achats (Power BI)'), icone: 'bi-bar-chart-line', lien: '/reporting/achats', admin: true },
             { libelle: t('Dashboard Vente'), description: t('Analyse des ventes (Power BI)'), icone: 'bi-graph-up-arrow', lien: '/reporting/ventes', admin: true },
@@ -159,31 +168,19 @@ export class ShellComponent {
         },
       ],
     },
-    {
-      id: 'admin',
-      libelle: t('Administration'),
-      prefixes: ['/utilisateurs', '/administration'],
-      admin: true,
-      groupes: [
-        {
-          titre: t('Sécurité'),
-          liens: [{ libelle: t('Utilisateurs'), description: t('Comptes et rôles'), icone: 'bi-shield-lock', lien: '/utilisateurs', admin: true }],
-        },
-        {
-          titre: t('Gestion de l’application'),
-          liens: [
-            {
-              libelle: t('Paramètres de l’application'),
-              description: t('Nom et logo de l’application'),
-              icone: 'bi-sliders',
-              lien: '/administration/application',
-              admin: true,
-            },
-          ],
-        },
-      ],
-    },
   ];
+
+  /** Lien d'un sous-menu surligné seulement sur sa page exacte (« État du stock » ≠ « Déclarer une casse »). */
+  readonly lienExact: IsActiveMatchOptions = { paths: 'exact', queryParams: 'exact', fragment: 'ignored', matrixParams: 'ignored' };
+
+  /** Administration (administrateur seulement) : dans le menu du profil, pas dans la barre. */
+  readonly liensAdmin: LienMenu[] = [
+    { libelle: t('Utilisateurs'), description: t('Comptes et rôles'), icone: 'bi-people', lien: '/utilisateurs' },
+    { libelle: t('Paramètres de l’application'), description: t('Nom, logo, couleur et devise'), icone: 'bi-sliders', lien: '/administration/application' },
+  ];
+
+  /** Avatar entouré quand la page ouverte vient du menu du profil (profil, utilisateurs, paramètres). */
+  readonly profilActif = computed(() => ['/profil', '/utilisateurs', '/administration'].some((p) => this.urlCourante().startsWith(p)));
 
   /**
    * Menus selon le rôle. L'employé voit les ventes, les factures d'achat (sans en créer), les fournisseurs,
@@ -203,14 +200,22 @@ export class ShellComponent {
 
   /** Pages et tâches proposées par la recherche. */
   private readonly taches = computed<ResultatRecherche[]>(() => {
-    const liste: ResultatRecherche[] = this.auth.estAdmin()
-      ? [{ libelle: t('Tableau de bord'), detail: t('Accueil'), icone: 'bi-house', lien: '/tableau-de-bord' }]
-      : [];
+    const liste: ResultatRecherche[] = [
+      { libelle: t('Accueil'), detail: t('Actions rapides'), icone: 'bi-house', lien: '/accueil' },
+    ];
+    if (this.auth.estAdmin()) {
+      liste.push({ libelle: t('Tableau de bord'), detail: t('Indicateurs et statistiques'), icone: 'bi-speedometer2', lien: '/tableau-de-bord' });
+    }
     for (const m of this.menusVisibles()) {
       for (const g of m.groupes) {
         for (const l of g.liens) {
           liste.push({ libelle: l.libelle, detail: `${m.libelle} · ${l.description}`, icone: l.icone, lien: l.lien, params: l.params });
         }
+      }
+    }
+    if (this.auth.estAdmin()) {
+      for (const l of this.liensAdmin) {
+        liste.push({ libelle: l.libelle, detail: `${t('Administration')} · ${l.description}`, icone: l.icone, lien: l.lien });
       }
     }
     liste.push({ libelle: t('Mon profil'), detail: t('Paramètres · Mot de passe'), icone: 'bi-person-circle', lien: '/profil' });
@@ -249,7 +254,7 @@ export class ShellComponent {
           detail: `${new Date(v.dateVente).toLocaleDateString(LOCALE)} · ${v.vendeur ?? ''}`,
           icone: 'bi-receipt',
           lien: ['/ventes', v.id],
-          droite: `${FORMAT_MONTANT.format(v.totalTTC)} DT`,
+          droite: montant(v.totalTTC),
         }))
       : [];
     if (docsAJour && d.nbVentes > d.ventes.length) {
@@ -261,7 +266,7 @@ export class ShellComponent {
           detail: `${new Date(c.dateAchat).toLocaleDateString(LOCALE)} · ${c.fournisseurNom}`,
           icone: 'bi-receipt-cutoff',
           lien: ['/achats', c.id],
-          droite: `${FORMAT_MONTANT.format(c.montantTotal)} DT`,
+          droite: montant(c.montantTotal),
         }))
       : [];
     if (docsAJour && d.nbAchats > d.achats.length) {
@@ -336,6 +341,7 @@ export class ShellComponent {
   fermerTout(): void {
     this.menuOuvert.set(null);
     this.panneau.set(null);
+    this.navMobile.set(false);
   }
 
   private chargerAlertes(): void {

@@ -157,5 +157,7 @@ public final class Messages {
             Map.entry("La description ne peut pas dépasser 150 caractères", "The description cannot exceed 150 characters"),
             Map.entry("Matricule fiscal invalide (format attendu : 1234567/A/M/000)", "Invalid tax ID (expected format: 1234567/A/M/000)"),
             Map.entry("Nom d'utilisateur : lettres, chiffres, '.', '_' ou '-' uniquement", "User name: letters, digits, '.', '_' or '-' only"),
-            Map.entry("Numéro de téléphone invalide", "Invalid phone number"));
+            Map.entry("Numéro de téléphone invalide", "Invalid phone number"),
+            Map.entry("Devise non prise en charge", "Unsupported currency"),
+            Map.entry("Couleur invalide (format attendu : #RRGGBB)", "Invalid colour (expected format: #RRGGBB)"));
 }

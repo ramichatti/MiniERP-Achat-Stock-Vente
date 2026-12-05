@@ -67,13 +67,31 @@
                   @if (l.produit; as p) {
                     <td>
                       {{ p.designation }}@if (p.couleur || p.design) { <span class="text-muted small"> · {{ p.couleur }}{{ p.couleur && p.design ? ' · ' : '' }}{{ p.design }}</span> }
-                      <div class="text-muted small">{{ 'Fournisseur' | t }} : {{ p.fournisseurNom ?? '—' }} · {{ 'Prix vendeur' | t }} :
-                        <span class="prix-masque">{{ prixVisible(l.cle) ? (p.prixVenteTTC > 0 ? (p.prixVenteTTC | tnd) : '—') : '•••••' }}</span>
-                        <button type="button" class="oeil" (click)="$event.stopPropagation(); basculerPrix(l.cle)"
+                      <!-- Fournisseur et prix vendeur (masqué par défaut : le client est souvent face à l'écran) -->
+                      <div class="ligne-meta">
+                        <span class="meta-fournisseur" [title]="'Fournisseur' | t">
+                          <i class="bi bi-building" aria-hidden="true"></i>{{ p.fournisseurNom ?? '—' }}
+                        </span>
+                        <button type="button" class="prix-vendeur" [class.visible]="prixVisible(l.cle)"
+                          [attr.aria-pressed]="prixVisible(l.cle)"
                           [title]="(prixVisible(l.cle) ? 'Masquer le prix vendeur' : 'Afficher le prix vendeur') | t"
-                          [attr.aria-label]="(prixVisible(l.cle) ? 'Masquer le prix vendeur' : 'Afficher le prix vendeur') | t">
-                          <i class="bi" [class.bi-eye]="!prixVisible(l.cle)" [class.bi-eye-slash]="prixVisible(l.cle)"></i>
+                          (click)="$event.stopPropagation(); basculerPrix(l.cle)">
+                          <i class="bi bi-tag pv-icone" aria-hidden="true"></i>
+                          <span class="pv-libelle">{{ 'Prix vendeur' | t }}</span>
+                          @if (prixVisible(l.cle)) {
+                            <span class="pv-valeur">{{ p.prixVenteTTC > 0 ? (p.prixVenteTTC | tnd) : '—' }}</span>
+                          } @else {
+                            <span class="pv-points" [attr.aria-label]="'masqué' | t"><i></i><i></i><i></i><i></i><i></i></span>
+                          }
+                          <i class="bi pv-oeil" aria-hidden="true" [class.bi-eye]="!prixVisible(l.cle)" [class.bi-eye-slash]="prixVisible(l.cle)"></i>
                         </button>
+                        @if (prixVisible(l.cle) && p.prixVenteTTC > 0 && l.prixUnitaire !== p.prixVenteTTC) {
+                          <button type="button" class="pv-utiliser"
+                            [title]="'Utiliser ce prix dans Prix unitaire' | t" [attr.aria-label]="'Utiliser ce prix dans Prix unitaire' | t"
+                            (click)="$event.stopPropagation(); majPrix(l, p.prixVenteTTC)">
+                            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                          </button>
+                        }
                       </div>
                       @if (l.quantite > p.quantiteStock) {
                         <div class="alerte-stock"><i class="bi bi-exclamation-triangle-fill"></i> {{ 'Stock disponible : {n}' | t: { n: p.quantiteStock } }}</div>

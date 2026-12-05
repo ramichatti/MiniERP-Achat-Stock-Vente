@@ -37,6 +37,14 @@ public class ParametreApplication extends BaseEntity {
     @Column(length = 30)
     private String telephone;
 
+    /** Devise d'affichage des montants (code ISO 4217) ; null = TND (valeur par défaut). */
+    @Column(length = 3)
+    private String devise;
+
+    /** Couleur principale de l'interface (#RRGGBB) ; null = sarcelle (valeur par défaut). */
+    @Column(length = 7)
+    private String couleur;
+
     /** Logo personnalisé (PNG redimensionné), null = logo par défaut. */
     @Lob
     @Column(columnDefinition = "LONGBLOB")
