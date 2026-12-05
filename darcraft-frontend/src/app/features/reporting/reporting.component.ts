@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
- * Reporting > Dashboard Achat / Dashboard Vente.
+ * Power BI > Dashboard Achat / Dashboard Vente.
  * Pages vides pour l'instant : le cadre « powerbi » accueillera le rapport Power BI
  * (iframe « Publier sur le web » ou Power BI Embedded).
  */
@@ -12,7 +12,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
   template: `
     <div class="bc-page">
       <div class="bc-head">
-        <div class="bc-crumb">{{ 'Reporting' | t }}</div>
+        <div class="bc-crumb">{{ 'Power BI' | t }}</div>
         <div class="bc-title">
           <h1>{{ titre() | t }}</h1>
         </div>

@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Identité et coordonnées de la boutique (Administration > Paramètres de l'application). */
+/** Identité, coordonnées, devise et couleur de la boutique (Administration > Paramètres de l'application). */
 public record ApplicationRequest(
         @NotBlank(message = "Le nom de l'application est obligatoire")
         @Size(max = 60, message = "Le nom ne peut pas dépasser 60 caractères") String nom,
@@ -15,5 +15,11 @@ public record ApplicationRequest(
                 message = "Matricule fiscal invalide (format attendu : 1234567/A/M/000)")
         String matriculeFiscal,
         @Email(message = "Email invalide") @Size(max = 120) String email,
-        @Pattern(regexp = "^$|^[+0-9 ()-]{8,20}$", message = "Numéro de téléphone invalide") String telephone) {
+        @Pattern(regexp = "^$|^[+0-9 ()-]{8,20}$", message = "Numéro de téléphone invalide") String telephone,
+        /* Devise d'affichage des montants ; vide = TND. */
+        @Pattern(regexp = "^$|^(TND|EUR|USD|GBP|MAD|DZD)$", message = "Devise non prise en charge")
+        String devise,
+        /* Couleur principale de l'application (#RRGGBB) ; vide = sarcelle par défaut. */
+        @Pattern(regexp = "^$|^#[0-9A-Fa-f]{6}$", message = "Couleur invalide (format attendu : #RRGGBB)")
+        String couleur) {
 }

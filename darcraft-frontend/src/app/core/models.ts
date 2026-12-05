@@ -276,6 +276,10 @@ export interface ApplicationConfig {
   slogan: string | null;
   logoPersonnalise: boolean;
   version: number;
+  /** Devise d'affichage des montants (code ISO, TND par défaut). */
+  devise: string;
+  /** Couleur principale de l'interface (#RRGGBB, sarcelle #00777f par défaut). */
+  couleur: string;
 }
 
 export interface ApplicationRequest {
@@ -284,6 +288,8 @@ export interface ApplicationRequest {
   matriculeFiscal: string | null;
   email: string | null;
   telephone: string | null;
+  devise: string;
+  couleur: string;
 }
 
 // ---------- Tableau de bord & paramètres ----------

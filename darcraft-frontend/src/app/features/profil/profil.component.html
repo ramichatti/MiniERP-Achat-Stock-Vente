@@ -1,0 +1,175 @@
+@if (auth.utilisateur(); as u) {
+  <div class="profil">
+    <!-- ================= Carte d'identité ================= -->
+    <section class="identite-carte">
+      <div class="couverture" aria-hidden="true"></div>
+      <div class="identite">
+        <span class="avatar-xl" aria-hidden="true">{{ initiales(u.nomComplet) }}</span>
+        <div class="identite-texte">
+          <h1>{{ u.nomComplet }}</h1>
+          <div class="identite-ligne">
+            <span class="pastille role" [class.admin]="u.role === 'ADMIN'">
+              <i class="bi" [class.bi-shield-check]="u.role === 'ADMIN'" [class.bi-person-badge]="u.role !== 'ADMIN'"></i>
+              {{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}
+            </span>
+            <span class="pastille etat" [class.inactif]="!u.actif"><span class="point"></span>{{ (u.actif ? 'Actif' : 'Inactif') | t }}</span>
+            <span class="identifiant">&#64;{{ u.username }}</span>
+          </div>
+        </div>
+        <div class="identite-actions">
+          <button class="btn btn-primary" type="button" (click)="ouvrirMotDePasse()"><i class="bi bi-key"></i> {{ 'Changer le mot de passe' | t }}</button>
+          <button class="btn" type="button" (click)="auth.logout()"><i class="bi bi-box-arrow-right"></i> {{ 'Se déconnecter' | t }}</button>
+        </div>
+      </div>
+
+      <dl class="reperes">
+        <div>
+          <i class="bi bi-clock-history" aria-hidden="true"></i>
+          <span><dt>{{ 'Dernière connexion' | t }}</dt><dd>{{ u.derniereConnexion ? (u.derniereConnexion | date: 'dd/MM/yyyy HH:mm') : '—' }}</dd></span>
+        </div>
+        <div>
+          <i class="bi bi-calendar-check" aria-hidden="true"></i>
+          <span><dt>{{ 'Compte créé le' | t }}</dt><dd>{{ u.createdAt | date: 'dd/MM/yyyy' }}</dd></span>
+        </div>
+        <div>
+          <i class="bi bi-shop" aria-hidden="true"></i>
+          <span><dt>{{ 'Société' | t }}</dt><dd>{{ app.nom() }}</dd></span>
+        </div>
+        @if (u.role !== 'ADMIN') {
+          <div>
+            <i class="bi bi-percent" aria-hidden="true"></i>
+            <span><dt>{{ 'Commission (%)' | t }}</dt><dd>{{ u.tauxCommission }} %</dd></span>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <div class="grille">
+      <div class="colonne">
+        <!-- ================= Informations personnelles ================= -->
+        <section class="carte">
+          <header class="carte-tete">
+            <span class="carte-icone"><i class="bi bi-person-vcard"></i></span>
+            <div>
+              <h2>{{ 'Informations personnelles' | t }}</h2>
+              <p>{{ 'Coordonnées de votre compte' | t }}</p>
+            </div>
+          </header>
+          <dl class="infos">
+            <div><dt>{{ 'Nom complet' | t }}</dt><dd>{{ u.nomComplet }}</dd></div>
+            <div><dt>{{ 'Nom d’utilisateur' | t }}</dt><dd class="mono">{{ u.username }}</dd></div>
+            <div><dt>{{ 'E-mail' | t }}</dt><dd><i class="bi bi-envelope"></i>{{ u.email }}</dd></div>
+            <div><dt>{{ 'Téléphone' | t }}</dt><dd><i class="bi bi-telephone"></i>{{ u.telephone ?? '—' }}</dd></div>
+          </dl>
+          @if (auth.estAdmin()) {
+            <a class="note lien" routerLink="/utilisateurs"><i class="bi bi-people"></i> {{ 'Modifier les comptes dans Utilisateurs' | t }} <i class="bi bi-arrow-right"></i></a>
+          } @else {
+            <p class="note"><i class="bi bi-info-circle"></i> {{ 'Pour modifier ces informations, adressez-vous à l’administrateur.' | t }}</p>
+          }
+        </section>
+
+        <!-- ================= Mot de passe ================= -->
+        <section class="carte" id="carte-mdp">
+          <header class="carte-tete">
+            <span class="carte-icone"><i class="bi bi-shield-lock"></i></span>
+            <div>
+              <h2>{{ 'Mot de passe' | t }}</h2>
+              <p>{{ 'Changez régulièrement votre mot de passe' | t }}</p>
+            </div>
+          </header>
+
+          <form [formGroup]="form" (ngSubmit)="changer()" novalidate class="form-mdp">
+            <div class="champ">
+              <label for="mdp-ancien">{{ 'Mot de passe actuel' | t }}</label>
+              <div class="saisie">
+                <input id="mdp-ancien" class="input" [type]="visible('ancien') ? 'text' : 'password'" formControlName="ancien" autocomplete="current-password" />
+                <ng-container *ngTemplateOutlet="oeil; context: { champ: 'ancien' }" />
+              </div>
+              @if (form.controls.ancien.touched && form.controls.ancien.invalid) { <div class="field-error">{{ 'Entrez votre mot de passe.' | t }}</div> }
+            </div>
+
+            <div class="champ">
+              <label for="mdp-nouveau">{{ 'Nouveau mot de passe' | t }}</label>
+              <div class="saisie">
+                <input id="mdp-nouveau" class="input" [type]="visible('nouveau') ? 'text' : 'password'" formControlName="nouveau" autocomplete="new-password" />
+                <ng-container *ngTemplateOutlet="oeil; context: { champ: 'nouveau' }" />
+              </div>
+              @if (form.controls.nouveau.value) {
+                <div class="force" [attr.data-niveau]="force()">
+                  <span class="barres"><span></span><span></span><span></span></span>
+                  <span class="force-texte">{{ libelleForce() | t }}</span>
+                </div>
+              }
+              <ul class="regles">
+                @for (r of regles(); track r.libelle) {
+                  <li [class.ok]="r.ok"><i class="bi" [class.bi-check-circle-fill]="r.ok" [class.bi-circle]="!r.ok"></i>{{ r.libelle | t }}</li>
+                }
+              </ul>
+            </div>
+
+            <div class="champ">
+              <label for="mdp-confirmation">{{ 'Confirmer' | t }}</label>
+              <div class="saisie">
+                <input id="mdp-confirmation" class="input" [type]="visible('confirmation') ? 'text' : 'password'" formControlName="confirmation" autocomplete="new-password" />
+                <ng-container *ngTemplateOutlet="oeil; context: { champ: 'confirmation' }" />
+              </div>
+              @if (form.controls.confirmation.value && !form.errors?.['differents']) {
+                <div class="correspond"><i class="bi bi-check-circle-fill"></i> {{ 'Les mots de passe correspondent' | t }}</div>
+              } @else if (form.errors?.['differents'] && form.controls.confirmation.touched) {
+                <div class="field-error">{{ 'Les mots de passe ne correspondent pas' | t }}</div>
+              }
+            </div>
+
+            <div class="actions-mdp">
+              <button class="btn btn-primary" type="submit" [disabled]="enregistrement()"><i class="bi bi-check2"></i> {{ 'Changer le mot de passe' | t }}</button>
+              <button class="btn" type="button" (click)="form.reset()">{{ 'Annuler' | t }}</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <aside class="colonne">
+        <!-- ================= Préférences ================= -->
+        <section class="carte">
+          <header class="carte-tete">
+            <span class="carte-icone"><i class="bi bi-globe2"></i></span>
+            <div>
+              <h2>{{ 'Préférences' | t }}</h2>
+              <p>{{ 'Langue et devise' | t }}</p>
+            </div>
+          </header>
+          <ul class="prefs">
+            <li><span><i class="bi bi-translate"></i>{{ 'Langue' | t }}</span><dc-langue /></li>
+            <!-- Devise : choisie par l'administrateur dans les paramètres de l'application -->
+            <li><span><i class="bi bi-cash-coin"></i>{{ 'Devise' | t }}</span><strong>{{ app.devise().libelle | t }} ({{ app.devise().code }})</strong></li>
+          </ul>
+        </section>
+
+        <!-- ================= Accès du rôle ================= -->
+        <section class="carte">
+          <header class="carte-tete">
+            <span class="carte-icone"><i class="bi bi-ui-checks-grid"></i></span>
+            <div>
+              <h2>{{ 'Vos accès' | t }}</h2>
+              <p>{{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}</p>
+            </div>
+          </header>
+          <ul class="acces">
+            @for (a of acces(u.role); track a.libelle) {
+              <li><i class="bi" [class]="'bi ' + a.icone"></i>{{ a.libelle | t }}</li>
+            }
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+}
+
+<!-- Œil d'un champ mot de passe -->
+<ng-template #oeil let-champ="champ">
+  <button type="button" class="oeil" (click)="basculer(champ)" [attr.aria-pressed]="visible(champ)"
+    [attr.aria-label]="(visible(champ) ? 'Masquer le mot de passe' : 'Afficher le mot de passe') | t"
+    [title]="(visible(champ) ? 'Masquer le mot de passe' : 'Afficher le mot de passe') | t">
+    <i class="bi" [class.bi-eye]="!visible(champ)" [class.bi-eye-slash]="visible(champ)"></i>
+  </button>
+</ng-template>

@@ -1,0 +1,31 @@
+<div class="accueil">
+  <!-- ================= Bandeau de bienvenue ================= -->
+  <section class="hero">
+    <div class="hero-texte">
+      <span class="hero-sur">{{ 'Accueil' | t }} · {{ app.nom() }}</span>
+      <h1>{{ salutation }}, {{ auth.utilisateur()?.prenom }}</h1>
+    </div>
+    <div class="hero-logo" aria-hidden="true">
+      <dc-logo [taille]="68" />
+    </div>
+  </section>
+
+  <!-- ================= Actions rapides (selon le rôle) ================= -->
+  <header class="titre-section">
+    <h2>{{ 'Actions rapides' | t }}</h2>
+    <p>{{ 'Accédez directement à vos tâches les plus courantes' | t }}</p>
+  </header>
+
+  <nav class="actions">
+    @for (a of actions(); track a.lien) {
+      <a class="action" [class]="'action ' + a.domaine" [routerLink]="a.lien">
+        <span class="action-icone"><i class="bi" [class]="'bi ' + a.icone"></i></span>
+        <span class="action-texte">
+          <strong>{{ a.libelle }}</strong>
+          <small>{{ a.description }}</small>
+        </span>
+        <i class="bi bi-arrow-right action-fleche"></i>
+      </a>
+    }
+  </nav>
+</div>

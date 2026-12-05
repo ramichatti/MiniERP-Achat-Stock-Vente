@@ -14,8 +14,13 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      // Accueil selon le rôle : tableau de bord (ADMIN) ou factures d'achat (EMPLOYE)
+      // Page d'accueil commune à l'administrateur et à l'employé
       { path: '', pathMatch: 'full', redirectTo: accueilRedirect },
+      {
+        path: 'accueil',
+        title: 'Accueil',
+        loadComponent: () => import('./features/accueil/accueil.component').then((m) => m.AccueilComponent),
+      },
       {
         path: 'tableau-de-bord',
         canActivate: [adminGuard],

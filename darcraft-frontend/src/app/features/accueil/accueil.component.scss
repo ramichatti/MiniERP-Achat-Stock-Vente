@@ -1,0 +1,164 @@
+// Page d'accueil : bandeau de bienvenue (commun, voir shared/_bandeau.scss) et cartes d'actions colorées par domaine.
+@use '../../shared/bandeau';
+
+$bord: #e1dfdd;
+$texte: #1b1b1b;
+$gris: #605e5c;
+
+.accueil {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 28px 44px;
+}
+
+/* ---------------------------------------------------------------- Actions rapides */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.action {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  padding: 20px 20px 18px;
+  border: 1px solid $bord;
+  border-radius: 10px;
+  background: #fff;
+  color: $texte;
+  text-decoration: none !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.action::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 20px;
+  left: 20px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--c);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.action:hover,
+.action:focus-visible {
+  border-color: var(--c);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  transform: translateY(-3px);
+}
+
+.action:hover::before,
+.action:focus-visible::before {
+  opacity: 1;
+}
+
+.action-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--c-fond);
+  color: var(--c);
+  font-size: 22px;
+}
+
+.action-texte {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.action strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.action small {
+  margin-top: 4px;
+  padding-right: 22px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: $gris;
+}
+
+.action-fleche {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  color: var(--c);
+  font-size: 16px;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.action:hover .action-fleche,
+.action:focus-visible .action-fleche {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------------------------------------------------------------- Responsive */
+@media (max-width: 1100px) {
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .accueil {
+    padding: 16px 14px 32px;
+  }
+
+  // Cartes compactes : icône à gauche, texte à droite
+  .actions {
+    gap: 10px;
+  }
+
+  .action {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    min-height: 0;
+    padding: 14px 16px;
+  }
+
+  .action-icone {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 0;
+    font-size: 20px;
+  }
+
+  .action small {
+    margin-top: 2px;
+  }
+
+  .action-fleche {
+    top: 50%;
+    bottom: auto;
+    margin-top: -8px;
+  }
+}
+
+@media (max-width: 460px) {
+  .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .action-fleche {
+    transition: none;
+  }
+}
