@@ -1,13 +1,13 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { LOCALE } from '../core/i18n/i18n';
+import { montant } from '../core/devise';
 
-const FORMAT = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-
-/** Formate un montant en dinars tunisiens : 1 234,500 DT (FR) ou 1,234.500 DT (EN) — 3 décimales = millimes. */
+/**
+ * Formate un montant dans la devise de l'application (TND par défaut) :
+ * 1 234,500 DT (FR) ou 1,234.500 DT (EN) — 3 décimales pour le dinar (millimes), 2 pour les autres devises.
+ */
 @Pipe({ name: 'tnd' })
 export class TndPipe implements PipeTransform {
   transform(valeur: number | null | undefined, symbole = true): string {
-    const texte = FORMAT.format(Number(valeur ?? 0));
-    return symbole ? `${texte} DT` : texte;
+    return montant(valeur, symbole);
   }
 }

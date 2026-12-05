@@ -12,6 +12,7 @@ import { ItemLookupComponent } from '../../shared/item-lookup.component';
 import { ProduitFactboxComponent } from '../../shared/produit-factbox.component';
 import { ArticleChoisi, SelectArticlesComponent } from '../../shared/select-articles.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { montant } from '../../core/devise';
 import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 
@@ -189,7 +190,7 @@ export class VenteDocumentComponent implements OnInit {
     this.enregistrement.set(true);
     this.venteService.creer(requete).subscribe({
       next: (v) => {
-        this.toast.success(t('Vente {numero} enregistrée — {montant} DT', { numero: v.numero, montant: v.totalTTC.toFixed(3) }));
+        this.toast.success(t('Vente {numero} enregistrée — {montant}', { numero: v.numero, montant: montant(v.totalTTC) }));
         this.router.navigate(['/ventes', v.id]);
       },
       error: () => this.enregistrement.set(false),

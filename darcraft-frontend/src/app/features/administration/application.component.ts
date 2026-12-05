@@ -1,170 +1,42 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ParametresService } from '../../core/services/api.services';
 import { ApplicationService } from '../../core/services/application.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
-import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { LogoComponent } from '../../shared/logo.component';
-import { t } from '../../core/i18n/i18n';
+import { LOCALE, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { DEVISE_PAR_DEFAUT, DEVISES, Devise, trouverDevise } from '../../core/devise';
+import { CONTRASTE_MINIMUM, COULEURS, COULEUR_PAR_DEFAUT, contrasteAvecBlanc, normaliserCouleur, palette } from '../../core/couleur';
 
 const TYPES_ACCEPTES = ['image/png', 'image/jpeg', 'image/gif'];
 const TAILLE_MAX = 5 * 1024 * 1024;
 const MATRICULE = /^$|^[0-9]{7}[A-Za-z]?(\/[A-Za-z0-9]{1,3}){0,4}$/;
 const TELEPHONE = /^$|^[+0-9 ()-]{8,20}$/;
+const COULEUR = /^#[0-9a-fA-F]{6}$/;
 
-/** Administration > Paramètres de l'application : nom, description, logo et coordonnées imprimées sur les factures. */
+/** Couleur trop claire : le texte blanc des boutons ne serait pas lisible. */
+function couleurLisible(c: AbstractControl<string>): ValidationErrors | null {
+  return COULEUR.test(c.value) && contrasteAvecBlanc(c.value) < CONTRASTE_MINIMUM ? { illisible: true } : null;
+}
+
+/**
+ * Administration > Paramètres de l'application : identité (logo, nom, description), couleur principale,
+ * coordonnées imprimées sur les factures et devise, avec un aperçu en direct (bandeau, boutons,
+ * onglet, barre, en-tête de facture) dans la couleur choisie.
+ */
 @Component({
   selector: 'dc-parametres-application',
-  imports: [TPipe, ReactiveFormsModule, FasttabComponent, FactboxComponent, LogoComponent],
-  template: `
-    <div class="bc-page">
-      <div class="bc-head">
-        <div class="bc-crumb">{{ 'Administration' | t }}</div>
-        <div class="bc-title">
-          <h1>{{ 'Paramètres de l’application' | t }}</h1>
-          <span class="bc-subtitle">{{ 'Logo, nom, description et coordonnées affichés dans l’application et imprimés sur les factures' | t }}</span>
-        </div>
-      </div>
-
-      <div class="cmdbar">
-        <button class="cmd strong" type="submit" form="form-application" [disabled]="enregistrement()"><i class="bi bi-save"></i> {{ 'Enregistrer' | t }}</button>
-        <span class="cmd-sep"></span>
-        <button class="cmd" (click)="choisirFichier()" [disabled]="envoi()"><i class="bi bi-image"></i> {{ 'Importer un logo' | t }}</button>
-        <button class="cmd" (click)="retablirLogo()" [disabled]="!app.config().logoPersonnalise || envoi()"><i class="bi bi-arrow-counterclockwise"></i> {{ 'Logo par défaut' | t }}</button>
-      </div>
-
-      <div class="bc-body">
-        <div class="bc-main">
-          <form [formGroup]="form" (ngSubmit)="enregistrer()" id="form-application">
-            <dc-fasttab titre="Général" [resume]="app.nom()">
-              <div class="bc-fields col-1" style="max-width: 760px">
-                <div class="bc-field">
-                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Nom de l’application' | t }} <span class="req">*</span></span>
-                  <div class="val">
-                    <input class="input" formControlName="nom" maxlength="60" [placeholder]="'ex : Entreprise Name' | t" />
-                    @if (form.controls.nom.touched && form.controls.nom.invalid) { <div class="field-error">{{ 'Le nom est obligatoire' | t }}</div> }
-                  </div>
-                </div>
-                <div class="bc-field top">
-                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Description' | t }}</span>
-                  <div class="val">
-                    <textarea class="input" formControlName="slogan" maxlength="150" rows="2" [placeholder]="'ex : Boutique d’artisanat tunisien, Médina de Tunis' | t"></textarea>
-                  </div>
-                </div>
-              </div>
-            </dc-fasttab>
-
-            <dc-fasttab titre="Coordonnées (factures)" [resume]="valeurs().matriculeFiscal ?? ''">
-              <div class="bc-fields col-1" style="max-width: 760px">
-                <div class="bc-field">
-                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Matricule fiscal' | t }}</span>
-                  <div class="val">
-                    <input class="input mono" formControlName="matriculeFiscal" maxlength="30" [placeholder]="'1234567/A/M/000' | t" />
-                    @if (form.controls.matriculeFiscal.touched && form.controls.matriculeFiscal.invalid) { <div class="field-error">{{ 'Format : 1234567/A/M/000' | t }}</div> }
-                  </div>
-                </div>
-                <div class="bc-field">
-                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Email' | t }}</span>
-                  <div class="val">
-                    <input class="input" type="email" formControlName="email" maxlength="120" [placeholder]="'ex : contact@boutique.tn' | t" />
-                    @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">{{ 'Email invalide' | t }}</div> }
-                  </div>
-                </div>
-                <div class="bc-field">
-                  <span class="lbl" style="flex-basis: 34%; max-width: 34%">{{ 'Téléphone' | t }}</span>
-                  <div class="val">
-                    <input class="input" type="tel" formControlName="telephone" maxlength="20" [placeholder]="'ex : +216 71 000 000' | t" />
-                    @if (form.controls.telephone.touched && form.controls.telephone.invalid) { <div class="field-error">{{ 'Numéro de téléphone invalide' | t }}</div> }
-                  </div>
-                </div>
-              </div>
-              <button class="btn btn-primary mt-3" type="submit" [disabled]="enregistrement()">{{ 'Enregistrer' | t }}</button>
-            </dc-fasttab>
-          </form>
-
-          <dc-fasttab titre="Logo" [resume]="(app.config().logoPersonnalise ? 'Logo personnalisé' : 'Logo par défaut') | t">
-            <div class="logo-zone">
-              <div class="apercu-logo"><dc-logo [taille]="128" /></div>
-              <div>
-                <div class="fw-600">{{ (app.config().logoPersonnalise ? 'Logo personnalisé' : 'Logo par défaut (Entreprise Name)') | t }}</div>
-                <p class="text-muted small" style="margin: 4px 0 12px">
-                  {{ 'Formats acceptés : PNG, JPEG ou GIF (5 Mo maximum). L’image est redimensionnée automatiquement ; un PNG à fond transparent donne le meilleur rendu.' | t }}
-                </p>
-                <div class="flex gap-2 flex-wrap">
-                  <button class="btn btn-primary" type="button" (click)="choisirFichier()" [disabled]="envoi()">
-                    <i class="bi bi-upload"></i> {{ (envoi() ? 'Envoi…' : 'Importer un logo') | t }}
-                  </button>
-                  @if (app.config().logoPersonnalise) {
-                    <button class="btn" type="button" (click)="retablirLogo()" [disabled]="envoi()">{{ 'Rétablir le logo par défaut' | t }}</button>
-                  }
-                </div>
-              </div>
-            </div>
-            <input #fichier type="file" accept="image/png,image/jpeg,image/gif" hidden (change)="envoyer($event)" />
-          </dc-fasttab>
-        </div>
-
-        <aside class="factbox-pane">
-          <dc-factbox titre="Aperçu de la barre d’application">
-            <div class="apercu-barre">
-              <i class="bi bi-grid-3x3-gap-fill"></i>
-              <dc-logo [taille]="30" />
-              <span class="fw-600">{{ form.controls.nom.value || app.nom() }}</span>
-              <span class="sep"></span>
-              <span class="produit">{{ 'ERP Artisanat' | t }}</span>
-            </div>
-          </dc-factbox>
-          <dc-factbox titre="Aperçu de l’en-tête des factures">
-            @let v = valeurs();
-            <div class="apercu-facture">
-              <dc-logo [taille]="44" />
-              <div>
-                <div class="fw-600">{{ v.nom || app.nom() }}</div>
-                @if (v.slogan) { <div>{{ v.slogan }}</div> }
-                @if (v.matriculeFiscal) { <div>{{ 'MF' | t }} : {{ v.matriculeFiscal }}</div> }
-                @if (v.telephone || v.email) {
-                  <div>
-                    @if (v.telephone) { {{ 'Tél.' | t }} {{ v.telephone }} }
-                    @if (v.telephone && v.email) { · }
-                    {{ v.email }}
-                  </div>
-                }
-              </div>
-            </div>
-          </dc-factbox>
-          <dc-factbox titre="Où sont utilisés ces paramètres ?">
-            <ul class="small text-muted" style="margin: 4px 0; padding-left: 18px; line-height: 1.7">
-              <li>{{ 'Barre d’application et barre de navigation' | t }}</li>
-              <li>{{ 'Page de connexion et titre de l’onglet' | t }}</li>
-              <li>{{ 'Icône de l’onglet du navigateur' | t }}</li>
-              <li>{{ 'En-tête des factures et bons de commande imprimés' | t }}</li>
-            </ul>
-          </dc-factbox>
-        </aside>
-      </div>
-    </div>
-  `,
-  styles: `
-    .logo-zone { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; padding-top: 4px; }
-    .apercu-logo {
-      display: grid; place-items: center; width: 168px; height: 168px;
-      border: 1px dashed var(--bc-border); background:
-        repeating-conic-gradient(#f3f2f1 0 25%, #fff 0 50%) 0 0 / 16px 16px;
-    }
-    .apercu-barre {
-      display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 0 12px; height: 48px;
-      background: var(--bc-appbar); color: #fff; font-size: 14px; overflow: hidden; white-space: nowrap;
-    }
-    .apercu-barre .sep { width: 1px; height: 16px; background: #605e5c; }
-    .apercu-barre .produit { color: #e1dfdd; }
-    .apercu-facture { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; padding: 10px; border: 1px solid var(--bc-border-2); font-size: 12.5px; line-height: 1.5; }
-  `,
+  imports: [TPipe, ReactiveFormsModule, LogoComponent],
+  templateUrl: './application.component.html',
+  styleUrl: './application.component.scss',
 })
 export class ApplicationComponent {
   readonly app = inject(ApplicationService);
+  readonly auth = inject(AuthService);
   private readonly parametresService = inject(ParametresService);
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
@@ -172,6 +44,12 @@ export class ApplicationComponent {
 
   readonly enregistrement = signal(false);
   readonly envoi = signal(false);
+  /** Image glissée au-dessus de la zone du logo. */
+  readonly survol = signal(false);
+  readonly devises = DEVISES;
+  readonly deviseParDefaut = DEVISE_PAR_DEFAUT;
+  readonly couleurs = COULEURS;
+  readonly couleurParDefaut = COULEUR_PAR_DEFAUT;
 
   readonly form = inject(FormBuilder).nonNullable.group({
     nom: [this.app.config().nom, [Validators.required, Validators.maxLength(60)]],
@@ -179,58 +57,131 @@ export class ApplicationComponent {
     matriculeFiscal: ['', Validators.pattern(MATRICULE)],
     email: ['', [Validators.email, Validators.maxLength(120)]],
     telephone: ['', Validators.pattern(TELEPHONE)],
+    devise: [this.app.config().devise || DEVISE_PAR_DEFAUT],
+    couleur: [this.app.couleur(), [Validators.pattern(COULEUR), couleurLisible]],
   });
 
-  /** Valeurs du formulaire en signal : aperçu en direct de l'en-tête des factures. */
+  /** Valeurs du formulaire en signal : aperçu en direct. */
   readonly valeurs = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  /** Dernières valeurs enregistrées (chargées ou sauvegardées) : base du bouton « Annuler ». */
+  private readonly enregistrees = signal(this.form.getRawValue());
+  /** Vrai dès qu'une valeur diffère de la version enregistrée. */
+  readonly modifie = computed(() => {
+    const a = this.enregistrees();
+    const v = this.valeurs();
+    return (Object.keys(a) as (keyof typeof a)[]).some((k) => (v[k] ?? '') !== a[k]);
+  });
+
+  /** Devise sélectionnée (aperçu en direct). */
+  readonly deviseChoisie = computed(() => trouverDevise(this.valeurs().devise));
+
+  /** Couleur sélectionnée (#rrggbb). */
+  readonly couleurChoisie = computed(() => normaliserCouleur(this.valeurs().couleur));
+  /** Couleur choisie avec le sélecteur (hors couleurs proposées). */
+  readonly personnalisee = computed(() => !COULEURS.some((c) => c.code === this.couleurChoisie()));
+  /** Variables CSS de la couleur choisie, posées sur la colonne d'aperçu seulement (la page garde la couleur enregistrée). */
+  readonly styleApercu = computed(() => palette(this.couleurChoisie()));
 
   constructor() {
     // Coordonnées actuelles (lecture réservée aux utilisateurs connectés)
     this.parametresService.invalider();
-    this.parametresService.parametres().subscribe((p) =>
+    this.parametresService.parametres().subscribe((p) => {
       this.form.patchValue({
         matriculeFiscal: p.societe.matriculeFiscal ?? '',
         email: p.societe.email ?? '',
         telephone: p.societe.telephone ?? '',
-      }),
-    );
+      });
+      this.enregistrees.set(this.form.getRawValue());
+    });
+  }
+
+  /** Exemple de montant dans une devise : « 1 234,500 DT ». */
+  exemple(d: Devise): string {
+    const n = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: d.decimales, maximumFractionDigits: d.decimales });
+    return `${n.format(1234.5)} ${d.symbole}`;
+  }
+
+  /**
+   * Couleur du sélecteur (ou couleur par défaut). Passe par le contrôle du formulaire pour que
+   * les pastilles proposées se décochent : un même contrôle lié à deux types de champs ne se
+   * resynchronise pas tout seul quand l'un d'eux change.
+   */
+  choisirCouleur(code: string): void {
+    const c = this.form.controls.couleur;
+    c.setValue(code.toLowerCase());
+    c.markAsDirty();
+  }
+
+  /** Revient aux valeurs enregistrées. */
+  annuler(): void {
+    this.form.reset(this.enregistrees());
   }
 
   enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toast.warning(t('Corrigez les champs en rouge avant d’enregistrer'));
       return;
     }
     const v = this.form.getRawValue();
+    const propre = {
+      ...v,
+      nom: v.nom.trim(),
+      slogan: v.slogan.trim(),
+      matriculeFiscal: v.matriculeFiscal.trim().toUpperCase(),
+      email: v.email.trim(),
+      telephone: v.telephone.trim(),
+      devise: v.devise || DEVISE_PAR_DEFAUT,
+      couleur: normaliserCouleur(v.couleur),
+    };
+    const deviseChangee = propre.devise !== this.app.config().devise;
     this.enregistrement.set(true);
     this.app
       .modifier({
-        nom: v.nom.trim(),
-        slogan: v.slogan.trim() || null,
-        matriculeFiscal: v.matriculeFiscal.trim().toUpperCase() || null,
-        email: v.email.trim() || null,
-        telephone: v.telephone.trim() || null,
+        nom: propre.nom,
+        slogan: propre.slogan || null,
+        matriculeFiscal: propre.matriculeFiscal || null,
+        email: propre.email || null,
+        telephone: propre.telephone || null,
+        devise: propre.devise,
+        couleur: propre.couleur,
       })
       .subscribe({
         next: () => {
           // Les factures imprimées relisent les nouvelles coordonnées
+          // La nouvelle couleur est déjà appliquée à toute l'interface (ApplicationService)
           this.parametresService.invalider();
+          this.form.reset(propre);
+          this.enregistrees.set(propre);
           this.toast.success(t('Paramètres de l’application enregistrés'));
           this.enregistrement.set(false);
+          // Nouvelle devise : rechargement pour l'appliquer à tous les montants (comme le changement de langue)
+          if (deviseChangee) setTimeout(() => location.reload(), 800);
         },
         error: () => this.enregistrement.set(false),
       });
   }
 
   choisirFichier(): void {
-    this.champFichier().nativeElement.click();
+    if (!this.envoi()) this.champFichier().nativeElement.click();
   }
 
   envoyer(event: Event): void {
     const champ = event.target as HTMLInputElement;
     const fichier = champ.files?.[0];
     champ.value = '';
-    if (!fichier) return;
+    if (fichier) this.televerser(fichier);
+  }
+
+  /** Image déposée sur la zone du logo. */
+  deposer(event: DragEvent): void {
+    event.preventDefault();
+    this.survol.set(false);
+    const fichier = event.dataTransfer?.files?.[0];
+    if (fichier && !this.envoi()) this.televerser(fichier);
+  }
+
+  private televerser(fichier: File): void {
     if (!TYPES_ACCEPTES.includes(fichier.type)) {
       this.toast.warning(t('Format non pris en charge : choisissez une image PNG, JPEG ou GIF'));
       return;

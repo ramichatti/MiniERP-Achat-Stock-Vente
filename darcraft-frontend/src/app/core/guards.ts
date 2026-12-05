@@ -23,5 +23,5 @@ export const guestGuard: CanActivateFn = () => {
   return auth.estConnecte() ? inject(Router).createUrlTree([auth.accueil()]) : true;
 };
 
-/** Racine de l'application : page d'accueil selon le rôle. */
+/** Racine de l'application : page d'accueil (commune aux deux rôles). */
 export const accueilRedirect = () => inject(AuthService).accueil();

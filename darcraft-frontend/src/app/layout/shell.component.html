@@ -1,6 +1,6 @@
 <!-- ================= Barre unique : logo, menus, recherche, notifications, profil ================= -->
 <header class="appbar no-print">
-  <button class="ab-btn waffle" (click)="navMobile.set(!navMobile())" [attr.aria-label]="'Menu' | t">
+  <button class="ab-btn waffle" (click)="navMobile.set(!navMobile())" [attr.aria-label]="'Menu' | t" [attr.aria-expanded]="navMobile()">
     <i class="bi" [class.bi-list]="!navMobile()" [class.bi-x-lg]="navMobile()"></i>
   </button>
   <a class="ab-brand" [routerLink]="auth.accueil()">
@@ -8,27 +8,33 @@
     <span class="ab-name">{{ app.nom() }}</span>
   </a>
 
-    <!-- Menus (sur téléphone : repliés derrière le bouton ☰) -->
+  <!-- Menus : pastilles (sur téléphone : panneau déroulant derrière le bouton ☰) -->
   <nav class="navbar" [class.mobile-ouvert]="navMobile()">
+    <a class="nb-item" routerLink="/accueil" routerLinkActive="actif">{{ 'Accueil' | t }}</a>
     @if (auth.estAdmin()) {
       <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">{{ 'Tableau de bord' | t }}</a>
     }
     @for (m of menusVisibles(); track m.id) {
       <div class="nb-menu">
-        <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)">
+        <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)"
+          aria-haspopup="true" [attr.aria-expanded]="menuOuvert() === m.id">
           {{ m.libelle }}
           @if (m.id === 'stock' && alertes().length) { <span class="nb-badge" [title]="'À commander' | t">{{ alertes().length }}</span> }
-          <i class="bi bi-chevron-down"></i>
+          <i class="bi bi-chevron-down nb-chevron"></i>
         </button>
         @if (menuOuvert() === m.id) {
+          <!-- Sous-menu : liens avec icône colorée (domaine) et description -->
           <div class="nb-dropdown">
             @for (g of m.groupes; track g.titre) {
-              <div class="nb-groupe">
+              <div class="nb-groupe" [class]="'nb-groupe ' + g.domaine">
                 <div class="nb-groupe-titre">{{ g.titre }}</div>
                 @for (l of g.liens; track l.libelle) {
-                  <a [routerLink]="l.lien" [queryParams]="l.params ?? {}">
-                    <i class="bi" [class]="'bi ' + l.icone"></i>
-                    <span class="nb-lien">{{ l.libelle }}</span>
+                  <a [routerLink]="l.lien" [queryParams]="l.params ?? {}" routerLinkActive="actif" [routerLinkActiveOptions]="lienExact">
+                    <span class="nb-lien-icone"><i class="bi" [class]="'bi ' + l.icone"></i></span>
+                    <span class="nb-lien-texte">
+                      <span class="nb-lien">{{ l.libelle }}</span>
+                      <small>{{ l.description }}</small>
+                    </span>
                     @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
                   </a>
                 }
@@ -49,7 +55,8 @@
   <div class="ab-right">
     <button class="ab-search" (click)="ouvrirRecherche()" [title]="'Rechercher (Alt+Q)' | t">
       <i class="bi bi-search"></i>
-      <span>{{ 'Rechercher (Alt+Q)' | t }}</span>
+      <span class="ab-search-texte">{{ 'Rechercher…' | t }}</span>
+      <kbd>Alt+Q</kbd>
     </button>
 
     <div class="ab-item">
@@ -59,7 +66,10 @@
       </button>
       @if (panneau() === 'alertes') {
         <div class="ab-panel">
-          <div class="ab-panel-head">{{ 'Notifications' | t }}</div>
+          <div class="ab-panel-head">
+            {{ 'Notifications' | t }}
+            @if (alertes().length) { <span class="ab-panel-compte">{{ alertes().length }}</span> }
+          </div>
           @for (p of alertes().slice(0, 6); track p.id) {
             <a class="notif" [class.rupture]="p.quantiteStock <= 0" [class.seuil]="p.quantiteStock > 0" routerLink="/produits" [queryParams]="{ q: p.sku }">
               @if (p.quantiteStock <= 0) {
@@ -90,36 +100,59 @@
 
     @if (auth.utilisateur(); as u) {
       <div class="ab-item">
-        <button class="ab-avatar" (click)="basculerPanneau('profil')" [title]="u.nomComplet">{{ initiales(u.nomComplet) }}</button>
+        <button class="ab-avatar" [class.actif]="profilActif()" (click)="basculerPanneau('profil')" [title]="u.nomComplet"
+          aria-haspopup="menu" [attr.aria-expanded]="panneau() === 'profil'">{{ initiales(u.nomComplet) }}</button>
         @if (panneau() === 'profil') {
           <div class="ab-panel profil" role="menu">
-            <!-- En-tête : avatar, nom, e-mail, rôle et dernière connexion -->
+            <!-- En-tête aux couleurs de l'application : avatar, nom, e-mail, rôle et dernière connexion -->
             <div class="profil-head">
-              <span class="avatar big">{{ initiales(u.nomComplet) }}</span>
-              <div class="profil-id">
-                <div class="profil-nom">{{ u.nomComplet }}</div>
-                <div class="profil-mail" [title]="u.email">{{ u.email }}</div>
-                <span class="profil-role" [class.admin]="u.role === 'ADMIN'">
-                  <i class="bi" [class.bi-shield-check]="u.role === 'ADMIN'" [class.bi-person-badge]="u.role !== 'ADMIN'"></i>
-                  {{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}
-                </span>
+              <div class="profil-identite">
+                <span class="profil-avatar">{{ initiales(u.nomComplet) }}</span>
+                <div class="profil-id">
+                  <div class="profil-nom">{{ u.nomComplet }}</div>
+                  <div class="profil-mail" [title]="u.email">{{ u.email }}</div>
+                  <span class="profil-role">{{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}</span>
+                </div>
               </div>
-            </div>
-            @if (u.derniereConnexion) {
-              <div class="profil-connexion"><i class="bi bi-clock-history"></i> {{ 'Dernière connexion' | t }} : {{ u.derniereConnexion | date: 'dd/MM/yyyy HH:mm' }}</div>
-            }
-
-            <div class="profil-groupe">
-              <a routerLink="/profil" role="menuitem"><i class="bi bi-person-circle"></i><span>{{ 'Mon profil' | t }}<small>{{ 'Informations et paramètres régionaux' | t }}</small></span></a>
-              <a routerLink="/profil" [queryParams]="{ mdp: 1 }" role="menuitem"><i class="bi bi-key"></i><span>{{ 'Changer le mot de passe' | t }}<small>{{ 'Sécurité du compte' | t }}</small></span></a>
-              @if (auth.estAdmin()) {
-                <a routerLink="/administration/application" role="menuitem"><i class="bi bi-sliders"></i><span>{{ 'Paramètres de l’application' | t }}<small>{{ 'Nom, logo et coordonnées' | t }}</small></span></a>
+              @if (u.derniereConnexion) {
+                <div class="profil-connexion"><i class="bi bi-clock-history"></i> {{ 'Dernière connexion' | t }} : {{ u.derniereConnexion | date: 'dd/MM/yyyy HH:mm' }}</div>
               }
             </div>
 
-            <div class="menu-langue"><span><i class="bi bi-translate"></i> {{ 'Langue' | t }}</span><dc-langue /></div>
+            <!-- Compte : pour tous -->
+            <div class="profil-groupe">
+              <a routerLink="/profil" routerLinkActive="actif" role="menuitem">
+                <span class="profil-icone"><i class="bi bi-person"></i></span>
+                <span class="profil-texte">{{ 'Mon profil' | t }}<small>{{ 'Informations et paramètres régionaux' | t }}</small></span>
+                <i class="bi bi-chevron-right profil-fleche"></i>
+              </a>
+            </div>
 
-            <button class="profil-sortie" role="menuitem" (click)="deconnecter()"><i class="bi bi-box-arrow-right"></i> {{ 'Se déconnecter' | t }}</button>
+            <!-- Administration : administrateur seulement (n'est pas dans la barre de navigation) -->
+            @if (auth.estAdmin()) {
+              <div class="profil-groupe">
+                <div class="profil-groupe-titre">{{ 'Administration' | t }}</div>
+                @for (l of liensAdmin; track l.lien) {
+                  <a [routerLink]="l.lien" routerLinkActive="actif" role="menuitem">
+                    <span class="profil-icone"><i class="bi" [class]="'bi ' + l.icone"></i></span>
+                    <span class="profil-texte">{{ l.libelle }}<small>{{ l.description }}</small></span>
+                    <i class="bi bi-chevron-right profil-fleche"></i>
+                  </a>
+                }
+              </div>
+            }
+
+            <div class="profil-groupe">
+              <div class="profil-langue">
+                <span class="profil-icone"><i class="bi bi-translate"></i></span>
+                <span class="profil-texte">{{ 'Langue' | t }}</span>
+                <dc-langue />
+              </div>
+            </div>
+
+            <div class="profil-pied">
+              <button class="profil-sortie" role="menuitem" (click)="deconnecter()"><i class="bi bi-box-arrow-right"></i> {{ 'Se déconnecter' | t }}</button>
+            </div>
           </div>
         }
       </div>
@@ -127,8 +160,9 @@
   </div>
 </header>
 
-@if (menuOuvert() || panneau()) {
-  <div class="menu-overlay" (click)="fermerTout()"></div>
+@if (menuOuvert() || panneau() || navMobile()) {
+  <!-- Clic à côté : ferme les menus ; sur téléphone, la page est assombrie sous le menu ☰ -->
+  <div class="menu-overlay" [class.sombre]="navMobile()" (click)="fermerTout()"></div>
 }
 
 <main>

@@ -11,6 +11,12 @@
   --bc-accent-light: #e1f1f2;
   --bc-accent-soft: #f0f8f9;
   --bc-select: #dceff0;
+  /* Dégradé des bandeaux (Accueil, Tableau de bord, Profil) */
+  --bc-accent-deep: #0d3b3e;
+  --bc-accent-dark: #125c60;
+  --bc-accent-bright: #1a7a7e;
+  /* Toutes ces variables « accent » sont recalculées depuis la couleur choisie
+     dans Paramètres de l'application (core/couleur.ts) */
 
   /* Neutres Fluent */
   --bc-appbar: #1f1f1f;

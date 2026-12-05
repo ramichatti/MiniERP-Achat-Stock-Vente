@@ -2,7 +2,7 @@
   <div class="bc-head">
     <div class="bc-crumb">{{ 'Finances' | t }}</div>
     <div class="bc-title">
-      <h1>{{ 'Charges' | t }}</h1>
+      <h1>{{ 'Salaires et charges' | t }}</h1>
       <span class="bc-count">{{ libelleMois() }}</span>
     </div>
   </div>
@@ -141,7 +141,7 @@
         <dc-factbox titre="Calcul du salaire">
           <div class="small text-muted" style="padding: 4px 0">
             <div>{{ 'Le prix vendeur est fixé à l’achat et masqué au client pendant la vente.' | t }}</div>
-            <div class="mt-1">{{ 'Exemple : prix vendeur 100 DT, vendu 120 DT, commission 10 % → salaire 2 DT.' | t }}</div>
+            <div class="mt-1">{{ 'Exemple : prix vendeur 100 {d}, vendu 120 {d}, commission 10 % → salaire 2 {d}.' | t: { d: symbole } }}</div>
             <div class="mt-1">{{ 'Le pourcentage de chaque employé se modifie dans la colonne « Commission (%) ».' | t }}</div>
           </div>
         </dc-factbox>
@@ -168,9 +168,9 @@
       </div>
     </div>
     <div class="bc-field">
-      <span class="lbl">{{ 'Montant (DT)' | t }} <span class="req">*</span></span>
+      <span class="lbl">{{ 'Montant ({d})' | t: { d: symbole } }} <span class="req">*</span></span>
       <div class="val">
-        <input class="input num" type="number" min="0" step="0.001" formControlName="montant" [attr.aria-label]="'Montant (DT)' | t" />
+        <input class="input num" type="number" min="0" step="0.001" formControlName="montant" [attr.aria-label]="'Montant ({d})' | t: { d: symbole }" />
         @if (form.controls.montant.touched && form.controls.montant.invalid) { <div class="field-error">{{ 'Le montant doit être supérieur à 0' | t }}</div> }
       </div>
     </div>
