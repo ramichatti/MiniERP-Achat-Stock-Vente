@@ -19,8 +19,9 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.ZoneId;
+import java.util.Locale;
 
-/** Gestion de l'identité de l'application : nom, description, logo et coordonnées (Administration). */
+/** Gestion de l'identité de l'application : nom, description, logo, coordonnées, devise et couleur (Administration). */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -28,6 +29,12 @@ public class ApplicationService {
 
     /** Taille maximale (côté le plus long) du logo stocké. */
     private static final int TAILLE_LOGO = 384;
+
+    /** Devise d'affichage par défaut : dinar tunisien. */
+    public static final String DEVISE_PAR_DEFAUT = "TND";
+
+    /** Couleur principale par défaut : sarcelle. */
+    public static final String COULEUR_PAR_DEFAUT = "#00777f";
 
     private final ParametreApplicationRepository repository;
     private final SocieteProperties societe;
@@ -43,6 +50,10 @@ public class ApplicationService {
         p.setMatriculeFiscal(majuscules(Textes.normaliser(request.matriculeFiscal())));
         p.setEmail(Textes.normaliser(request.email()));
         p.setTelephone(Textes.normaliser(request.telephone()));
+        String devise = Textes.normaliser(request.devise());
+        p.setDevise(devise == null ? DEVISE_PAR_DEFAUT : devise);
+        String couleur = Textes.normaliser(request.couleur());
+        p.setCouleur(couleur == null ? COULEUR_PAR_DEFAUT : couleur.toLowerCase(Locale.ROOT));
         return versReponse(repository.saveAndFlush(p));
     }
 
@@ -92,6 +103,8 @@ public class ApplicationService {
             p.setMatriculeFiscal(societe.matriculeFiscal());
             p.setEmail(societe.email());
             p.setTelephone(societe.telephone());
+            p.setDevise(DEVISE_PAR_DEFAUT);
+            p.setCouleur(COULEUR_PAR_DEFAUT);
             return repository.saveAndFlush(p);
         });
     }
@@ -99,7 +112,9 @@ public class ApplicationService {
     private ApplicationResponse versReponse(ParametreApplication p) {
         long version = p.getUpdatedAt() == null ? 0
                 : p.getUpdatedAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        return new ApplicationResponse(p.getNom(), p.getSlogan(), p.getLogo() != null, version);
+        String devise = p.getDevise() == null ? DEVISE_PAR_DEFAUT : p.getDevise();
+        String couleur = p.getCouleur() == null ? COULEUR_PAR_DEFAUT : p.getCouleur();
+        return new ApplicationResponse(p.getNom(), p.getSlogan(), p.getLogo() != null, version, devise, couleur);
     }
 
     private static String majuscules(String texte) {

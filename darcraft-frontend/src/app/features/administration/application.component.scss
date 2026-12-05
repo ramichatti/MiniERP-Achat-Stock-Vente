@@ -1,0 +1,942 @@
+// Paramètres de l'application : cartes de saisie à gauche, aperçu en direct à droite.
+$bord: #e1dfdd;
+
+.parametres {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 28px 96px;
+}
+
+.mono {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+}
+
+/* ---------------------------------------------------------------- En-tête */
+.entete {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.fil {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--bc-accent);
+}
+
+.entete h1 {
+  margin: 4px 0 4px;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--bc-text);
+}
+
+.entete p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--bc-muted);
+}
+
+.entete-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.btn {
+  height: 36px;
+  border-radius: 6px;
+}
+
+/* ---------------------------------------------------------------- Grille et cartes */
+.grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.colonne {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// L'aperçu reste visible pendant le défilement
+.apercus {
+  position: sticky;
+  top: calc(var(--bc-appbar-h) + 16px);
+}
+
+.carte {
+  padding: 20px 22px 22px;
+  border: 1px solid $bord;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.carte-tete {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.carte-icone {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bc-accent-light);
+  color: var(--bc-accent);
+  font-size: 19px;
+}
+
+.carte-tete h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bc-text);
+}
+
+.carte-tete p {
+  margin: 1px 0 0;
+  font-size: 12.5px;
+  color: var(--bc-muted);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--bc-muted);
+}
+
+.note .bi {
+  margin-top: 1px;
+}
+
+/* ---------------------------------------------------------------- Champs */
+.champs {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.champs.deux {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.champ.large {
+  grid-column: 1 / -1;
+}
+
+.champ label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bc-text-2);
+}
+
+.req {
+  color: var(--bc-red-bar);
+}
+
+.champ .input {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 6px;
+}
+
+.champ textarea.input {
+  height: auto;
+  min-height: 78px;
+  padding: 8px 12px;
+  resize: vertical;
+}
+
+.saisie-icone {
+  position: relative;
+}
+
+.saisie-icone > .bi {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--bc-muted-2);
+  font-size: 15px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.saisie-icone .input {
+  padding-left: 36px;
+}
+
+.sous-champ {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.aide {
+  color: var(--bc-muted);
+}
+
+.compteur {
+  flex-shrink: 0;
+  color: var(--bc-muted-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- Identité : logo + champs */
+.identite {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.logo-bloc {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 160px;
+}
+
+// Damier : montre la transparence du logo ; tout le carré est cliquable et accepte le glisser-déposer
+.logo-zone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+  overflow: hidden;
+  padding: 0;
+  border: 2px dashed #c8c6c4;
+  border-radius: 12px;
+  background: repeating-conic-gradient(#f3f2f1 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.logo-voile {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: color-mix(in srgb, var(--bc-accent-deep) 72%, transparent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.logo-voile .bi {
+  font-size: 24px;
+}
+
+.logo-zone:hover,
+.logo-zone:focus-visible,
+.logo-zone.survol {
+  border-color: var(--bc-accent);
+}
+
+.logo-zone:hover .logo-voile,
+.logo-zone:focus-visible .logo-voile,
+.logo-zone.survol .logo-voile,
+.logo-zone.envoi .logo-voile {
+  opacity: 1;
+}
+
+.logo-zone:focus-visible {
+  outline: 2px solid var(--bc-accent);
+  outline-offset: 2px;
+}
+
+.rond-chargement {
+  width: 22px;
+  height: 22px;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: tourne 0.8s linear infinite;
+}
+
+@keyframes tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pastille {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #edebe9;
+  color: var(--bc-text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pastille.perso {
+  background: var(--bc-accent-light);
+  color: var(--bc-accent-hover);
+}
+
+.lien-discret {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bc-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.lien-discret:hover {
+  background: var(--bc-hover);
+  color: var(--bc-red);
+}
+
+/* ---------------------------------------------------------------- Devise : cartes à choix unique */
+.devises {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.devise {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid $bord;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+// Bouton radio invisible mais toujours accessible au clavier
+.devise input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.devise:hover {
+  border-color: var(--bc-accent);
+}
+
+// Contour seulement au clavier (pas après un clic)
+.devise:has(input:focus-visible) {
+  outline: 2px solid var(--bc-accent);
+  outline-offset: 1px;
+}
+
+.devise-symbole {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bc-bg-2);
+  color: var(--bc-text-2);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.devise-texte {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.devise-texte strong {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bc-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.devise-texte small {
+  font-size: 12px;
+  color: var(--bc-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.defaut {
+  position: absolute;
+  top: -8px;
+  left: 12px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--bc-accent);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.devise-coche {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--bc-accent);
+  font-size: 15px;
+  opacity: 0;
+}
+
+.devise.choisie {
+  border-color: var(--bc-accent);
+  background: var(--bc-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--bc-accent);
+}
+
+.devise.choisie .devise-symbole {
+  background: var(--bc-accent);
+  color: #fff;
+}
+
+.devise.choisie .devise-coche {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- Couleur : pastilles à choix unique */
+.teintes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.teinte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 6px 10px;
+  border: 1px solid $bord;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+// Bouton radio (ou sélecteur de couleur) invisible mais accessible au clavier
+.teinte input {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.teinte:hover {
+  border-color: var(--bc-muted-2);
+}
+
+.teinte:has(input:focus-visible) {
+  outline: 2px solid var(--bc-text);
+  outline-offset: 1px;
+}
+
+.teinte-rond {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 18px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s ease;
+}
+
+.teinte:hover .teinte-rond {
+  transform: scale(1.06);
+}
+
+.teinte-rond .bi-check-lg {
+  opacity: 0;
+}
+
+.teinte-nom {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--bc-text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.teinte .defaut {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+// Couleur choisie : contour foncé et coche blanche dans la pastille
+.teinte.choisie {
+  border-color: var(--bc-text);
+  box-shadow: inset 0 0 0 1px var(--bc-text);
+}
+
+.teinte.choisie .teinte-nom {
+  font-weight: 600;
+  color: var(--bc-text);
+}
+
+.teinte.choisie .bi-check-lg {
+  opacity: 1;
+}
+
+// Autre couleur : cercle arc-en-ciel tant qu'aucune couleur personnalisée n'est choisie
+.teinte.perso .teinte-rond {
+  background: conic-gradient(#e74c3c, #f1c40f, #2ecc71, #1abc9c, #3498db, #9b59b6, #e74c3c);
+}
+
+.teinte.perso .bi-eyedropper {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--bc-text-2);
+  font-size: 12px;
+}
+
+.teinte-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--bc-muted);
+}
+
+.teinte-echantillon {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.teinte-code code {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  color: var(--bc-text);
+}
+
+.teinte-code .lien-discret {
+  margin-left: auto;
+}
+
+/* ---------------------------------------------------------------- Aperçu en direct */
+.apercu-titre {
+  margin: 16px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bc-muted-2);
+}
+
+.carte-tete + .apercu-titre {
+  margin-top: 0;
+}
+
+// Bandeau de l'accueil (même dégradé que la vraie page)
+.apercu-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--bc-accent-deep) 0%, var(--bc-accent-dark) 55%, var(--bc-accent-bright) 100%);
+  color: #fff;
+}
+
+.apercu-hero::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  bottom: -70px;
+  width: 160px;
+  height: 160px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+}
+
+.apercu-hero-texte {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.apercu-hero-texte small {
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.apercu-hero-texte strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.apercu-hero-logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+// Boutons et lien (classes globales de l'application)
+.apercu-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.apercu-boutons .btn {
+  pointer-events: none;
+}
+
+.apercu-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bc-accent-light);
+  color: var(--bc-accent-hover);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+// Onglet du navigateur
+.apercu-onglet {
+  padding: 8px 10px 0;
+  border-radius: 8px 8px 0 0;
+  background: #dfe3e8;
+}
+
+.onglet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px 8px 0 0;
+  background: #fff;
+  font-size: 12.5px;
+  color: var(--bc-text-2);
+}
+
+.onglet > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.onglet .bi {
+  color: var(--bc-muted-2);
+}
+
+// Barre de navigation (blanche, comme la vraie)
+.apercu-barre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px solid $bord;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.apercu-barre strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.apercu-barre .sep {
+  flex-shrink: 0;
+  width: 1px;
+  height: 20px;
+  background: $bord;
+}
+
+// Menus en pastilles, comme la vraie barre
+.apercu-barre .menu {
+  position: relative;
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 6px;
+  color: var(--bc-text-2);
+}
+
+.apercu-barre .menu.actif {
+  background: var(--bc-accent-light);
+  color: var(--bc-accent-hover);
+  font-weight: 600;
+}
+
+.apercu-barre .menu.actif::after {
+  content: '';
+  position: absolute;
+  right: 9px;
+  bottom: -9px;
+  left: 9px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--bc-accent);
+}
+
+// En-tête de facture
+.apercu-facture {
+  border: 1px solid $bord;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.facture-haut {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--bc-border-2);
+}
+
+.facture-boutique {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  color: var(--bc-muted);
+  overflow-wrap: anywhere;
+}
+
+.facture-boutique strong {
+  font-size: 13.5px;
+  color: var(--bc-text);
+}
+
+.facture-num {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--bc-muted);
+}
+
+.facture-num strong {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--bc-accent);
+}
+
+.facture-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--bc-bg-2);
+  border-radius: 0 0 8px 8px;
+  font-size: 13px;
+}
+
+.facture-total strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- Barre flottante (modifications) */
+.barre-modifs {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 18px;
+  border-radius: 12px;
+  background: #1f1f1f;
+  color: #fff;
+  font-size: 13.5px;
+  box-shadow: var(--bc-shadow-64);
+  transform: translateX(-50%);
+  animation: monte 0.18s ease;
+}
+
+.barre-modifs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.barre-modifs .btn:not(.btn-primary) {
+  border-color: #605e5c;
+  background: transparent;
+  color: #fff;
+}
+
+.barre-modifs .btn:not(.btn-primary):hover {
+  background: #323130;
+}
+
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+/* ---------------------------------------------------------------- Responsive */
+@media (max-width: 1100px) {
+  .devises {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1280px) {
+  .teintes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .apercus {
+    position: static;
+  }
+}
+
+@media (max-width: 700px) {
+  .parametres {
+    padding: 16px 14px 110px;
+  }
+
+  .entete {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .entete h1 {
+    font-size: 22px;
+  }
+
+  .identite {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .identite .champs {
+    align-self: stretch;
+  }
+
+  .champs.deux,
+  .devises {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .teintes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .carte {
+    padding: 16px;
+  }
+
+  .barre-modifs {
+    right: 12px;
+    left: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    transform: none;
+  }
+
+  .barre-modifs > span {
+    flex-basis: 100%;
+  }
+
+  @keyframes monte {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-zone,
+  .logo-voile,
+  .devise,
+  .barre-modifs,
+  .rond-chargement {
+    transition: none;
+    animation: none;
+  }
+}

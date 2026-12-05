@@ -1,0 +1,274 @@
+@let v = valeurs();
+@let d = deviseChoisie();
+<div class="parametres">
+  <!-- ================= En-tête ================= -->
+  <header class="entete">
+    <div class="entete-texte">
+      <span class="fil">{{ 'Administration' | t }}</span>
+      <h1>{{ 'Paramètres de l’application' | t }}</h1>
+      <p>{{ 'Logo, nom, description, couleur, devise et coordonnées affichés dans l’application et imprimés sur les factures' | t }}</p>
+    </div>
+    <div class="entete-actions">
+      @if (modifie()) {
+        <button class="btn" type="button" (click)="annuler()">{{ 'Annuler' | t }}</button>
+      }
+      <button class="btn btn-primary" type="submit" form="form-application" [disabled]="enregistrement() || !modifie()">
+        <i class="bi bi-check2"></i> {{ (enregistrement() ? 'Enregistrement…' : 'Enregistrer') | t }}
+      </button>
+    </div>
+  </header>
+
+  <div class="grille">
+    <form class="colonne" [formGroup]="form" (ngSubmit)="enregistrer()" id="form-application" novalidate>
+      <!-- ================= Identité : logo, nom, description ================= -->
+      <section class="carte">
+        <header class="carte-tete">
+          <span class="carte-icone"><i class="bi bi-shop"></i></span>
+          <div>
+            <h2>{{ 'Identité de la boutique' | t }}</h2>
+            <p>{{ 'Logo, nom et description' | t }}</p>
+          </div>
+        </header>
+
+        <div class="identite">
+          <!-- Logo : clic ou glisser-déposer -->
+          <div class="logo-bloc">
+            <button type="button" class="logo-zone" [class.survol]="survol()" [class.envoi]="envoi()"
+              [title]="'Cliquez ou glissez une image ici' | t" (click)="choisirFichier()"
+              (dragover)="$event.preventDefault(); survol.set(true)" (dragleave)="survol.set(false)" (drop)="deposer($event)">
+              <dc-logo [taille]="112" />
+              <span class="logo-voile">
+                @if (envoi()) {
+                  <span class="rond-chargement" aria-hidden="true"></span>{{ 'Envoi…' | t }}
+                } @else {
+                  <i class="bi bi-cloud-arrow-up"></i>{{ 'Changer le logo' | t }}
+                }
+              </span>
+            </button>
+            <span class="pastille" [class.perso]="app.config().logoPersonnalise">
+              {{ (app.config().logoPersonnalise ? 'Logo personnalisé' : 'Logo par défaut') | t }}
+            </span>
+            @if (app.config().logoPersonnalise) {
+              <button type="button" class="lien-discret" (click)="retablirLogo()" [disabled]="envoi()">
+                <i class="bi bi-arrow-counterclockwise"></i> {{ 'Logo par défaut' | t }}
+              </button>
+            }
+            <input #fichier type="file" accept="image/png,image/jpeg,image/gif" hidden (change)="envoyer($event)" />
+          </div>
+
+          <div class="champs">
+            <div class="champ">
+              <label for="app-nom">{{ 'Nom de l’application' | t }} <span class="req">*</span></label>
+              <input id="app-nom" class="input" formControlName="nom" maxlength="60" [placeholder]="'ex : Entreprise Name' | t" />
+              <div class="sous-champ">
+                @if (form.controls.nom.touched && form.controls.nom.invalid) {
+                  <span class="field-error">{{ 'Le nom est obligatoire' | t }}</span>
+                } @else {
+                  <span class="aide">{{ 'Barre de navigation, page de connexion et onglet du navigateur' | t }}</span>
+                }
+                <span class="compteur">{{ v.nom?.length ?? 0 }}/60</span>
+              </div>
+            </div>
+            <div class="champ">
+              <label for="app-description">{{ 'Description' | t }}</label>
+              <textarea id="app-description" class="input" formControlName="slogan" maxlength="150" rows="3"
+                [placeholder]="'ex : Boutique d’artisanat tunisien, Médina de Tunis' | t"></textarea>
+              <div class="sous-champ">
+                <span class="aide">{{ 'Imprimée sous le nom, en en-tête des factures' | t }}</span>
+                <span class="compteur">{{ v.slogan?.length ?? 0 }}/150</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note"><i class="bi bi-info-circle"></i> {{ 'Logo : PNG, JPEG ou GIF, 5 Mo maximum, redimensionné automatiquement. Un PNG à fond transparent donne le meilleur rendu.' | t }}</p>
+      </section>
+
+      <!-- ================= Couleur principale de l'application ================= -->
+      <section class="carte">
+        <header class="carte-tete">
+          <span class="carte-icone"><i class="bi bi-palette"></i></span>
+          <div>
+            <h2>{{ 'Couleur de l’application' | t }}</h2>
+            <p>{{ 'Boutons, liens, menus, bandeaux et graphiques' | t }}</p>
+          </div>
+        </header>
+        <div class="teintes" role="radiogroup" [attr.aria-label]="'Couleur de l’application' | t">
+          @for (c of couleurs; track c.code) {
+            <label class="teinte" [class.choisie]="couleurChoisie() === c.code">
+              <input type="radio" formControlName="couleur" [value]="c.code" />
+              <span class="teinte-rond" [style.background]="c.code"><i class="bi bi-check-lg"></i></span>
+              <span class="teinte-nom">{{ c.libelle | t }}</span>
+              @if (c.code === couleurParDefaut) { <span class="defaut">{{ 'par défaut' | t }}</span> }
+            </label>
+          }
+          <!-- Autre couleur : sélecteur du navigateur (passe par choisirCouleur pour décocher les pastilles) -->
+          <label class="teinte perso" [class.choisie]="personnalisee()" [title]="'Choisir une autre couleur' | t">
+            <input type="color" [value]="couleurChoisie()" (input)="choisirCouleur($any($event.target).value)" />
+            <span class="teinte-rond" [style.background]="personnalisee() ? couleurChoisie() : null">
+              <i class="bi" [class.bi-check-lg]="personnalisee()" [class.bi-eyedropper]="!personnalisee()"></i>
+            </span>
+            <span class="teinte-nom">{{ 'Personnalisée' | t }}</span>
+          </label>
+        </div>
+        <div class="teinte-code">
+          <span class="teinte-echantillon" [style.background]="couleurChoisie()"></span>
+          <code>{{ couleurChoisie() }}</code>
+          @if (couleurChoisie() !== couleurParDefaut) {
+            <button type="button" class="lien-discret" (click)="choisirCouleur(couleurParDefaut)">
+              <i class="bi bi-arrow-counterclockwise"></i> {{ 'Couleur par défaut' | t }}
+            </button>
+          }
+        </div>
+        @if (form.controls.couleur.hasError('illisible')) {
+          <div class="field-error">{{ 'Couleur trop claire : le texte blanc des boutons serait peu lisible. Choisissez une couleur plus foncée.' | t }}</div>
+        }
+        <p class="note"><i class="bi bi-info-circle"></i> {{ 'La couleur s’applique à toute l’application, pour tous les utilisateurs, dès l’enregistrement.' | t }}</p>
+      </section>
+
+      <!-- ================= Coordonnées imprimées sur les factures ================= -->
+      <section class="carte">
+        <header class="carte-tete">
+          <span class="carte-icone"><i class="bi bi-receipt"></i></span>
+          <div>
+            <h2>{{ 'Coordonnées (factures)' | t }}</h2>
+            <p>{{ 'Imprimées en en-tête des factures ; un champ vide n’est pas imprimé' | t }}</p>
+          </div>
+        </header>
+        <div class="champs deux">
+          <div class="champ">
+            <label for="app-mf">{{ 'Matricule fiscal' | t }}</label>
+            <div class="saisie-icone">
+              <i class="bi bi-upc"></i>
+              <input id="app-mf" class="input mono" formControlName="matriculeFiscal" maxlength="30" [placeholder]="'1234567/A/M/000' | t" />
+            </div>
+            @if (form.controls.matriculeFiscal.touched && form.controls.matriculeFiscal.invalid) { <div class="field-error">{{ 'Format : 1234567/A/M/000' | t }}</div> }
+          </div>
+          <div class="champ">
+            <label for="app-tel">{{ 'Téléphone' | t }}</label>
+            <div class="saisie-icone">
+              <i class="bi bi-telephone"></i>
+              <input id="app-tel" class="input" type="tel" formControlName="telephone" maxlength="20" [placeholder]="'ex : +216 71 000 000' | t" />
+            </div>
+            @if (form.controls.telephone.touched && form.controls.telephone.invalid) { <div class="field-error">{{ 'Numéro de téléphone invalide' | t }}</div> }
+          </div>
+          <div class="champ large">
+            <label for="app-email">{{ 'Email' | t }}</label>
+            <div class="saisie-icone">
+              <i class="bi bi-envelope"></i>
+              <input id="app-email" class="input" type="email" formControlName="email" maxlength="120" [placeholder]="'ex : contact@boutique.tn' | t" />
+            </div>
+            @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">{{ 'Email invalide' | t }}</div> }
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Devise (TND par défaut) ================= -->
+      <section class="carte">
+        <header class="carte-tete">
+          <span class="carte-icone"><i class="bi bi-cash-coin"></i></span>
+          <div>
+            <h2>{{ 'Devise' | t }}</h2>
+            <p>{{ 'Symbole et décimales de tous les montants affichés' | t }}</p>
+          </div>
+        </header>
+        <div class="devises" role="radiogroup" [attr.aria-label]="'Devise' | t">
+          @for (x of devises; track x.code) {
+            <label class="devise" [class.choisie]="v.devise === x.code">
+              <input type="radio" formControlName="devise" [value]="x.code" />
+              <span class="devise-symbole">{{ x.symbole }}</span>
+              <span class="devise-texte">
+                <strong>{{ x.libelle | t }}</strong>
+                <small>{{ x.code }} · {{ exemple(x) }}</small>
+              </span>
+              @if (x.code === deviseParDefaut) { <span class="defaut">{{ 'par défaut' | t }}</span> }
+              <i class="bi bi-check-circle-fill devise-coche" aria-hidden="true"></i>
+            </label>
+          }
+        </div>
+        <p class="note"><i class="bi bi-info-circle"></i> {{ 'Les montants enregistrés ne sont pas convertis ; l’application se recharge après un changement de devise.' | t }}</p>
+      </section>
+    </form>
+
+    <!-- ================= Aperçu en direct ================= -->
+    <!-- La colonne d'aperçu reçoit la palette de la couleur choisie -->
+    <aside class="colonne apercus" [style]="styleApercu()">
+      <section class="carte">
+        <header class="carte-tete">
+          <span class="carte-icone"><i class="bi bi-eye"></i></span>
+          <div>
+            <h2>{{ 'Aperçu en direct' | t }}</h2>
+            <p>{{ 'Mis à jour pendant la saisie' | t }}</p>
+          </div>
+        </header>
+
+        <!-- Bandeau de l'accueil et boutons : couleur choisie -->
+        <div class="apercu-titre">{{ 'Bandeau de l’accueil' | t }}</div>
+        <div class="apercu-hero">
+          <div class="apercu-hero-texte">
+            <small>{{ 'Accueil' | t }} · {{ v.nom || app.nom() }}</small>
+            <strong>{{ 'Bonjour' | t }}, {{ auth.utilisateur()?.prenom }}</strong>
+          </div>
+          <span class="apercu-hero-logo"><dc-logo [taille]="30" /></span>
+        </div>
+
+        <div class="apercu-titre">{{ 'Boutons et liens' | t }}</div>
+        <div class="apercu-boutons" aria-hidden="true">
+          <span class="btn btn-primary"><i class="bi bi-check2"></i> {{ 'Enregistrer' | t }}</span>
+          <span class="btn">{{ 'Annuler' | t }}</span>
+          <span class="apercu-lien">{{ 'Tout voir' | t }} <i class="bi bi-arrow-right"></i></span>
+        </div>
+
+        <!-- Onglet du navigateur -->
+        <div class="apercu-titre">{{ 'Onglet du navigateur' | t }}</div>
+        <div class="apercu-onglet">
+          <span class="onglet"><dc-logo [taille]="16" /><span>{{ 'Accueil' | t }} · {{ v.nom || app.nom() }}</span><i class="bi bi-x"></i></span>
+        </div>
+
+        <!-- Barre de navigation -->
+        <div class="apercu-titre">{{ 'Barre de navigation' | t }}</div>
+        <div class="apercu-barre">
+          <dc-logo [taille]="26" />
+          <strong>{{ v.nom || app.nom() }}</strong>
+          <span class="sep"></span>
+          <span class="menu actif">{{ 'Accueil' | t }}</span>
+          <span class="menu">{{ 'Ventes' | t }}</span>
+          <span class="menu">{{ 'Achats' | t }}</span>
+        </div>
+
+        <!-- En-tête de facture -->
+        <div class="apercu-titre">{{ 'En-tête des factures' | t }}</div>
+        <div class="apercu-facture">
+          <div class="facture-haut">
+            <dc-logo [taille]="44" />
+            <div class="facture-boutique">
+              <strong>{{ v.nom || app.nom() }}</strong>
+              @if (v.slogan) { <span>{{ v.slogan }}</span> }
+              @if (v.matriculeFiscal) { <span>{{ 'MF' | t }} : {{ v.matriculeFiscal }}</span> }
+              @if (v.telephone || v.email) {
+                <span>
+                  @if (v.telephone) { {{ 'Tél.' | t }} {{ v.telephone }} }
+                  @if (v.telephone && v.email) { · }
+                  {{ v.email }}
+                </span>
+              }
+            </div>
+            <div class="facture-num">
+              <strong>{{ 'FACTURE' | t }}</strong>
+              <span>FAC-2026-0001</span>
+            </div>
+          </div>
+          <div class="facture-total"><span>{{ 'Montant total' | t }}</span><strong>{{ exemple(d) }}</strong></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Barre flottante : modifications non enregistrées -->
+  @if (modifie()) {
+    <div class="barre-modifs" role="status">
+      <span><i class="bi bi-pencil-square"></i> {{ 'Modifications non enregistrées' | t }}</span>
+      <button class="btn" type="button" (click)="annuler()">{{ 'Annuler' | t }}</button>
+      <button class="btn btn-primary" type="submit" form="form-application" [disabled]="enregistrement()"><i class="bi bi-check2"></i> {{ 'Enregistrer' | t }}</button>
+    </div>
+  }
+</div>

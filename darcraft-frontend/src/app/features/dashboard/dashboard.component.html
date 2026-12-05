@@ -1,83 +1,107 @@
 <div class="db">
-  <!-- ================= En-tête : titre et salutation ================= -->
-  <header class="entete">
-    <h1>{{ 'Tableau de bord' | t }}</h1>
-    <p class="salut">{{ salutation }}, {{ auth.utilisateur()?.prenom }} · {{ aujourdhui | date: 'EEEE d MMMM y' }}</p>
-  </header>
+  <!-- ================= Bandeau (même style que l'Accueil) ================= -->
+  <section class="hero">
+    <div class="hero-texte">
+      <span class="hero-sur">{{ 'Tableau de bord' | t }} · {{ app.nom() }}</span>
+      <h1>{{ salutation }}, {{ auth.utilisateur()?.prenom }}</h1>
+    </div>
+    <div class="hero-logo" aria-hidden="true">
+      <dc-logo [taille]="68" />
+    </div>
+  </section>
 
   @if (chargement() && !data()) { <div class="loading-bar"></div> }
 
   @if (data(); as d) {
-    <!-- ================= Indicateurs (tuiles) ================= -->
-    <h2 class="section">{{ 'Activités' | t }}</h2>
+    <!-- ================= Indicateurs (cartes colorées par domaine) ================= -->
+    <header class="titre-section">
+      <h2>{{ 'Activités' | t }}</h2>
+      <p>{{ 'Indicateurs de {mois}' | t: { mois: moisCourant } }}</p>
+    </header>
+
     <section class="tuiles">
-      <a class="tuile" routerLink="/ventes" [queryParams]="{ periode: '30j' }">
-        <span class="tuile-label">{{ 'Ventes du mois' | t }}</span>
-        <span class="tuile-valeur">{{ dt(d.chiffreAffairesMois) }} <small>{{ 'DT' | t }}</small></span>
+      <a class="tuile vente" routerLink="/ventes" [queryParams]="{ periode: '30j' }">
+        <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-graph-up-arrow"></i></span>{{ 'Ventes du mois' | t }}</span>
+        <span class="tuile-valeur">{{ dt(d.chiffreAffairesMois) }} <small>{{ symbole }}</small></span>
         <span class="tuile-detail">
           @let e = evolution();
           @if (e !== null) {
-            <span [class.hausse]="e >= 0" [class.baisse]="e < 0">{{ e >= 0 ? '▲' : '▼' }} {{ pct(e) }} %</span>
+            <span class="tendance" [class.hausse]="e >= 0" [class.baisse]="e < 0">{{ e >= 0 ? '▲' : '▼' }} {{ pct(e) }} %</span>
             {{ 'vs {mois}' | t: { mois: moisPrecedent } }}
           } @else {
             {{ '{n} vente(s) ce mois' | t: { n: d.ventesMois } }}
           }
         </span>
+        <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile" routerLink="/achats" [queryParams]="{ periode: 'mois' }">
-        <span class="tuile-label">{{ 'Achats du mois' | t }}</span>
-        <span class="tuile-valeur">{{ dt(d.achatsMois) }} <small>{{ 'DT' | t }}</small></span>
+      <a class="tuile achat" routerLink="/achats" [queryParams]="{ periode: 'mois' }">
+        <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-bag"></i></span>{{ 'Achats du mois' | t }}</span>
+        <span class="tuile-valeur">{{ dt(d.achatsMois) }} <small>{{ symbole }}</small></span>
         <span class="tuile-detail">{{ '{n} facture(s)' | t: { n: d.nombreAchatsMois } }} · {{ '+{n} pièces' | t: { n: d.entreesMois } }}</span>
+        <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <div class="tuile" [title]="'Gain net = ventes − achats' | t">
-        <span class="tuile-label">{{ 'Gain net du mois' | t }}</span>
-        <span class="tuile-valeur" [class.baisse]="gainMois() < 0" [class.hausse]="gainMois() > 0">{{ signe(gainMois()) }} <small>{{ 'DT' | t }}</small></span>
+      <div class="tuile" [class.catalogue]="gainMois() >= 0" [class.alerte]="gainMois() < 0" [title]="'Gain net = ventes − achats' | t">
+        <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-wallet2"></i></span>{{ 'Gain net du mois' | t }}</span>
+        <span class="tuile-valeur" [class.baisse]="gainMois() < 0" [class.hausse]="gainMois() > 0">{{ signe(gainMois()) }} <small>{{ symbole }}</small></span>
         <span class="tuile-detail">{{ 'Ventes − Achats' | t }}</span>
       </div>
 
-      <a class="tuile" routerLink="/ventes" [queryParams]="{ periode: 'jour' }">
-        <span class="tuile-label">{{ 'Ventes du jour' | t }}</span>
+      <a class="tuile vente" routerLink="/ventes" [queryParams]="{ periode: 'jour' }">
+        <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-calendar-check"></i></span>{{ 'Ventes du jour' | t }}</span>
         <span class="tuile-valeur">{{ d.ventesJour }} <small>{{ 'vente(s)' | t }}</small></span>
         <span class="tuile-detail">{{ d.chiffreAffairesJour | tnd }}</span>
+        <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile" routerLink="/charges">
-        <span class="tuile-label">{{ 'Charges du mois' | t }}</span>
+      <a class="tuile gestion" routerLink="/charges">
+        <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-cash-coin"></i></span>{{ 'Charges du mois' | t }}</span>
         @if (chargesMois(); as c) {
-          <span class="tuile-valeur">{{ dt(c.total) }} <small>{{ 'DT' | t }}</small></span>
+          <span class="tuile-valeur">{{ dt(c.total) }} <small>{{ symbole }}</small></span>
           <span class="tuile-detail">{{ 'Salaires' | t }} {{ dt(c.totalSalaires) }} · {{ 'Charges' | t }} {{ dt(c.totalCharges) }}</span>
         } @else {
           <span class="tuile-valeur">—</span>
           <span class="tuile-detail">&nbsp;</span>
         }
+        <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile" routerLink="/stock/mouvements" [queryParams]="{ type: 'SORTIE_CASSE' }" [class.attention]="piecesCassees() > 0">
-        <span class="tuile-label">{{ 'Casses du mois' | t }}</span>
+      <a class="tuile stock" routerLink="/stock/mouvements" [queryParams]="{ type: 'SORTIE_CASSE' }">
+        <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-exclamation-triangle"></i></span>{{ 'Casses du mois' | t }}</span>
         <span class="tuile-valeur">{{ piecesCassees() }} <small>{{ 'pièce(s)' | t }}</small></span>
         <span class="tuile-detail">{{ '{n} déclaration(s)' | t: { n: casses().length } }}</span>
+        <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile" routerLink="/stock">
-        <span class="tuile-label">{{ 'Valeur du stock' | t }}</span>
-        <span class="tuile-valeur">{{ dt(d.valeurStock) }} <small>{{ 'DT' | t }}</small></span>
+      <a class="tuile catalogue" routerLink="/stock">
+        <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-box-seam"></i></span>{{ 'Valeur du stock' | t }}</span>
+        <span class="tuile-valeur">{{ dt(d.valeurStock) }} <small>{{ symbole }}</small></span>
         <span class="tuile-detail">{{ '{n} articles' | t: { n: d.produitsActifs } }}</span>
+        <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile" routerLink="/stock" [queryParams]="{ vue: 'rupture' }" [class.alerte]="d.produitsEnRupture > 0">
-        <span class="tuile-label">{{ 'Articles en rupture' | t }}</span>
-        <span class="tuile-valeur">{{ d.produitsEnRupture }}</span>
+      <a class="tuile" [class.alerte]="d.produitsEnRupture > 0" [class.catalogue]="!d.produitsEnRupture" routerLink="/stock" [queryParams]="{ vue: 'rupture' }">
+        <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-cart-x"></i></span>{{ 'Articles en rupture' | t }}</span>
+        <span class="tuile-valeur" [class.baisse]="d.produitsEnRupture > 0">{{ d.produitsEnRupture }}</span>
         <span class="tuile-detail">{{ (d.produitsEnRupture ? 'Stock à 0 : à racheter' : 'aucune rupture') | t }}</span>
+        <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
     </section>
 
     <!-- ================= Graphique et bilan ================= -->
+    <header class="titre-section">
+      <h2>{{ 'Analyse' | t }}</h2>
+      <p>{{ 'Ventes, achats et bilan' | t }}</p>
+    </header>
+
     <div class="grille g-2-1">
-      <section class="carte">
+      <section class="carte vente">
         <header class="carte-tete">
-          <h2>{{ 'Ventes et achats' | t }} <span>· {{ '30 derniers jours' | t }}</span></h2>
+          <div class="carte-titre">
+            <span class="carte-icone"><i class="bi bi-bar-chart-line"></i></span>
+            <h2>{{ 'Ventes et achats' | t }} <span>· {{ '30 derniers jours' | t }}</span></h2>
+          </div>
           <div class="legende">
             <span><i class="pastille ventes"></i> {{ 'Ventes' | t }} {{ total30Jours() | tnd }}</span>
             <span><i class="pastille achats"></i> {{ 'Achats' | t }} {{ totalAchats30() | tnd }}</span>
@@ -86,9 +110,12 @@
         <div class="chart"><canvas #chartCa></canvas></div>
       </section>
 
-      <section class="carte">
+      <section class="carte gestion">
         <header class="carte-tete">
-          <h2>{{ 'Bilan' | t }}</h2>
+          <div class="carte-titre">
+            <span class="carte-icone"><i class="bi bi-calculator"></i></span>
+            <h2>{{ 'Bilan' | t }}</h2>
+          </div>
           <select class="periode" [value]="periode()" (change)="periode.set($any($event.target).value)" [attr.aria-label]="'Période' | t">
             @for (p of periodes; track p.id) {
               <option [value]="p.id">{{ p.libelle }}</option>
@@ -100,17 +127,18 @@
             <div><dt>{{ 'Ventes' | t }}</dt><dd>{{ b.ventes | tnd }}</dd></div>
             <div><dt>{{ 'Achats' | t }}</dt><dd>− {{ b.achats | tnd }}</dd></div>
             <div class="total" [class.baisse]="b.gain < 0" [class.hausse]="b.gain > 0">
-              <dt>{{ 'Gain net' | t }}</dt><dd>{{ signe(b.gain) }} {{ 'DT' | t }}</dd>
+              <dt>{{ 'Gain net' | t }}</dt><dd>{{ signe(b.gain) }} {{ symbole }}</dd>
             </div>
             <!-- Mois en cours : on retire aussi les salaires et les charges (page Charges) -->
             @if (periode() === 'mois' && chargesMois(); as c) {
               <div><dt>{{ 'Salaires et charges' | t }}</dt><dd>− {{ c.total | tnd }}</dd></div>
               <div class="total" [class.baisse]="c.resultat < 0" [class.hausse]="c.resultat > 0">
-                <dt>{{ 'Résultat du mois' | t }}</dt><dd>{{ signe(c.resultat) }} {{ 'DT' | t }}</dd>
+                <dt>{{ 'Résultat du mois' | t }}</dt><dd>{{ signe(c.resultat) }} {{ symbole }}</dd>
               </div>
             }
           </dl>
-          <p class="marge">
+          <p class="marge" [class.negative]="b.marge !== null && b.marge < 0">
+            <i class="bi bi-percent"></i>
             @if (b.marge !== null) {
               {{ 'Marge : {pct} % des ventes' | t: { pct: pct(b.marge) } }}@if (b.marge < 0) { ({{ 'perte' | t }}) }
             } @else {
@@ -122,11 +150,19 @@
     </div>
 
     <!-- ================= Listes ================= -->
+    <header class="titre-section">
+      <h2>{{ 'Activité récente' | t }}</h2>
+      <p>{{ 'Dernières opérations, meilleures ventes et alertes' | t }}</p>
+    </header>
+
     <div class="grille g-2">
-      <section class="carte">
+      <section class="carte vente">
         <header class="carte-tete">
-          <h2>{{ 'Dernières ventes' | t }}</h2>
-          <a routerLink="/ventes" class="lien">{{ 'Tout voir' | t }}</a>
+          <div class="carte-titre">
+            <span class="carte-icone"><i class="bi bi-receipt"></i></span>
+            <h2>{{ 'Dernières ventes' | t }}</h2>
+          </div>
+          <a routerLink="/ventes" class="lien">{{ 'Tout voir' | t }} <i class="bi bi-arrow-right"></i></a>
         </header>
         <table class="liste">
           <tbody>
@@ -134,20 +170,23 @@
               <tr>
                 <td><a [routerLink]="['/ventes', v.id]">{{ v.numero }}</a></td>
                 <td class="muted">{{ v.dateVente | date: 'dd/MM HH:mm' }}</td>
-                <td class="muted">{{ v.vendeur }}</td>
+                <td class="muted ellipsis secondaire">{{ v.vendeur }}</td>
                 <td class="num">{{ v.totalTTC | tnd: false }}</td>
               </tr>
             } @empty {
-              <tr><td class="vide">{{ 'Aucune vente.' | t }}</td></tr>
+              <tr><td class="vide"><i class="bi bi-inbox"></i> {{ 'Aucune vente.' | t }}</td></tr>
             }
           </tbody>
         </table>
       </section>
 
-      <section class="carte">
+      <section class="carte achat">
         <header class="carte-tete">
-          <h2>{{ 'Derniers achats' | t }}</h2>
-          <a routerLink="/achats" class="lien">{{ 'Tout voir' | t }}</a>
+          <div class="carte-titre">
+            <span class="carte-icone"><i class="bi bi-receipt-cutoff"></i></span>
+            <h2>{{ 'Derniers achats' | t }}</h2>
+          </div>
+          <a routerLink="/achats" class="lien">{{ 'Tout voir' | t }} <i class="bi bi-arrow-right"></i></a>
         </header>
         <table class="liste">
           <tbody>
@@ -155,62 +194,71 @@
               <tr>
                 <td><a [routerLink]="['/achats', c.id]">{{ c.numero }}</a></td>
                 <td class="muted">{{ c.dateAchat | date: 'dd/MM/yyyy' }}</td>
-                <td class="muted ellipsis">{{ c.fournisseurNom }}</td>
+                <td class="muted ellipsis secondaire">{{ c.fournisseurNom }}</td>
                 <td class="num">{{ c.montantTotal | tnd: false }}</td>
               </tr>
             } @empty {
-              <tr><td class="vide">{{ 'Aucun achat.' | t }}</td></tr>
+              <tr><td class="vide"><i class="bi bi-inbox"></i> {{ 'Aucun achat.' | t }}</td></tr>
             }
           </tbody>
         </table>
       </section>
 
-      <section class="carte">
+      <section class="carte catalogue">
         <header class="carte-tete">
-          <h2>{{ 'Meilleures ventes' | t }} <span>· {{ '30 derniers jours' | t }}</span></h2>
-          <a routerLink="/produits" class="lien">{{ 'Articles' | t }}</a>
+          <div class="carte-titre">
+            <span class="carte-icone"><i class="bi bi-trophy"></i></span>
+            <h2>{{ 'Meilleures ventes' | t }} <span>· {{ '30 derniers jours' | t }}</span></h2>
+          </div>
+          <a routerLink="/produits" class="lien">{{ 'Articles' | t }} <i class="bi bi-arrow-right"></i></a>
         </header>
         <table class="liste">
           <tbody>
-            @for (p of d.topProduits; track p.produitId) {
+            @for (p of d.topProduits; track p.produitId; let i = $index) {
               <tr>
-                <td class="ellipsis"><a routerLink="/produits" [queryParams]="{ q: p.designation }">{{ p.designation }}</a></td>
+                <td class="ellipsis"><span class="rang">{{ i + 1 }}</span><a routerLink="/produits" [queryParams]="{ q: p.designation }">{{ p.designation }}</a></td>
                 <td class="muted num">{{ '{n} vendu(s)' | t: { n: p.quantite } }}</td>
-                <td class="num">{{ dt(p.montant) }} {{ 'DT' | t }}</td>
+                <td class="num">{{ dt(p.montant) }} {{ symbole }}</td>
               </tr>
             } @empty {
-              <tr><td class="vide">{{ 'Aucune vente.' | t }}</td></tr>
+              <tr><td class="vide"><i class="bi bi-inbox"></i> {{ 'Aucune vente.' | t }}</td></tr>
             }
           </tbody>
         </table>
       </section>
 
-      <section class="carte">
+      <section class="carte" [class.alerte]="d.alertesStock.length" [class.catalogue]="!d.alertesStock.length">
         <header class="carte-tete">
-          <h2>{{ 'Articles en rupture' | t }}</h2>
-          <a routerLink="/a-commander" class="lien">{{ 'À commander' | t }}</a>
+          <div class="carte-titre">
+            <span class="carte-icone"><i class="bi bi-cart-x"></i></span>
+            <h2>{{ 'Articles en rupture' | t }}</h2>
+          </div>
+          <a routerLink="/a-commander" class="lien">{{ 'À commander' | t }} <i class="bi bi-arrow-right"></i></a>
         </header>
         <table class="liste">
           <tbody>
             @for (p of d.alertesStock; track p.id) {
               <tr>
                 <td class="ellipsis"><a routerLink="/produits" [queryParams]="{ q: p.sku }">{{ p.designation }}</a></td>
-                <td class="muted ellipsis">{{ p.fournisseurNom ?? '—' }}</td>
+                <td class="muted ellipsis secondaire">{{ p.fournisseurNom ?? '—' }}</td>
                 <td class="num">
-                  <a routerLink="/achats/nouveau" [queryParams]="p.fournisseurId ? { fournisseur: p.fournisseurId } : {}">{{ 'Acheter' | t }}</a>
+                  <a class="acheter" routerLink="/achats/nouveau" [queryParams]="p.fournisseurId ? { fournisseur: p.fournisseurId } : {}"><i class="bi bi-bag-plus"></i> {{ 'Acheter' | t }}</a>
                 </td>
               </tr>
             } @empty {
-              <tr><td class="vide">{{ 'Aucun article en rupture.' | t }}</td></tr>
+              <tr><td class="vide"><i class="bi bi-check-circle"></i> {{ 'Aucun article en rupture.' | t }}</td></tr>
             }
           </tbody>
         </table>
       </section>
 
-      <section class="carte">
+      <section class="carte gestion">
         <header class="carte-tete">
-          <h2>{{ 'Charges du mois' | t }}</h2>
-          <a routerLink="/charges" class="lien">{{ 'Tout voir' | t }}</a>
+          <div class="carte-titre">
+            <span class="carte-icone"><i class="bi bi-cash-coin"></i></span>
+            <h2>{{ 'Charges du mois' | t }}</h2>
+          </div>
+          <a routerLink="/charges" class="lien">{{ 'Tout voir' | t }} <i class="bi bi-arrow-right"></i></a>
         </header>
         <table class="liste">
           <tbody>
@@ -230,31 +278,34 @@
                 </tr>
               }
               @if (!c.totalSalaires && !c.charges.length) {
-                <tr><td class="vide">{{ 'Aucune charge saisie pour ce mois' | t }}</td></tr>
+                <tr><td class="vide"><i class="bi bi-inbox"></i> {{ 'Aucune charge saisie pour ce mois' | t }}</td></tr>
               }
             } @else {
-              <tr><td class="vide">{{ 'Aucune charge saisie pour ce mois' | t }}</td></tr>
+              <tr><td class="vide"><i class="bi bi-inbox"></i> {{ 'Aucune charge saisie pour ce mois' | t }}</td></tr>
             }
           </tbody>
         </table>
       </section>
 
-      <section class="carte">
+      <section class="carte stock">
         <header class="carte-tete">
-          <h2>{{ 'Dernières casses' | t }} <span>· {{ 'ce mois' | t }}</span></h2>
-          <a routerLink="/stock/mouvements" [queryParams]="{ type: 'SORTIE_CASSE' }" class="lien">{{ 'Tout voir' | t }}</a>
+          <div class="carte-titre">
+            <span class="carte-icone"><i class="bi bi-exclamation-triangle"></i></span>
+            <h2>{{ 'Dernières casses' | t }} <span>· {{ 'ce mois' | t }}</span></h2>
+          </div>
+          <a routerLink="/stock/mouvements" [queryParams]="{ type: 'SORTIE_CASSE' }" class="lien">{{ 'Tout voir' | t }} <i class="bi bi-arrow-right"></i></a>
         </header>
         <table class="liste">
           <tbody>
             @for (m of casses().slice(0, 6); track m.id) {
               <tr>
                 <td class="ellipsis"><a routerLink="/produits" [queryParams]="{ q: m.produitSku }">{{ m.produitDesignation }}</a></td>
-                <td class="muted ellipsis" [title]="m.motif ?? ''">{{ m.motif ?? '—' }}</td>
+                <td class="muted ellipsis secondaire" [title]="m.motif ?? ''">{{ m.motif ?? '—' }}</td>
                 <td class="muted">{{ m.dateMouvement | date: 'dd/MM HH:mm' }}</td>
                 <td class="num baisse">−{{ m.quantite }}</td>
               </tr>
             } @empty {
-              <tr><td class="vide">{{ 'Aucune casse ce mois-ci.' | t }}</td></tr>
+              <tr><td class="vide"><i class="bi bi-check-circle"></i> {{ 'Aucune casse ce mois-ci.' | t }}</td></tr>
             }
           </tbody>
         </table>

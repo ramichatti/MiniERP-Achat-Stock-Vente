@@ -11,6 +11,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { FactboxComponent, FasttabComponent } from '../../shared/bc.components';
 import { ModalComponent } from '../../shared/modal.component';
 import { TndPipe } from '../../shared/tnd.pipe';
+import { deviseCourante, montant } from '../../core/devise';
 
 /** « AAAA-MM » d'une date (heure locale). */
 function moisDe(d: Date): string {
@@ -51,6 +52,8 @@ function jourDe(d: Date): string {
   `,
 })
 export class ChargesComponent {
+  /** Symbole de la devise de l'application (DT par défaut). */
+  readonly symbole = deviseCourante().symbole;
   private readonly service = inject(ChargeService);
   private readonly utilisateurService = inject(UtilisateurService);
   private readonly toast = inject(ToastService);
@@ -189,7 +192,7 @@ export class ChargesComponent {
       message: t('{type} du {date} : {montant}', {
         type: this.libelleType(c.type),
         date: c.dateCharge.split('-').reverse().join('/'),
-        montant: new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 3 }).format(c.montant) + ' DT',
+        montant: montant(c.montant),
       }),
       libelleConfirmer: t('Oui, supprimer'),
       danger: true,
