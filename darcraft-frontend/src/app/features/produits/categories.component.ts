@@ -29,16 +29,18 @@ type Selection = { type: 'categorie'; c: Categorie } | { type: 'sous'; s: SousCa
       </div>
 
       <div class="cmdbar">
-        @if (auth.estAdmin()) {
-          <button class="cmd" (click)="ouvrirCategorie()"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle catégorie' | t }}</button>
-          <button class="cmd" [disabled]="!categories().length" (click)="ouvrirSous()"><i class="bi bi-diagram-3"></i> {{ 'Nouvelle sous-catégorie' | t }}</button>
-          <button class="cmd" [disabled]="!selection()" (click)="modifier()"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
-          <button class="cmd danger" [disabled]="!selection()" (click)="supprimer()"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
-          <span class="cmd-sep"></span>
-        }
-        <button class="cmd" [disabled]="!selection()" (click)="articles()"><i class="bi bi-box-seam"></i> {{ 'Articles' | t }}</button>
-        <button class="cmd" (click)="toutDeplier(!toutOuvert())"><i class="bi" [class.bi-arrows-collapse]="toutOuvert()" [class.bi-arrows-expand]="!toutOuvert()"></i> {{ (toutOuvert() ? 'Tout réduire' : 'Tout développer') | t }}</button>
-        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        <div class="cmd-groupe">
+          @if (auth.estAdmin()) {
+            <button class="cmd" (click)="ouvrirCategorie()"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle catégorie' | t }}</button>
+            <button class="cmd" [disabled]="!categories().length" (click)="ouvrirSous()"><i class="bi bi-diagram-3"></i> {{ 'Nouvelle sous-catégorie' | t }}</button>
+            <button class="cmd" [disabled]="!selection()" (click)="modifier()"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
+            <button class="cmd danger" [disabled]="!selection()" (click)="supprimer()"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
+            <span class="cmd-sep"></span>
+          }
+          <button class="cmd" [disabled]="!selection()" (click)="articles()"><i class="bi bi-box-seam"></i> {{ 'Articles' | t }}</button>
+          <button class="cmd" (click)="toutDeplier(!toutOuvert())"><i class="bi" [class.bi-arrows-collapse]="toutOuvert()" [class.bi-arrows-expand]="!toutOuvert()"></i> {{ (toutOuvert() ? 'Tout réduire' : 'Tout développer') | t }}</button>
+          <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        </div>
       </div>
 
       @if (chargement()) { <div class="loading-bar"></div> }
@@ -130,8 +132,8 @@ type Selection = { type: 'categorie'; c: Categorie } | { type: 'sous'; s: SousCa
     .chev { border: none; background: none; padding: 0 4px 0 0; color: var(--bc-muted); cursor: pointer; font-size: 12px; }
     .chev.invisible { visibility: hidden; }
     .sous td { background: var(--bc-bg-2); }
-    .retrait { display: inline-block; width: 22px; border-left: 1px solid var(--bc-border); height: 14px; margin-right: 6px; vertical-align: middle; }
-    .nb-sous { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: var(--bc-accent-light); color: var(--bc-accent); font-size: 11.5px; font-weight: 600; }
+    .retrait { display: inline-block; width: 22px; border-inline-start: 1px solid var(--bc-border); height: 14px; margin-inline-end: 6px; vertical-align: middle; }
+    .nb-sous { margin-inline-start: 6px; padding: 0 7px; border-radius: 9px; background: var(--bc-accent-light); color: var(--bc-accent); font-size: 11.5px; font-weight: 600; }
   `,
 })
 export class CategoriesComponent {

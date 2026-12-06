@@ -19,7 +19,7 @@ interface ActionRapide {
 
 /**
  * Page d'accueil commune à l'administrateur et à l'employé, sans chiffres :
- * bandeau de bienvenue et actions rapides selon le rôle.
+ * bandeau de bienvenue (rôle, salutation selon l'heure, message) et actions rapides selon le rôle.
  */
 @Component({
   selector: 'dc-accueil',
@@ -31,10 +31,18 @@ export class AccueilComponent {
   readonly auth = inject(AuthService);
   readonly app = inject(ApplicationService);
 
+  /** Salutation selon le moment de la journée. */
   readonly salutation = (() => {
     const h = new Date().getHours();
     return t(h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir');
   })();
+
+  /** Phrase d'accueil selon le rôle. */
+  readonly message = computed(() =>
+    this.auth.estAdmin()
+      ? t('Ventes, achats, stock et équipe : tout se gère depuis cet espace.')
+      : t('Prêt pour une nouvelle vente ? Vos raccourcis sont juste en dessous.'),
+  );
 
   /** Huit raccourcis, selon les droits du rôle. */
   readonly actions = computed<ActionRapide[]>(() => {

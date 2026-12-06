@@ -9,14 +9,16 @@
     </div>
 
     <div class="cmdbar">
-      <button class="cmd strong" (click)="imprimer()"><i class="bi bi-printer"></i> {{ 'Imprimer' | t }}</button>
-      <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
-      @if (auth.estAdmin()) {
+      <div class="cmd-groupe">
+        <button class="cmd strong" (click)="imprimer()"><i class="bi bi-printer"></i> {{ 'Imprimer' | t }}</button>
+        <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
+        @if (auth.estAdmin()) {
+          <span class="cmd-sep"></span>
+          <button class="cmd danger" (click)="motif.set(''); suppressionOuverte.set(true)"><i class="bi bi-trash"></i> {{ 'Supprimer la vente' | t }}</button>
+        }
         <span class="cmd-sep"></span>
-        <button class="cmd danger" (click)="motif.set(''); suppressionOuverte.set(true)"><i class="bi bi-trash"></i> {{ 'Supprimer la vente' | t }}</button>
-      }
-      <span class="cmd-sep"></span>
-      <a class="cmd" routerLink="/ventes"><i class="bi bi-x-lg"></i> {{ 'Fermer' | t }}</a>
+        <a class="cmd" routerLink="/ventes"><i class="bi bi-x-lg"></i> {{ 'Fermer' | t }}</a>
+      </div>
     </div>
 
     <div class="bc-body">

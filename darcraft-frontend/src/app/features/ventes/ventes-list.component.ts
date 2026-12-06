@@ -28,10 +28,12 @@ type Periode = 'jour' | '7j' | '30j' | 'tout';
       </div>
 
       <div class="cmdbar">
-        <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
-        <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> {{ 'Afficher' | t }}</button>
-        <span class="cmd-sep"></span>
-        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        <div class="cmd-groupe">
+          <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
+          <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> {{ 'Afficher' | t }}</button>
+          <span class="cmd-sep"></span>
+          <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        </div>
         <div class="cmd-search">
           <i class="bi bi-search"></i>
           <input [placeholder]="'Rechercher (n° de facture, SKU, code-barres, article, catégorie)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />

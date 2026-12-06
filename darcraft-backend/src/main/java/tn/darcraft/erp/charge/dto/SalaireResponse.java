@@ -21,5 +21,7 @@ public record SalaireResponse(
         BigDecimal montantPrixVendeur,
         /* Montant vendu au-dessus du prix vendeur. */
         BigDecimal surplus,
-        BigDecimal salaire) {
+        BigDecimal salaire,
+        /* Commission et montant visibles par l'employé dans sa barre du haut. */
+        boolean afficherCommission) {
 }

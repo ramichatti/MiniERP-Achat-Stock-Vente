@@ -66,7 +66,7 @@ const LARGEUR_PANNEAU = { achat: 520, vente: 680 };
     </div>
   `,
   styles: `
-    .oeil { margin-left: 4px; padding: 0 2px; border: none; background: transparent; color: var(--bc-muted); cursor: pointer; }
+    .oeil { margin-inline-start: 4px; padding: 0 2px; border: none; background: transparent; color: var(--bc-muted); cursor: pointer; }
     .oeil:hover { color: var(--bc-accent); }
     .lookup { position: relative; }
     .cell-input.invalide { border-color: var(--bc-red-bar); }
@@ -74,7 +74,7 @@ const LARGEUR_PANNEAU = { achat: 520, vente: 680 };
       position: fixed;
       max-height: 280px;
       overflow-y: auto;
-      background: #fff;
+      background: var(--bc-surface);
       box-shadow: var(--bc-shadow-16);
       border: 1px solid var(--bc-border);
       z-index: 900;

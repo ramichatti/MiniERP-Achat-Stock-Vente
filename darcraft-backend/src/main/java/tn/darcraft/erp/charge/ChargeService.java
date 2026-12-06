@@ -68,6 +68,24 @@ public class ChargeService {
     }
 
     /**
+     * Salaire du mois de l'utilisateur connecté (taux de commission et montant gagné),
+     * ou null si l'administrateur a masqué ces chiffres pour lui.
+     */
+    @Transactional(readOnly = true)
+    public SalaireResponse monSalaire(YearMonth mois) {
+        Utilisateur moi = currentUserService.get();
+        if (!moi.isAfficherCommission()) {
+            return null;
+        }
+        return salaires(mois.atDay(1), mois.atEndOfMonth()).stream()
+                .filter(s -> s.utilisateurId().equals(moi.getId()))
+                .findFirst()
+                .orElseGet(() -> new SalaireResponse(moi.getId(), moi.getNomComplet(), moi.getRole(),
+                        moi.getTauxCommission(), 0, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+                        BigDecimal.ZERO, true));
+    }
+
+    /**
      * Un salaire par employé (et par utilisateur ayant un taux de commission ou des ventes sur le mois),
      * calculé ligne par ligne : max(0, prix unitaire − prix vendeur) × quantité × taux.
      */
@@ -97,7 +115,7 @@ public class ChargeService {
                     return new SalaireResponse(u.getId(), u.getNomComplet(), u.getRole(), u.getTauxCommission(),
                             c.ventes.size(), c.quantite, Montants.arrondir(c.montantVentes),
                             Montants.arrondir(c.montantPrixVendeur), surplus,
-                            Commissions.salaire(surplus, u.getTauxCommission()));
+                            Commissions.salaire(surplus, u.getTauxCommission()), u.isAfficherCommission());
                 })
                 .toList();
     }

@@ -1,6 +1,13 @@
 // Barre unique : logo, menus en pastilles, recherche, notifications, profil.
 @use '../shared/domaines';
 
+/* Bloc aussi haut que la page : sans lui (élément « inline » par défaut), la barre « sticky » ne
+   restait collée que sur la hauteur de <body> (100 % de l'écran) et disparaissait plus bas. */
+:host {
+  display: block;
+  min-height: 100%;
+}
+
 /* ---------- Barre unique (blanche) ---------- */
 .appbar {
   position: sticky;
@@ -11,7 +18,7 @@
   align-items: stretch;
   gap: 4px;
   padding: 0 12px 0 16px;
-  background: #fff;
+  background: var(--bc-surface);
   border-bottom: 1px solid var(--bc-border);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   color: var(--bc-text);
@@ -58,7 +65,7 @@
 // Bouton ☰ : seulement sur petit écran
 .waffle {
   display: none;
-  margin-left: -6px;
+  margin-inline-start: -6px;
   border-radius: 8px;
   font-size: 20px;
 }
@@ -68,7 +75,7 @@
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-  padding-right: 16px;
+  padding-inline-end: 16px;
   color: var(--bc-text) !important;
   text-decoration: none !important;
 }
@@ -84,7 +91,7 @@
   align-items: center;
   flex-shrink: 0;
   gap: 2px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 // Recherche : champ arrondi avec le raccourci clavier
@@ -94,7 +101,7 @@
   gap: 8px;
   width: 240px;
   height: 36px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   padding: 0 6px 0 12px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -108,7 +115,7 @@
 
 .ab-search:hover {
   border-color: var(--bc-border);
-  background: #fff;
+  background: var(--bc-surface);
   box-shadow: var(--bc-shadow-4);
   color: var(--bc-text);
 }
@@ -124,10 +131,10 @@
 .ab-search kbd {
   flex-shrink: 0;
   padding: 1px 6px;
-  border: 1px solid #d2d0ce;
+  border: 1px solid var(--bc-border-strong);
   border-bottom-width: 2px;
   border-radius: 5px;
-  background: #fff;
+  background: var(--bc-surface);
   color: var(--bc-muted);
   font: inherit;
   font-size: 11px;
@@ -145,13 +152,13 @@
 .ab-badge {
   position: absolute;
   top: 1px;
-  right: 0;
+  inset-inline-end: 0;
   min-width: 19px;
   height: 19px;
   padding: 0 4px;
-  border: 2px solid #fff;
+  border: 2px solid var(--bc-surface);
   border-radius: 10px;
-  background: #d13438;
+  background: var(--bc-red-bar);
   color: #fff;
   font-size: 10.5px;
   font-weight: 700;
@@ -169,18 +176,18 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: box-shadow 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .ab-avatar:hover {
-  box-shadow: 0 0 0 3px var(--bc-accent-light);
+  background: var(--bc-accent-hover);
 }
 
 // Panneaux : notifications, profil
 .ab-panel {
   position: absolute;
   top: calc(100% + 4px);
-  right: 0;
+  inset-inline-end: 0;
   z-index: 95;
   width: 340px;
   max-width: calc(100vw - 16px);
@@ -188,7 +195,7 @@
   padding: 6px 0;
   border: 1px solid var(--bc-border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--bc-surface);
   color: var(--bc-text);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
   animation: pop 0.14s ease;
@@ -250,23 +257,23 @@
 
 // Rupture de stock : rouge ; stock sous le seuil : jaune (bande à gauche, icône et libellé)
 .notif.rupture {
-  border-left: 3px solid #d13438 !important;
-  background: #fdf3f4;
+  border-inline-start: 3px solid var(--bc-red-bar) !important;
+  background: color-mix(in srgb, var(--bc-red-bg) 50%, var(--bc-surface));
 }
 
 .notif.seuil {
-  border-left: 3px solid #f2c811 !important;
-  background: #fffbea;
+  border-inline-start: 3px solid #f2c811 !important;
+  background: color-mix(in srgb, var(--bc-amber-bg) 50%, var(--bc-surface));
 }
 
 .notif.rupture i,
 .notif.rupture .notif-statut {
-  color: #a4262c !important;
+  color: var(--bc-red) !important;
 }
 
 .notif.seuil i,
 .notif.seuil .notif-statut {
-  color: #8a6a00 !important;
+  color: var(--bc-amber) !important;
 }
 
 .notif-statut {
@@ -274,11 +281,11 @@
 }
 
 .notif.rupture:hover {
-  background: #fbe5e7;
+  background: var(--bc-red-bg);
 }
 
 .notif.seuil:hover {
-  background: #fff4c9;
+  background: var(--bc-amber-bg);
 }
 
 .notif-texte {
@@ -289,7 +296,7 @@
 // Date de l'alerte, alignée à droite
 .notif-date {
   flex-shrink: 0;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   font-size: 12px;
   color: var(--bc-muted);
   white-space: nowrap;
@@ -319,7 +326,7 @@
   content: '';
   position: absolute;
   top: -80px;
-  right: -60px;
+  inset-inline-end: -60px;
   width: 190px;
   height: 190px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -499,7 +506,7 @@
   padding: 0 12px;
   border: 1px solid var(--bc-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--bc-surface);
   color: var(--bc-red);
   font-weight: 600;
   transition: background 0.12s ease, border-color 0.12s ease;
@@ -510,13 +517,8 @@
 }
 
 .ab-panel .profil-sortie:hover {
-  border-color: #f1bbbc;
+  border-color: color-mix(in srgb, var(--bc-red-bar) 40%, var(--bc-surface));
   background: var(--bc-red-bg);
-}
-
-// Avatar entouré quand une page du menu du profil est ouverte
-.ab-avatar.actif {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bc-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -533,8 +535,8 @@
   gap: 2px;
   min-width: 0;
   height: 36px;
-  padding-left: 12px;
-  border-left: 1px solid var(--bc-border);
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--bc-border);
 }
 
 .nb-menu {
@@ -577,7 +579,7 @@
   transform: rotate(180deg);
 }
 
-// Page active : pastille sarcelle et trait au bas de la barre
+// Page active : pastille de couleur et trait au bas de la barre
 .nb-item.actif {
   background: var(--bc-accent-light);
   color: var(--bc-accent-hover);
@@ -591,9 +593,9 @@
 .nb-item.actif::after {
   content: '';
   position: absolute;
-  right: 12px;
+  inset-inline-end: 12px;
   bottom: -8px;
-  left: 12px;
+  inset-inline-start: 12px;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--bc-accent);
@@ -616,14 +618,14 @@
 .nb-dropdown {
   position: absolute;
   top: calc(100% + 10px);
-  left: 0;
+  inset-inline-start: 0;
   z-index: 85;
   display: flex;
   gap: 4px;
   padding: 10px;
   border: 1px solid var(--bc-border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--bc-surface);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
   animation: pop 0.14s ease;
 }
@@ -633,8 +635,8 @@
 }
 
 .nb-groupe + .nb-groupe {
-  padding-left: 4px;
-  border-left: 1px solid var(--bc-border-2);
+  padding-inline-start: 4px;
+  border-inline-start: 1px solid var(--bc-border-2);
 }
 
 .nb-groupe-titre {
@@ -685,7 +687,7 @@
 }
 
 .nb-dropdown a.actif .nb-lien-icone {
-  background: #fff;
+  background: var(--bc-surface);
 }
 
 .nb-lien-texte {
@@ -707,7 +709,7 @@
 
 // Nombre d'articles à commander, aligné à droite du lien
 .nb-dropdown a .nb-badge {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 // Téléphone : page assombrie sous le menu ☰
@@ -720,6 +722,419 @@
   from {
     opacity: 0;
     transform: translateY(-8px);
+  }
+}
+
+/* ---------- Barre latérale (Paramètres de l'application > Navigation) ---------- */
+// --bc-decalage : largeur prise à gauche par la barre, pour centrer les éléments flottants des pages
+:host {
+  --bc-sidebar-w: 264px;
+}
+
+// Le bouton ☰ reste visible : il affiche / masque la barre latérale
+:host(.lateral) .waffle {
+  display: grid;
+}
+
+.sidebar {
+  // Ombres de défilement et barre de défilement (plus marquées en mode sombre)
+  --sb-ombre: rgba(0, 0, 0, 0.14);
+  --sb-pouce: color-mix(in srgb, var(--bc-text) 20%, transparent);
+  --sb-pouce-survol: color-mix(in srgb, var(--bc-text) 38%, transparent);
+
+  position: fixed;
+  top: var(--bc-appbar-h);
+  bottom: 0;
+  inset-inline-start: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: var(--bc-sidebar-w);
+  border-inline-end: 1px solid var(--bc-border);
+  background: var(--bc-surface);
+}
+
+:host-context(html[data-theme='sombre']) .sidebar {
+  --sb-ombre: rgba(0, 0, 0, 0.55);
+}
+
+/* Zone qui défile : ombre en haut / en bas seulement s'il reste des menus cachés de ce côté
+   (les dégradés « local » suivent le contenu et recouvrent l'ombre aux extrémités). */
+.sb-defile {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 0 12px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background:
+    linear-gradient(var(--bc-surface) 30%, transparent) top / 100% 36px no-repeat local,
+    linear-gradient(transparent, var(--bc-surface) 70%) bottom / 100% 36px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--sb-ombre), transparent) top / 100% 12px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--sb-ombre), transparent) bottom / 100% 12px no-repeat scroll;
+  background-color: var(--bc-surface);
+}
+
+// Barre de défilement fine et arrondie, visible au survol de la barre latérale (Chrome, Edge, Safari)
+.sb-defile::-webkit-scrollbar {
+  width: 10px;
+}
+
+.sb-defile::-webkit-scrollbar-track,
+.sb-defile::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.sb-defile::-webkit-scrollbar-button {
+  display: none;
+  height: 0;
+}
+
+.sb-defile::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background-color: transparent;
+  background-clip: padding-box;
+}
+
+.sidebar:hover .sb-defile::-webkit-scrollbar-thumb,
+.sb-defile:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--sb-pouce);
+}
+
+// Plus large et plus foncée sous la souris
+.sb-defile::-webkit-scrollbar-thumb:hover,
+.sb-defile::-webkit-scrollbar-thumb:active {
+  border-width: 2px;
+  background-color: var(--sb-pouce-survol) !important;
+}
+
+// Firefox : barre fine standard, colorée au survol
+@supports not selector(::-webkit-scrollbar) {
+  .sb-defile {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .sidebar:hover .sb-defile,
+  .sb-defile:focus-within {
+    scrollbar-color: var(--sb-pouce) transparent;
+  }
+}
+
+.sb-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+// Titre d'un groupe : Activité, Analyse
+.sb-groupe {
+  padding: 16px 10px 6px;
+  color: var(--bc-muted-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+// Entrées principales et titres de section : icône dans une pastille arrondie
+.sb-item {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  height: 42px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--bc-text-2);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none !important;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sb-icone {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--bc-hover);
+  color: var(--bc-text-2);
+  font-size: 15px;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sb-texte {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-item:hover {
+  background: var(--bc-hover);
+  color: var(--bc-text);
+}
+
+.sb-item:hover .sb-icone {
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent);
+}
+
+// Page ouverte : fond léger, pastille pleine de la couleur de l'application, trait au bord de la barre
+.sb-item.actif {
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent-hover);
+  font-weight: 600;
+}
+
+.sb-item.actif .sb-icone,
+.sb-section.active .sb-icone {
+  background: var(--bc-accent);
+  color: var(--bc-surface);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--bc-accent) 32%, transparent);
+}
+
+.sb-item.actif::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  inset-inline-start: -10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--bc-accent);
+}
+
+// Section (Ventes, Achats, Stock, Power BI) : titre repliable
+.sb-section.active .sb-titre {
+  color: var(--bc-text);
+  font-weight: 600;
+}
+
+.sb-titre .nb-badge {
+  margin-inline-start: auto;
+}
+
+.sb-chevron {
+  margin-inline-start: auto;
+  padding-inline-end: 4px;
+  color: var(--bc-muted);
+  font-size: 10px;
+  transition: transform 0.22s ease;
+}
+
+.sb-titre .nb-badge + .sb-chevron {
+  margin-inline-start: 0;
+}
+
+.sb-titre[aria-expanded='false'] .sb-chevron {
+  transform: rotate(-90deg);
+}
+
+// Repli animé : la hauteur passe de « tout le contenu » à 0
+.sb-repli {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.22s ease, opacity 0.22s ease;
+}
+
+.sb-repli.fermee {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.sb-repli-contenu {
+  min-height: 0;
+  overflow: hidden;
+}
+
+// Liens d'une section, en retrait le long d'un trait fin aligné sur la pastille
+.sb-liens {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 6px;
+  padding-inline-start: 34px;
+}
+
+.sb-liens::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  inset-inline-start: 22px;
+  width: 1px;
+  background: var(--bc-border);
+}
+
+.sb-lien {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--bc-text-2);
+  font-size: 13.5px;
+  white-space: nowrap;
+  text-decoration: none !important;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sb-lien > .bi:first-child {
+  width: 18px;
+  flex-shrink: 0;
+  color: var(--bc-muted);
+  font-size: 15px;
+  text-align: center;
+  transition: color 0.15s ease;
+}
+
+.sb-lien:hover {
+  background: var(--bc-hover);
+  color: var(--bc-text);
+}
+
+.sb-lien:hover > .bi:first-child {
+  color: var(--bc-accent);
+}
+
+.sb-lien.actif {
+  background: var(--bc-accent-light);
+  color: var(--bc-accent-hover);
+  font-weight: 600;
+}
+
+.sb-lien.actif > .bi:first-child {
+  color: var(--bc-accent);
+}
+
+// Le trait de la page ouverte se pose sur le trait de la section
+.sb-lien.actif::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  inset-inline-start: -13px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--bc-accent);
+}
+
+.sb-lien .nb-badge {
+  margin-inline-start: auto;
+}
+
+// Pied fixe : bouton « Masquer le menu »
+.sb-pied {
+  flex-shrink: 0;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--bc-border-2);
+}
+
+.sb-masquer {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  height: 38px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--bc-muted);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sb-masquer .bi {
+  width: 30px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.sb-masquer:hover {
+  background: var(--bc-hover);
+  color: var(--bc-text);
+}
+
+.sb-item:focus-visible,
+.sb-lien:focus-visible,
+.sb-masquer:focus-visible {
+  outline: 2px solid var(--bc-accent);
+  outline-offset: -2px;
+}
+
+// Grand écran : la page commence à droite de la barre ; masquer / afficher glisse en douceur
+@media (min-width: 961px) {
+  :host(.lateral) main {
+    transition: margin-inline-start 0.22s ease;
+  }
+
+  :host(.lateral:not(.lateral-masquee)) {
+    --bc-decalage: var(--bc-sidebar-w);
+  }
+
+  :host(.lateral:not(.lateral-masquee)) main {
+    margin-inline-start: var(--bc-sidebar-w);
+  }
+
+  .sidebar {
+    transition: transform 0.22s ease;
+  }
+
+  :host(.lateral-masquee) .sidebar {
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease, visibility 0s linear 0.22s;
+  }
+}
+
+// Téléphone et tablette : tiroir qui glisse depuis la gauche, sous la barre d'application
+@media (max-width: 960px) {
+  .sidebar {
+    z-index: 70;
+    width: min(300px, 86vw);
+    border-inline-end: none;
+    box-shadow: 16px 0 32px rgba(0, 0, 0, 0.18);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease, visibility 0s linear 0.22s;
+  }
+
+  .sidebar.ouverte {
+    visibility: visible;
+    transform: none;
+    transition: transform 0.22s ease;
+  }
+
+  .sb-item,
+  .sb-lien {
+    font-size: 15px;
+  }
+
+  .sb-item {
+    height: 46px;
+  }
+
+  .sb-lien {
+    height: 40px;
   }
 }
 
@@ -741,7 +1156,7 @@
   flex-direction: column;
   width: min(680px, calc(100vw - 24px));
   max-height: 74vh;
-  background: #fff;
+  background: var(--bc-surface);
   box-shadow: var(--bc-shadow-64);
   animation: pop 0.14s ease;
 }
@@ -754,7 +1169,7 @@
 
 .tellme-input > i {
   position: absolute;
-  left: 28px;
+  inset-inline-start: 28px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--bc-muted);
@@ -775,7 +1190,7 @@
 
 .tm-effacer {
   position: absolute;
-  right: 22px;
+  inset-inline-end: 22px;
   top: 50%;
   transform: translateY(-50%);
   width: 30px;
@@ -792,7 +1207,7 @@
 
 .tm-chargement {
   position: absolute;
-  right: 56px;
+  inset-inline-end: 56px;
   top: 50%;
   width: 14px;
   height: 14px;
@@ -830,7 +1245,7 @@
   width: 100%;
   padding: 7px 18px;
   border: none;
-  border-left: 2px solid transparent;
+  border-inline-start: 2px solid transparent;
   background: transparent;
   color: var(--bc-text);
   text-align: left;
@@ -846,7 +1261,7 @@
 }
 
 .tm-item.sel {
-  border-left-color: var(--bc-accent);
+  border-inline-start-color: var(--bc-accent);
   background: var(--bc-select);
 }
 
@@ -913,22 +1328,118 @@
 .tm-pied kbd {
   display: inline-block;
   min-width: 18px;
-  margin-right: 3px;
+  margin-inline-end: 3px;
   padding: 0 4px;
-  border: 1px solid #c8c6c4;
+  border: 1px solid var(--bc-border-strong);
   border-radius: 3px;
-  background: #fff;
+  background: var(--bc-surface);
   font: inherit;
   font-size: 11px;
   text-align: center;
 }
 
 .tm-raccourci {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 @media (max-width: 600px) {
   .tm-pied {
+    display: none;
+  }
+}
+
+/* ---------- Employé : commission et montant gagné, près de la recherche ---------- */
+.ab-gain {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  // Même gabarit que la recherche : 36 px de haut, coins de 8 px, même fond
+  height: 36px;
+  margin-inline-end: 6px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--bc-bg);
+  white-space: nowrap;
+  cursor: default;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ab-gain:hover {
+  border-color: var(--bc-border);
+  background: var(--bc-surface);
+  box-shadow: var(--bc-shadow-4);
+}
+
+.ab-gain-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 0 0;
+}
+
+// Pastille colorée devant chaque valeur
+.ab-gain-ico {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.ab-gain-ico.taux {
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent);
+}
+
+.ab-gain-ico.gain {
+  background: var(--bc-green-bg);
+  color: var(--bc-green);
+}
+
+.ab-gain-txt {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.1;
+}
+
+.ab-gain-lib {
+  color: var(--bc-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.ab-gain-val {
+  color: var(--bc-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ab-gain-montant {
+  color: var(--bc-green);
+}
+
+.ab-gain-sep {
+  width: 1px;
+  height: 20px;
+  margin-inline-end: 4px;
+  background: var(--bc-border);
+}
+
+// Moins de place : icône + valeur (l'info-bulle garde les libellés)
+@media (max-width: 1180px) {
+  .ab-gain-lib {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .ab-gain {
     display: none;
   }
 }
@@ -951,7 +1462,7 @@
   }
 
   .ab-brand {
-    padding-right: 12px;
+    padding-inline-end: 12px;
   }
 }
 
@@ -961,8 +1472,8 @@
   }
 
   .nb-item.actif::after {
-    right: 9px;
-    left: 9px;
+    inset-inline-end: 9px;
+    inset-inline-start: 9px;
   }
 
   // Recherche : simple loupe ronde
@@ -970,7 +1481,7 @@
     justify-content: center;
     width: 38px;
     height: 38px;
-    margin-right: 2px;
+    margin-inline-end: 2px;
     padding: 0;
     border-radius: 50%;
     background: transparent;
@@ -998,8 +1509,8 @@
     display: none;
     position: fixed;
     top: var(--bc-appbar-h);
-    right: 0;
-    left: 0;
+    inset-inline-end: 0;
+    inset-inline-start: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
@@ -1007,10 +1518,10 @@
     max-height: calc(100vh - var(--bc-appbar-h) - 24px);
     overflow-y: auto;
     padding: 10px;
-    border-left: none;
+    border-inline-start: none;
     border-bottom: 1px solid var(--bc-border);
     border-radius: 0 0 16px 16px;
-    background: #fff;
+    background: var(--bc-surface);
     box-shadow: 0 16px 32px rgba(0, 0, 0, 0.16);
     animation: glisse 0.18s ease;
   }
@@ -1032,7 +1543,7 @@
   }
 
   .nb-chevron {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .nb-menu {
@@ -1056,8 +1567,8 @@
   }
 
   .nb-groupe + .nb-groupe {
-    padding-left: 0;
-    border-left: none;
+    padding-inline-start: 0;
+    border-inline-start: none;
   }
 
   .nb-groupe-titre {
@@ -1098,10 +1609,40 @@
   .navbar {
     animation: none;
   }
+
+  .sidebar,
+  main,
+  .sb-item,
+  .sb-icone,
+  .sb-lien,
+  .sb-chevron,
+  .sb-repli,
+  .sb-masquer {
+    transition: none !important;
+  }
 }
 
 @media print {
-  .appbar {
+  .appbar,
+  .sidebar {
     display: none !important;
   }
+
+  :host(.lateral) main {
+    margin-inline-start: 0 !important;
+  }
+}
+
+// Arabe (droite à gauche) : la barre latérale est à droite et glisse vers la droite
+:host-context([dir='rtl']) {
+  .ab-panel .profil-fleche { transform: translateX(4px) scaleX(-1); }
+  .sidebar { box-shadow: -16px 0 32px rgba(0, 0, 0, 0.18); }
+}
+
+@media (min-width: 961px) {
+  :host-context([dir='rtl']):host(.lateral-masquee) .sidebar { transform: translateX(100%); }
+}
+
+@media (max-width: 960px) {
+  :host-context([dir='rtl']) .sidebar:not(.ouverte) { transform: translateX(100%); }
 }

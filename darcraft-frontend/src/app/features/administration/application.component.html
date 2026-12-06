@@ -6,7 +6,7 @@
     <div class="entete-texte">
       <span class="fil">{{ 'Administration' | t }}</span>
       <h1>{{ 'Paramètres de l’application' | t }}</h1>
-      <p>{{ 'Logo, nom, description, couleur, devise et coordonnées affichés dans l’application et imprimés sur les factures' | t }}</p>
+      <p>{{ 'Identité de la boutique, apparence, factures, emails et employés' | t }}</p>
     </div>
     <div class="entete-actions">
       @if (modifie()) {
@@ -18,249 +18,535 @@
     </div>
   </header>
 
-  <div class="grille">
-    <form class="colonne" [formGroup]="form" (ngSubmit)="enregistrer()" id="form-application" novalidate>
-      <!-- ================= Identité : logo, nom, description ================= -->
-      <section class="carte">
-        <header class="carte-tete">
-          <span class="carte-icone"><i class="bi bi-shop"></i></span>
-          <div>
-            <h2>{{ 'Identité de la boutique' | t }}</h2>
-            <p>{{ 'Logo, nom et description' | t }}</p>
-          </div>
-        </header>
-
-        <div class="identite">
-          <!-- Logo : clic ou glisser-déposer -->
-          <div class="logo-bloc">
-            <button type="button" class="logo-zone" [class.survol]="survol()" [class.envoi]="envoi()"
-              [title]="'Cliquez ou glissez une image ici' | t" (click)="choisirFichier()"
-              (dragover)="$event.preventDefault(); survol.set(true)" (dragleave)="survol.set(false)" (drop)="deposer($event)">
-              <dc-logo [taille]="112" />
-              <span class="logo-voile">
-                @if (envoi()) {
-                  <span class="rond-chargement" aria-hidden="true"></span>{{ 'Envoi…' | t }}
-                } @else {
-                  <i class="bi bi-cloud-arrow-up"></i>{{ 'Changer le logo' | t }}
-                }
-              </span>
-            </button>
-            <span class="pastille" [class.perso]="app.config().logoPersonnalise">
-              {{ (app.config().logoPersonnalise ? 'Logo personnalisé' : 'Logo par défaut') | t }}
-            </span>
-            @if (app.config().logoPersonnalise) {
-              <button type="button" class="lien-discret" (click)="retablirLogo()" [disabled]="envoi()">
-                <i class="bi bi-arrow-counterclockwise"></i> {{ 'Logo par défaut' | t }}
-              </button>
-            }
-            <input #fichier type="file" accept="image/png,image/jpeg,image/gif" hidden (change)="envoyer($event)" />
-          </div>
-
-          <div class="champs">
-            <div class="champ">
-              <label for="app-nom">{{ 'Nom de l’application' | t }} <span class="req">*</span></label>
-              <input id="app-nom" class="input" formControlName="nom" maxlength="60" [placeholder]="'ex : Entreprise Name' | t" />
-              <div class="sous-champ">
-                @if (form.controls.nom.touched && form.controls.nom.invalid) {
-                  <span class="field-error">{{ 'Le nom est obligatoire' | t }}</span>
-                } @else {
-                  <span class="aide">{{ 'Barre de navigation, page de connexion et onglet du navigateur' | t }}</span>
-                }
-                <span class="compteur">{{ v.nom?.length ?? 0 }}/60</span>
-              </div>
-            </div>
-            <div class="champ">
-              <label for="app-description">{{ 'Description' | t }}</label>
-              <textarea id="app-description" class="input" formControlName="slogan" maxlength="150" rows="3"
-                [placeholder]="'ex : Boutique d’artisanat tunisien, Médina de Tunis' | t"></textarea>
-              <div class="sous-champ">
-                <span class="aide">{{ 'Imprimée sous le nom, en en-tête des factures' | t }}</span>
-                <span class="compteur">{{ v.slogan?.length ?? 0 }}/150</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <p class="note"><i class="bi bi-info-circle"></i> {{ 'Logo : PNG, JPEG ou GIF, 5 Mo maximum, redimensionné automatiquement. Un PNG à fond transparent donne le meilleur rendu.' | t }}</p>
-      </section>
-
-      <!-- ================= Couleur principale de l'application ================= -->
-      <section class="carte">
-        <header class="carte-tete">
-          <span class="carte-icone"><i class="bi bi-palette"></i></span>
-          <div>
-            <h2>{{ 'Couleur de l’application' | t }}</h2>
-            <p>{{ 'Boutons, liens, menus, bandeaux et graphiques' | t }}</p>
-          </div>
-        </header>
-        <div class="teintes" role="radiogroup" [attr.aria-label]="'Couleur de l’application' | t">
-          @for (c of couleurs; track c.code) {
-            <label class="teinte" [class.choisie]="couleurChoisie() === c.code">
-              <input type="radio" formControlName="couleur" [value]="c.code" />
-              <span class="teinte-rond" [style.background]="c.code"><i class="bi bi-check-lg"></i></span>
-              <span class="teinte-nom">{{ c.libelle | t }}</span>
-              @if (c.code === couleurParDefaut) { <span class="defaut">{{ 'par défaut' | t }}</span> }
-            </label>
-          }
-          <!-- Autre couleur : sélecteur du navigateur (passe par choisirCouleur pour décocher les pastilles) -->
-          <label class="teinte perso" [class.choisie]="personnalisee()" [title]="'Choisir une autre couleur' | t">
-            <input type="color" [value]="couleurChoisie()" (input)="choisirCouleur($any($event.target).value)" />
-            <span class="teinte-rond" [style.background]="personnalisee() ? couleurChoisie() : null">
-              <i class="bi" [class.bi-check-lg]="personnalisee()" [class.bi-eyedropper]="!personnalisee()"></i>
-            </span>
-            <span class="teinte-nom">{{ 'Personnalisée' | t }}</span>
-          </label>
-        </div>
-        <div class="teinte-code">
-          <span class="teinte-echantillon" [style.background]="couleurChoisie()"></span>
-          <code>{{ couleurChoisie() }}</code>
-          @if (couleurChoisie() !== couleurParDefaut) {
-            <button type="button" class="lien-discret" (click)="choisirCouleur(couleurParDefaut)">
-              <i class="bi bi-arrow-counterclockwise"></i> {{ 'Couleur par défaut' | t }}
-            </button>
-          }
-        </div>
-        @if (form.controls.couleur.hasError('illisible')) {
-          <div class="field-error">{{ 'Couleur trop claire : le texte blanc des boutons serait peu lisible. Choisissez une couleur plus foncée.' | t }}</div>
+  <div class="mise-en-page">
+  <!-- ================= Sections ================= -->
+  <nav class="sections" role="tablist" [attr.aria-label]="'Sections des paramètres' | t">
+    @for (sec of sections; track sec.id) {
+      <button type="button" class="section" role="tab" [class.active]="onglet() === sec.id" [attr.aria-selected]="onglet() === sec.id"
+        (click)="choisir(sec.id)">
+        <span class="section-icone"><i [class]="'bi ' + sec.icone"></i></span>
+        <span class="section-texte">
+          <strong>{{ sec.libelle | t }}</strong>
+          <small>{{ sec.description | t }}</small>
+        </span>
+        @if (ongletsModifies().has(sec.id)) {
+          <span class="section-modif" [title]="'Modifications non enregistrées' | t"></span>
+        } @else if (sec.id === 'emails' && emailEnvoi()) {
+          <span class="section-etat" [class.ok]="emailEnvoi()?.configure" [title]="(emailEnvoi()?.configure ? 'Configuré' : 'Non configuré') | t"></span>
+        } @else if (sec.id === 'employes' && employes()) {
+          <span class="section-compte">{{ employes()?.length }}</span>
         }
-        <p class="note"><i class="bi bi-info-circle"></i> {{ 'La couleur s’applique à toute l’application, pour tous les utilisateurs, dès l’enregistrement.' | t }}</p>
-      </section>
+      </button>
+    }
+  </nav>
 
-      <!-- ================= Coordonnées imprimées sur les factures ================= -->
-      <section class="carte">
-        <header class="carte-tete">
-          <span class="carte-icone"><i class="bi bi-receipt"></i></span>
-          <div>
-            <h2>{{ 'Coordonnées (factures)' | t }}</h2>
-            <p>{{ 'Imprimées en en-tête des factures ; un champ vide n’est pas imprimé' | t }}</p>
-          </div>
-        </header>
-        <div class="champs deux">
-          <div class="champ">
-            <label for="app-mf">{{ 'Matricule fiscal' | t }}</label>
-            <div class="saisie-icone">
-              <i class="bi bi-upc"></i>
-              <input id="app-mf" class="input mono" formControlName="matriculeFiscal" maxlength="30" [placeholder]="'1234567/A/M/000' | t" />
-            </div>
-            @if (form.controls.matriculeFiscal.touched && form.controls.matriculeFiscal.invalid) { <div class="field-error">{{ 'Format : 1234567/A/M/000' | t }}</div> }
-          </div>
-          <div class="champ">
-            <label for="app-tel">{{ 'Téléphone' | t }}</label>
-            <div class="saisie-icone">
-              <i class="bi bi-telephone"></i>
-              <input id="app-tel" class="input" type="tel" formControlName="telephone" maxlength="20" [placeholder]="'ex : +216 71 000 000' | t" />
-            </div>
-            @if (form.controls.telephone.touched && form.controls.telephone.invalid) { <div class="field-error">{{ 'Numéro de téléphone invalide' | t }}</div> }
-          </div>
-          <div class="champ large">
-            <label for="app-email">{{ 'Email' | t }}</label>
-            <div class="saisie-icone">
-              <i class="bi bi-envelope"></i>
-              <input id="app-email" class="input" type="email" formControlName="email" maxlength="120" [placeholder]="'ex : contact@boutique.tn' | t" />
-            </div>
-            @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">{{ 'Email invalide' | t }}</div> }
-          </div>
-        </div>
-      </section>
+  <div class="grille" [class.seule]="!avecApercu()">
+    <form class="colonne" [formGroup]="form" (ngSubmit)="enregistrer()" id="form-application" novalidate>
+        @switch (onglet()) {
+          @case ('general') {
+          <!-- ================= Identité : logo, nom, description ================= -->
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-shop"></i></span>
+              <div>
+                <h2>{{ 'Identité de la boutique' | t }}</h2>
+                <p>{{ 'Logo, nom et description' | t }}</p>
+              </div>
+            </header>
 
-      <!-- ================= Devise (TND par défaut) ================= -->
-      <section class="carte">
-        <header class="carte-tete">
-          <span class="carte-icone"><i class="bi bi-cash-coin"></i></span>
-          <div>
-            <h2>{{ 'Devise' | t }}</h2>
-            <p>{{ 'Symbole et décimales de tous les montants affichés' | t }}</p>
-          </div>
-        </header>
-        <div class="devises" role="radiogroup" [attr.aria-label]="'Devise' | t">
-          @for (x of devises; track x.code) {
-            <label class="devise" [class.choisie]="v.devise === x.code">
-              <input type="radio" formControlName="devise" [value]="x.code" />
-              <span class="devise-symbole">{{ x.symbole }}</span>
-              <span class="devise-texte">
-                <strong>{{ x.libelle | t }}</strong>
-                <small>{{ x.code }} · {{ exemple(x) }}</small>
-              </span>
-              @if (x.code === deviseParDefaut) { <span class="defaut">{{ 'par défaut' | t }}</span> }
-              <i class="bi bi-check-circle-fill devise-coche" aria-hidden="true"></i>
-            </label>
-          }
-        </div>
-        <p class="note"><i class="bi bi-info-circle"></i> {{ 'Les montants enregistrés ne sont pas convertis ; l’application se recharge après un changement de devise.' | t }}</p>
-      </section>
-    </form>
-
-    <!-- ================= Aperçu en direct ================= -->
-    <!-- La colonne d'aperçu reçoit la palette de la couleur choisie -->
-    <aside class="colonne apercus" [style]="styleApercu()">
-      <section class="carte">
-        <header class="carte-tete">
-          <span class="carte-icone"><i class="bi bi-eye"></i></span>
-          <div>
-            <h2>{{ 'Aperçu en direct' | t }}</h2>
-            <p>{{ 'Mis à jour pendant la saisie' | t }}</p>
-          </div>
-        </header>
-
-        <!-- Bandeau de l'accueil et boutons : couleur choisie -->
-        <div class="apercu-titre">{{ 'Bandeau de l’accueil' | t }}</div>
-        <div class="apercu-hero">
-          <div class="apercu-hero-texte">
-            <small>{{ 'Accueil' | t }} · {{ v.nom || app.nom() }}</small>
-            <strong>{{ 'Bonjour' | t }}, {{ auth.utilisateur()?.prenom }}</strong>
-          </div>
-          <span class="apercu-hero-logo"><dc-logo [taille]="30" /></span>
-        </div>
-
-        <div class="apercu-titre">{{ 'Boutons et liens' | t }}</div>
-        <div class="apercu-boutons" aria-hidden="true">
-          <span class="btn btn-primary"><i class="bi bi-check2"></i> {{ 'Enregistrer' | t }}</span>
-          <span class="btn">{{ 'Annuler' | t }}</span>
-          <span class="apercu-lien">{{ 'Tout voir' | t }} <i class="bi bi-arrow-right"></i></span>
-        </div>
-
-        <!-- Onglet du navigateur -->
-        <div class="apercu-titre">{{ 'Onglet du navigateur' | t }}</div>
-        <div class="apercu-onglet">
-          <span class="onglet"><dc-logo [taille]="16" /><span>{{ 'Accueil' | t }} · {{ v.nom || app.nom() }}</span><i class="bi bi-x"></i></span>
-        </div>
-
-        <!-- Barre de navigation -->
-        <div class="apercu-titre">{{ 'Barre de navigation' | t }}</div>
-        <div class="apercu-barre">
-          <dc-logo [taille]="26" />
-          <strong>{{ v.nom || app.nom() }}</strong>
-          <span class="sep"></span>
-          <span class="menu actif">{{ 'Accueil' | t }}</span>
-          <span class="menu">{{ 'Ventes' | t }}</span>
-          <span class="menu">{{ 'Achats' | t }}</span>
-        </div>
-
-        <!-- En-tête de facture -->
-        <div class="apercu-titre">{{ 'En-tête des factures' | t }}</div>
-        <div class="apercu-facture">
-          <div class="facture-haut">
-            <dc-logo [taille]="44" />
-            <div class="facture-boutique">
-              <strong>{{ v.nom || app.nom() }}</strong>
-              @if (v.slogan) { <span>{{ v.slogan }}</span> }
-              @if (v.matriculeFiscal) { <span>{{ 'MF' | t }} : {{ v.matriculeFiscal }}</span> }
-              @if (v.telephone || v.email) {
-                <span>
-                  @if (v.telephone) { {{ 'Tél.' | t }} {{ v.telephone }} }
-                  @if (v.telephone && v.email) { · }
-                  {{ v.email }}
+            <div class="identite">
+              <!-- Logo : clic ou glisser-déposer -->
+              <div class="logo-bloc">
+                <button type="button" class="logo-zone" [class.survol]="survol()" [class.envoi]="envoi()"
+                  [title]="'Cliquez ou glissez une image ici' | t" (click)="choisirFichier()"
+                  (dragover)="$event.preventDefault(); survol.set(true)" (dragleave)="survol.set(false)" (drop)="deposer($event)">
+                  <dc-logo [taille]="112" />
+                  <span class="logo-voile">
+                    @if (envoi()) {
+                      <span class="rond-chargement" aria-hidden="true"></span>{{ 'Envoi…' | t }}
+                    } @else {
+                      <i class="bi bi-cloud-arrow-up"></i>{{ 'Changer le logo' | t }}
+                    }
+                  </span>
+                </button>
+                <span class="pastille" [class.perso]="app.config().logoPersonnalise">
+                  {{ (app.config().logoPersonnalise ? 'Logo personnalisé' : 'Logo par défaut') | t }}
                 </span>
+                @if (app.config().logoPersonnalise) {
+                  <button type="button" class="lien-discret" (click)="retablirLogo()" [disabled]="envoi()">
+                    <i class="bi bi-arrow-counterclockwise"></i> {{ 'Logo par défaut' | t }}
+                  </button>
+                }
+                <input #fichier type="file" accept="image/png,image/jpeg,image/gif" hidden (change)="envoyer($event)" />
+              </div>
+
+              <div class="champs">
+                <div class="champ">
+                  <label for="app-nom">{{ 'Nom de l’application' | t }} <span class="req">*</span></label>
+                  <input id="app-nom" class="input" formControlName="nom" maxlength="60" [placeholder]="'ex : Boutique Name' | t" />
+                  <div class="sous-champ">
+                    @if (form.controls.nom.touched && form.controls.nom.invalid) {
+                      <span class="field-error">{{ 'Le nom est obligatoire' | t }}</span>
+                    } @else {
+                      <span class="aide">{{ 'Barre de navigation, page de connexion et onglet du navigateur' | t }}</span>
+                    }
+                    <span class="compteur">{{ v.nom?.length ?? 0 }}/60</span>
+                  </div>
+                </div>
+                <div class="champ">
+                  <label for="app-description">{{ 'Description' | t }}</label>
+                  <textarea id="app-description" class="input" formControlName="slogan" maxlength="150" rows="3"
+                    [placeholder]="'ex : Boutique d’artisanat tunisien, Médina de Tunis' | t"></textarea>
+                  <div class="sous-champ">
+                    <span class="aide">{{ 'Imprimée sous le nom, en en-tête des factures' | t }}</span>
+                    <span class="compteur">{{ v.slogan?.length ?? 0 }}/150</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="note"><i class="bi bi-info-circle"></i> {{ 'Logo : PNG, JPEG ou GIF, 5 Mo maximum, redimensionné automatiquement. Un PNG à fond transparent donne le meilleur rendu.' | t }}</p>
+          </section>
+
+          }
+          @case ('apparence') {
+          <!-- ================= Couleur principale de l'application ================= -->
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-palette"></i></span>
+              <div>
+                <h2>{{ 'Couleur de l’application' | t }}</h2>
+                <p>{{ 'Boutons, liens, menus, bandeaux et graphiques' | t }}</p>
+              </div>
+            </header>
+            <div class="teintes" role="radiogroup" [attr.aria-label]="'Couleur de l’application' | t">
+              @for (c of couleurs; track c.code) {
+                <label class="teinte" [class.choisie]="couleurChoisie() === c.code">
+                  <input type="radio" formControlName="couleur" [value]="c.code" />
+                  <span class="teinte-rond" [style.background]="c.code"><i class="bi bi-check-lg"></i></span>
+                  <span class="teinte-nom">{{ c.libelle | t }}</span>
+                  @if (c.code === couleurParDefaut) { <span class="defaut">{{ 'par défaut' | t }}</span> }
+                </label>
+              }
+              <!-- Autre couleur : sélecteur du navigateur (passe par choisirCouleur pour décocher les pastilles) -->
+              <label class="teinte perso" [class.choisie]="personnalisee()" [title]="'Choisir une autre couleur' | t">
+                <input type="color" [value]="couleurChoisie()" (input)="choisirCouleur($any($event.target).value)" />
+                <span class="teinte-rond" [style.background]="personnalisee() ? couleurChoisie() : null">
+                  <i class="bi" [class.bi-check-lg]="personnalisee()" [class.bi-eyedropper]="!personnalisee()"></i>
+                </span>
+                <span class="teinte-nom">{{ 'Personnalisée' | t }}</span>
+              </label>
+            </div>
+            <div class="teinte-code">
+              <span class="teinte-echantillon" [style.background]="couleurChoisie()"></span>
+              <code>{{ couleurChoisie() }}</code>
+              @if (couleurChoisie() !== couleurParDefaut) {
+                <button type="button" class="lien-discret" (click)="choisirCouleur(couleurParDefaut)">
+                  <i class="bi bi-arrow-counterclockwise"></i> {{ 'Couleur par défaut' | t }}
+                </button>
               }
             </div>
-            <div class="facture-num">
-              <strong>{{ 'FACTURE' | t }}</strong>
-              <span>FAC-2026-0001</span>
+            @if (form.controls.couleur.hasError('illisible')) {
+              <div class="field-error">{{ 'Couleur trop claire : le texte blanc des boutons serait peu lisible. Choisissez une couleur plus foncée.' | t }}</div>
+            }
+            <p class="note"><i class="bi bi-info-circle"></i> {{ 'La couleur s’applique à toute l’application, pour tous les utilisateurs, dès l’enregistrement.' | t }}</p>
+          </section>
+
+          <!-- ================= Devise (TND par défaut) ================= -->
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-cash-coin"></i></span>
+              <div>
+                <h2>{{ 'Devise' | t }}</h2>
+                <p>{{ 'Symbole et décimales de tous les montants affichés' | t }}</p>
+              </div>
+            </header>
+            <div class="devises" role="radiogroup" [attr.aria-label]="'Devise' | t">
+              @for (x of devises; track x.code) {
+                <label class="devise" [class.choisie]="v.devise === x.code">
+                  <input type="radio" formControlName="devise" [value]="x.code" />
+                  <span class="devise-symbole">{{ x.symbole }}</span>
+                  <span class="devise-texte">
+                    <strong>{{ x.libelle | t }}</strong>
+                    <small>{{ x.code }} · {{ exemple(x) }}</small>
+                  </span>
+                  @if (x.code === deviseParDefaut) { <span class="defaut">{{ 'par défaut' | t }}</span> }
+                  <i class="bi bi-check-circle-fill devise-coche" aria-hidden="true"></i>
+                </label>
+              }
             </div>
+            <p class="note"><i class="bi bi-info-circle"></i> {{ 'Les montants enregistrés ne sont pas convertis ; l’application se recharge après un changement de devise.' | t }}</p>
+          </section>
+
+          }
+          @case ('factures') {
+          <!-- ================= Coordonnées imprimées sur les factures ================= -->
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-receipt"></i></span>
+              <div>
+                <h2>{{ 'Coordonnées (factures)' | t }}</h2>
+                <p>{{ 'Imprimées en en-tête des factures ; un champ vide n’est pas imprimé' | t }}</p>
+              </div>
+            </header>
+            <div class="champs deux">
+              <div class="champ">
+                <label for="app-mf">{{ 'Matricule fiscal' | t }}</label>
+                <div class="saisie-icone">
+                  <i class="bi bi-upc"></i>
+                  <input id="app-mf" class="input mono" formControlName="matriculeFiscal" maxlength="30" [placeholder]="'1234567/A/M/000' | t" />
+                </div>
+                @if (form.controls.matriculeFiscal.touched && form.controls.matriculeFiscal.invalid) { <div class="field-error">{{ 'Format : 1234567/A/M/000' | t }}</div> }
+              </div>
+              <div class="champ">
+                <label for="app-tel">{{ 'Téléphone' | t }}</label>
+                <div class="saisie-icone">
+                  <i class="bi bi-telephone"></i>
+                  <input id="app-tel" class="input" type="tel" formControlName="telephone" maxlength="20" [placeholder]="'ex : +216 71 000 000' | t" />
+                </div>
+                @if (form.controls.telephone.touched && form.controls.telephone.invalid) { <div class="field-error">{{ 'Numéro de téléphone invalide' | t }}</div> }
+              </div>
+              <div class="champ large">
+                <label for="app-email">{{ 'Email' | t }}</label>
+                <div class="saisie-icone">
+                  <i class="bi bi-envelope"></i>
+                  <input id="app-email" class="input" type="email" formControlName="email" maxlength="120" [placeholder]="'ex : contact@boutique.tn' | t" />
+                </div>
+                @if (form.controls.email.touched && form.controls.email.invalid) { <div class="field-error">{{ 'Email invalide' | t }}</div> }
+              </div>
+            </div>
+          </section>
+
+          }
+          @case ('emails') {
+          <!-- ================= Email d'envoi ================= -->
+          @let e = emailEnvoi();
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-envelope-at"></i></span>
+              <div class="carte-tete-texte">
+                <h2>{{ 'Email d’envoi' | t }}</h2>
+                <p>{{ 'Compte Gmail qui envoie le code « mot de passe oublié » et les alertes' | t }}</p>
+              </div>
+              @if (e) {
+                <span class="etat" [class.ok]="e.configure">
+                  <i class="bi" [class.bi-check-circle-fill]="e.configure" [class.bi-exclamation-circle-fill]="!e.configure"></i>
+                  {{ (e.configure ? 'Configuré' : 'Non configuré') | t }}
+                </span>
+              }
+            </header>
+
+            @if (e?.configure) {
+              <div class="expediteur">
+                <span class="expediteur-avatar"><i class="bi bi-send-check"></i></span>
+                <span class="expediteur-texte">
+                  <small>{{ 'Les emails partent de' | t }}</small>
+                  <strong>{{ e?.adresse }}</strong>
+                </span>
+                <button class="btn btn-sm" type="button" (click)="testerEmail()" [disabled]="testEmail() || emailModifie()">
+                  <i class="bi bi-send"></i> {{ (testEmail() ? 'Envoi…' : 'Envoyer un test') | t }}
+                </button>
+              </div>
+            } @else if (e) {
+              <div class="encadre attention">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span>{{ 'Aucun email ne peut partir tant que l’adresse et le mot de passe d’application ne sont pas enregistrés.' | t }}</span>
+              </div>
+            }
+
+            <div class="champs deux">
+              <div class="champ">
+                <label for="mail-adresse">{{ 'Adresse d’envoi' | t }}</label>
+                <div class="saisie-icone">
+                  <i class="bi bi-envelope"></i>
+                  <input id="mail-adresse" class="input" type="email" [formControl]="mailAdresse" maxlength="120" autocomplete="off"
+                    [placeholder]="'boutique@gmail.com'" (keydown.enter)="$event.preventDefault(); enregistrerEmail()" />
+                </div>
+                @if (mailAdresse.touched && mailAdresse.invalid) {
+                  <div class="field-error">{{ 'Email invalide' | t }}</div>
+                } @else {
+                  <div class="aide">{{ 'Adresse Gmail de la boutique' | t }}</div>
+                }
+              </div>
+              <div class="champ">
+                <label for="mail-mdp">{{ 'Mot de passe d’application' | t }}</label>
+                <div class="saisie-icone avec-oeil">
+                  <i class="bi bi-key"></i>
+                  <input id="mail-mdp" class="input mono" [type]="voirMdp() ? 'text' : 'password'" [formControl]="mailMotDePasse" maxlength="100"
+                    autocomplete="new-password" [placeholder]="e?.motDePasseDefini ? '••••••••••••••••' : 'xxxx xxxx xxxx xxxx'"
+                    (keydown.enter)="$event.preventDefault(); enregistrerEmail()" />
+                  <button type="button" class="oeil" (click)="basculerMdp()" [disabled]="revelationEnCours()"
+                    [title]="(voirMdp() ? 'Masquer le mot de passe' : (e?.motDePasseDefini && !mailMotDePasse.value ? 'Afficher le mot de passe enregistré (mot de passe administrateur demandé)' : 'Afficher le mot de passe')) | t"
+                    [attr.aria-label]="(voirMdp() ? 'Masquer le mot de passe' : 'Afficher le mot de passe') | t">
+                    @if (revelationEnCours()) {
+                      <span class="rond-chargement" aria-hidden="true"></span>
+                    } @else {
+                      <i class="bi" [class.bi-eye]="!voirMdp()" [class.bi-eye-slash]="voirMdp()"></i>
+                    }
+                  </button>
+                </div>
+                <div class="aide">{{ (voirMdp() && mailMotDePasse.value && !emailModifie() ? 'Mot de passe enregistré, masqué automatiquement dans 30 secondes' : e?.motDePasseDefini ? 'Laissez vide pour garder le mot de passe actuel · l’œil l’affiche après votre mot de passe administrateur' : '16 lettres, données par Google') | t }}</div>
+              </div>
+            </div>
+
+            <details class="aide-gmail">
+              <summary><i class="bi bi-question-circle"></i> {{ 'Comment obtenir un mot de passe d’application Gmail ?' | t }}</summary>
+              <ol>
+                <li>{{ 'Compte Google › Sécurité : activez la validation en 2 étapes.' | t }}</li>
+                <li>{{ 'Cherchez « Mots de passe des applications » et créez-en un (nom : DarCraft).' | t }}</li>
+                <li>{{ 'Copiez les 16 lettres ici, puis enregistrez et envoyez un test.' | t }}</li>
+              </ol>
+            </details>
+
+            <div class="email-actions">
+              @if (emailModifie()) {
+                <button class="btn" type="button" (click)="annulerEmail()">{{ 'Annuler' | t }}</button>
+              }
+              <button class="btn btn-primary" type="button" (click)="enregistrerEmail()" [disabled]="enregistrementEmail() || !emailModifie()">
+                <i class="bi bi-check2"></i> {{ (enregistrementEmail() ? 'Enregistrement…' : 'Enregistrer l’email') | t }}
+              </button>
+            </div>
+          </section>
+
+          <!-- ================= Alertes automatiques à l'administrateur ================= -->
+          @let al = alertes();
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-bell"></i></span>
+              <div class="carte-tete-texte">
+                <h2>{{ 'Alertes par email' | t }}</h2>
+                <p>{{ 'Alertes automatiques envoyées lorsqu’un article est cassé ou qu’un article est à commander' | t }}</p>
+              </div>
+            </header>
+            @if (al) {
+              @if (!al.emailConfigure) {
+                <div class="encadre attention">
+                  <i class="bi bi-exclamation-triangle"></i>
+                  <span>{{ 'Configurez d’abord l’email d’envoi ci-dessus : aucune alerte ne part sans lui.' | t }}</span>
+                </div>
+              }
+
+              <!-- Types d'alerte : cartes avec interrupteur et exemple d'objet -->
+              <div class="alertes-types">
+                <label class="type-alerte" [class.actif]="al.casse">
+                  <span class="type-tete">
+                    <span class="alerte-ico casse"><i class="bi bi-heartbreak"></i></span>
+                    <span class="interrupteur">
+                      <input type="checkbox" role="switch" [checked]="al.casse" [disabled]="enregistrementAlertes()"
+                        (change)="enregistrerAlertes({ casse: !al.casse }, false)" [attr.aria-label]="'Article cassé' | t" />
+                      <span class="interrupteur-piste" aria-hidden="true"></span>
+                    </span>
+                  </span>
+                  <strong>{{ 'Article cassé' | t }}</strong>
+                  <small>{{ 'À chaque casse déclarée : article, quantité, motif, perte estimée et déclarant.' | t }}</small>
+                  <span class="objet-exemple"><i class="bi bi-envelope"></i> {{ 'Casse CAS-2026-00012 – 2 × Plateau en cuivre' | t }}</span>
+                </label>
+                <label class="type-alerte" [class.actif]="al.aCommander">
+                  <span class="type-tete">
+                    <span class="alerte-ico commande"><i class="bi bi-cart-plus"></i></span>
+                    <span class="interrupteur">
+                      <input type="checkbox" role="switch" [checked]="al.aCommander" [disabled]="enregistrementAlertes()"
+                        (change)="enregistrerAlertes({ aCommander: !al.aCommander }, false)" [attr.aria-label]="'Article à commander' | t" />
+                      <span class="interrupteur-piste" aria-hidden="true"></span>
+                    </span>
+                  </span>
+                  <strong>{{ 'Article à commander' | t }}</strong>
+                  <small>{{ 'Dès qu’un article atteint son seuil ou tombe en rupture, avec la liste par fournisseur.' | t }}</small>
+                  <span class="objet-exemple"><i class="bi bi-envelope"></i> {{ 'Stock bas : Lanterne en cuivre a atteint son seuil' | t }}</span>
+                </label>
+              </div>
+
+              <!-- Destinataires -->
+              <div class="champ destinataires">
+                <label for="alertes-dest">{{ 'Destinataires' | t }}</label>
+                <div class="saisie-icone">
+                  <i class="bi bi-people"></i>
+                  <input id="alertes-dest" class="input" type="text" [formControl]="alertesDestinataires" maxlength="500"
+                    [placeholder]="'boutique@gmail.com'" (keydown.enter)="$event.preventDefault(); enregistrerAlertes()" />
+                </div>
+                <div class="aide">{{ 'Plusieurs adresses séparées par une virgule. Vide : l’adresse d’envoi reçoit les alertes.' | t }}</div>
+                @if (al.destinatairesEffectifs.length) {
+                  <div class="recoivent">
+                    <span class="recoivent-titre">{{ 'Reçoivent les alertes' | t }}</span>
+                    @for (a of al.destinatairesEffectifs; track a) {
+                      <span class="puce"><i class="bi bi-person-circle"></i> {{ a }}</span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="email-actions entre">
+                <button class="btn" type="button" (click)="envoyerACommander()" [disabled]="envoiRecap() || !al.emailConfigure">
+                  <i class="bi bi-send"></i> {{ (envoiRecap() ? 'Envoi…' : 'Envoyer la liste « À commander » maintenant') | t }}
+                </button>
+                <button class="btn btn-primary" type="button" (click)="enregistrerAlertes()" [disabled]="enregistrementAlertes() || !destinatairesModifies()">
+                  <i class="bi bi-check2"></i> {{ 'Enregistrer les destinataires' | t }}
+                </button>
+              </div>
+            } @else {
+              <p class="note">{{ 'Chargement…' | t }}</p>
+            }
+          </section>
+          }
+          @case ('employes') {
+          <!-- ================= Commission des employés (barre du haut) ================= -->
+          @let liste = employes();
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-percent"></i></span>
+              <div class="carte-tete-texte">
+                <h2>{{ 'Commission des employés' | t }}</h2>
+                <p>{{ 'Commission (%) et montant du mois, affichés dans la barre du haut de chaque employé' | t }}</p>
+              </div>
+              @if (liste && liste.length > 1) {
+                <div class="tout-basculer">
+                  <button class="btn btn-sm" type="button" (click)="toutBasculer(true)">{{ 'Tout afficher' | t }}</button>
+                  <button class="btn btn-sm" type="button" (click)="toutBasculer(false)">{{ 'Tout masquer' | t }}</button>
+                </div>
+              }
+            </header>
+
+            @if (liste === null) {
+              <p class="note">{{ 'Chargement…' | t }}</p>
+            } @else if (liste.length === 0) {
+              <p class="note"><i class="bi bi-info-circle"></i> {{ 'Aucun employé actif.' | t }}</p>
+            } @else {
+              <ul class="employes">
+                @for (s of liste; track s.utilisateurId) {
+                  <li class="employe" [class.masque]="!s.afficherCommission">
+                    <span class="employe-avatar">{{ initiales(s.nomComplet) }}</span>
+                    <span class="employe-nom">
+                      <strong>{{ s.nomComplet }}</strong>
+                      <small>{{ '{n} ventes ce mois' | t: { n: s.nombreVentes } }}</small>
+                    </span>
+                    <span class="employe-chiffre">
+                      <small>{{ 'Commission (%)' | t }}</small>
+                      <strong>{{ s.tauxCommission }} %</strong>
+                    </span>
+                    <span class="employe-chiffre">
+                      <small>{{ 'Montant' | t }}</small>
+                      <strong class="employe-montant">{{ montant(s.salaire) }}</strong>
+                    </span>
+                    <label class="interrupteur" [title]="(s.afficherCommission ? 'Masquer dans sa barre du haut' : 'Afficher dans sa barre du haut') | t">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        [checked]="s.afficherCommission"
+                        [disabled]="enCours() === s.utilisateurId"
+                        (change)="basculerAffichage(s)"
+                        [attr.aria-label]="('Afficher dans la barre du haut de {nom}' | t: { nom: s.nomComplet })"
+                      />
+                      <span class="interrupteur-piste" aria-hidden="true"></span>
+                      <span class="interrupteur-texte">{{ (s.afficherCommission ? 'Affiché' : 'Masqué') | t }}</span>
+                    </label>
+                  </li>
+                }
+              </ul>
+              <p class="note"><i class="bi bi-info-circle"></i> {{ 'Enregistré immédiatement. Le taux de commission se modifie dans Charges, grille des salaires.' | t }}</p>
+            }
+          </section>
+          }
+        }
+    </form>
+
+    <!-- ================= Aperçu en direct (identité, apparence, factures) ================= -->
+    @if (avecApercu()) {
+    <!-- La colonne d'aperçu reçoit la palette de la couleur choisie ; son contenu suit la section ouverte -->
+    <aside class="colonne apercus" [style]="styleApercu()">
+      <section class="carte apercu">
+        <header class="apercu-tete">
+          <div>
+            <h2>{{ 'Aperçu en direct' | t }}</h2>
+            <p>{{ apercuSousTitre() | t }}</p>
           </div>
-          <div class="facture-total"><span>{{ 'Montant total' | t }}</span><strong>{{ exemple(d) }}</strong></div>
-        </div>
+          <span class="en-direct"><span class="pouls" aria-hidden="true"></span>{{ 'En direct' | t }}</span>
+        </header>
+
+        @switch (onglet()) {
+          <!-- Général : page de connexion et onglet du navigateur (nom, description, logo) -->
+          @case ('general') {
+            <div class="apercu-titre"><i class="bi bi-box-arrow-in-right"></i> {{ 'Page de connexion' | t }}</div>
+            <div class="apercu-connexion">
+              <dc-logo [taille]="44" />
+              <strong>{{ v.nom || app.nom() }}</strong>
+              @if (v.slogan) { <span class="connexion-slogan">{{ v.slogan }}</span> }
+              <span class="faux-champ">{{ 'Nom d’utilisateur ou e-mail' | t }}</span>
+              <span class="faux-champ">••••••••</span>
+              <span class="btn btn-primary faux-bouton">{{ 'Se connecter' | t }}</span>
+            </div>
+
+            <div class="apercu-titre"><i class="bi bi-window"></i> {{ 'Onglet du navigateur' | t }}</div>
+            <div class="apercu-onglet">
+              <span class="onglet"><dc-logo [taille]="16" /><span>{{ 'Accueil' | t }} · {{ v.nom || app.nom() }}</span><i class="bi bi-x"></i></span>
+            </div>
+          }
+
+          <!-- Apparence : couleur (bandeau, boutons, badges) et devise (montants) -->
+          @case ('apparence') {
+            <div class="apercu-titre"><i class="bi bi-house"></i> {{ 'Bandeau de l’accueil' | t }}</div>
+            <div class="apercu-hero">
+              <div class="apercu-hero-texte">
+                <small>{{ 'Accueil' | t }} · {{ v.nom || app.nom() }}</small>
+                <strong>{{ 'Bonjour' | t }}, {{ auth.utilisateur()?.prenom }}</strong>
+              </div>
+              <span class="apercu-hero-logo"><dc-logo [taille]="30" /></span>
+            </div>
+
+            <div class="apercu-titre"><i class="bi bi-hand-index"></i> {{ 'Boutons et liens' | t }}</div>
+            <div class="apercu-boutons" aria-hidden="true">
+              <span class="btn btn-primary"><i class="bi bi-check2"></i> {{ 'Enregistrer' | t }}</span>
+              <span class="btn">{{ 'Annuler' | t }}</span>
+              <span class="apercu-lien">{{ 'Tout voir' | t }} <i class="bi bi-arrow-right"></i></span>
+            </div>
+
+            <div class="apercu-titre"><i class="bi bi-cash-coin"></i> {{ 'Montants' | t }} · {{ d.code }}</div>
+            <div class="apercu-kpis">
+              <div class="kpi">
+                <small>{{ 'Chiffre d’affaires' | t }}</small>
+                <strong>{{ enDevise(12480.75) }}</strong>
+                <span class="kpi-tendance"><i class="bi bi-arrow-up-right"></i> 12 %</span>
+              </div>
+              <div class="kpi">
+                <small>{{ 'Panier moyen' | t }}</small>
+                <strong>{{ enDevise(86.4) }}</strong>
+                <span class="kpi-barre"><i style="width: 64%"></i></span>
+              </div>
+            </div>
+          }
+
+          <!-- Factures : facture complète avec les coordonnées saisies -->
+          @case ('factures') {
+            <div class="apercu-titre"><i class="bi bi-receipt"></i> {{ 'Facture imprimée' | t }}</div>
+            <div class="apercu-facture">
+              <div class="facture-haut">
+                <dc-logo [taille]="40" />
+                <div class="facture-boutique">
+                  <strong>{{ v.nom || app.nom() }}</strong>
+                  @if (v.slogan) { <span>{{ v.slogan }}</span> }
+                </div>
+                <div class="facture-num">
+                  <strong>{{ 'FACTURE' | t }}</strong>
+                  <span>FAC-2026-00001</span>
+                </div>
+              </div>
+              <div class="facture-coord">
+                <span [class.vide]="!v.matriculeFiscal"><i class="bi bi-upc"></i> {{ v.matriculeFiscal || ('Matricule fiscal' | t) }}</span>
+                <span [class.vide]="!v.telephone"><i class="bi bi-telephone"></i> {{ v.telephone || ('Téléphone' | t) }}</span>
+                <span [class.vide]="!v.email"><i class="bi bi-envelope"></i> {{ v.email || ('Email' | t) }}</span>
+              </div>
+              <div class="facture-lignes">
+                <div class="ligne entete-ligne"><span>{{ 'Article' | t }}</span><span>{{ 'Qté' | t }}</span><span>{{ 'Total' | t }}</span></div>
+                <div class="ligne"><span>{{ 'Plateau en cuivre ciselé' | t }}</span><span>1</span><span>{{ enDevise(185) }}</span></div>
+                <div class="ligne"><span>{{ 'Tapis kilim' | t }}</span><span>2</span><span>{{ enDevise(640) }}</span></div>
+              </div>
+              <div class="facture-total"><span>{{ 'Montant total' | t }}</span><strong>{{ enDevise(825) }}</strong></div>
+            </div>
+            <p class="apercu-note"><i class="bi bi-info-circle"></i> {{ 'Les champs en gris ne sont pas imprimés tant qu’ils sont vides.' | t }}</p>
+          }
+        }
       </section>
     </aside>
+    }
+  </div>
   </div>
 
   <!-- Barre flottante : modifications non enregistrées -->

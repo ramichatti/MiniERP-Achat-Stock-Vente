@@ -8,13 +8,15 @@
   </div>
 
   <div class="cmdbar">
-    <a class="cmd" routerLink="/stock"><i class="bi bi-clipboard-data"></i> {{ 'État du stock' | t }}</a>
-    <button class="cmd" (click)="casseOuverte.set(true)"><i class="bi bi-heartbreak"></i> {{ 'Déclarer une casse' | t }}</button>
-    <button class="cmd danger" [disabled]="selection()?.type !== 'SORTIE_CASSE'" (click)="annulerCasse()"
-      [title]="'Casse déclarée par erreur : l’article revient en stock' | t"><i class="bi bi-arrow-counterclockwise"></i> {{ 'Annuler la casse' | t }}</button>
-    <span class="cmd-sep"></span>
-    <button class="cmd" (click)="reinitialiser()"><i class="bi bi-funnel"></i> {{ 'Effacer les filtres' | t }}</button>
-    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+    <div class="cmd-groupe">
+      <a class="cmd" routerLink="/stock"><i class="bi bi-clipboard-data"></i> {{ 'État du stock' | t }}</a>
+      <button class="cmd" (click)="casseOuverte.set(true)"><i class="bi bi-heartbreak"></i> {{ 'Déclarer une casse' | t }}</button>
+      <button class="cmd danger" [disabled]="selection()?.type !== 'SORTIE_CASSE'" (click)="annulerCasse()"
+        [title]="'Casse déclarée par erreur : l’article revient en stock' | t"><i class="bi bi-arrow-counterclockwise"></i> {{ 'Annuler la casse' | t }}</button>
+      <span class="cmd-sep"></span>
+      <button class="cmd" (click)="reinitialiser()"><i class="bi bi-funnel"></i> {{ 'Effacer les filtres' | t }}</button>
+      <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+    </div>
     <div class="cmd-search">
       <i class="bi bi-search"></i>
       <input [placeholder]="'SKU, code-barres, article, catégorie ou n° de document' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />

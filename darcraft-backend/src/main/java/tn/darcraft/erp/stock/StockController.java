@@ -44,10 +44,9 @@ public class StockController {
         return service.rechercher(q, produitId, type, du, au, page, size);
     }
 
-    /** Article cassé en magasin : sortie de stock (administrateur). */
+    /** Article cassé en magasin : sortie de stock (administrateur et employé). */
     @PostMapping("/casses")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
     public MouvementStockResponse declarerCasse(@Valid @RequestBody CasseRequest request) {
         return service.declarerCasse(request);
     }

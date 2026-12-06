@@ -21,7 +21,7 @@ import java.io.IOException;
 import java.time.ZoneId;
 import java.util.Locale;
 
-/** Gestion de l'identité de l'application : nom, description, logo, coordonnées, devise et couleur (Administration). */
+/** Gestion de l'identité de l'application : nom, description, logo, coordonnées, devise, couleur et navigation (Administration). */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -33,8 +33,11 @@ public class ApplicationService {
     /** Devise d'affichage par défaut : dinar tunisien. */
     public static final String DEVISE_PAR_DEFAUT = "TND";
 
-    /** Couleur principale par défaut : sarcelle. */
-    public static final String COULEUR_PAR_DEFAUT = "#00777f";
+    /** Couleur principale par défaut : bleu. */
+    public static final String COULEUR_PAR_DEFAUT = "#0f6cbd";
+
+    /** Position des menus par défaut : barre latérale (HAUT = barre en haut). */
+    public static final String NAVIGATION_PAR_DEFAUT = "GAUCHE";
 
     private final ParametreApplicationRepository repository;
     private final SocieteProperties societe;
@@ -54,6 +57,8 @@ public class ApplicationService {
         p.setDevise(devise == null ? DEVISE_PAR_DEFAUT : devise);
         String couleur = Textes.normaliser(request.couleur());
         p.setCouleur(couleur == null ? COULEUR_PAR_DEFAUT : couleur.toLowerCase(Locale.ROOT));
+        String navigation = Textes.normaliser(request.navigation());
+        p.setNavigation(navigation == null ? NAVIGATION_PAR_DEFAUT : navigation);
         return versReponse(repository.saveAndFlush(p));
     }
 
@@ -96,15 +101,23 @@ public class ApplicationService {
 
     /** Ligne unique des paramètres, créée avec les valeurs de application.properties au premier accès. */
     public ParametreApplication parametres() {
-        return repository.findFirstByOrderByIdAsc().orElseGet(() -> {
+        return repository.findFirstByOrderByIdAsc().map(p -> {
+            // Ancien nom par défaut : remplacé par le nouveau nom par défaut.
+            if ("Entreprise Name".equals(p.getNom())) {
+                p.setNom("Boutique Name");
+                return repository.saveAndFlush(p);
+            }
+            return p;
+        }).orElseGet(() -> {
             ParametreApplication p = new ParametreApplication();
-            p.setNom(societe.nom() != null ? societe.nom() : "Entreprise Name");
+            p.setNom(societe.nom() != null ? societe.nom() : "Boutique Name");
             p.setSlogan(societe.slogan());
             p.setMatriculeFiscal(societe.matriculeFiscal());
             p.setEmail(societe.email());
             p.setTelephone(societe.telephone());
             p.setDevise(DEVISE_PAR_DEFAUT);
             p.setCouleur(COULEUR_PAR_DEFAUT);
+            p.setNavigation(NAVIGATION_PAR_DEFAUT);
             return repository.saveAndFlush(p);
         });
     }
@@ -114,7 +127,9 @@ public class ApplicationService {
                 : p.getUpdatedAt().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         String devise = p.getDevise() == null ? DEVISE_PAR_DEFAUT : p.getDevise();
         String couleur = p.getCouleur() == null ? COULEUR_PAR_DEFAUT : p.getCouleur();
-        return new ApplicationResponse(p.getNom(), p.getSlogan(), p.getLogo() != null, version, devise, couleur);
+        String navigation = p.getNavigation() == null ? NAVIGATION_PAR_DEFAUT : p.getNavigation();
+        return new ApplicationResponse(p.getNom(), p.getSlogan(), p.getLogo() != null, version, devise, couleur,
+                navigation);
     }
 
     private static String majuscules(String texte) {

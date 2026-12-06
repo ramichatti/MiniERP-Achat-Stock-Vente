@@ -28,7 +28,7 @@ public class AuthService {
         String username = request.username().trim();
         authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(username, request.password()));
-        Utilisateur utilisateur = repository.findByUsernameIgnoreCase(username)
+        Utilisateur utilisateur = repository.findByIdentifiant(username)
                 .orElseThrow(() -> new NotFoundException("Utilisateur introuvable"));
         utilisateur.setDerniereConnexion(LocalDateTime.now());
         TokenService.Jeton jeton = tokenService.generer(utilisateur);

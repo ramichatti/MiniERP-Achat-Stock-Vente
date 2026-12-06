@@ -1,20 +1,20 @@
 /* ==========================================================================
    DarCraft ERP — Design system inspiré de Dynamics 365 Business Central
-   (Fluent UI : Segoe UI, accent sarcelle, barres de commandes, FastTabs, FactBoxes)
+   (Fluent UI : Segoe UI, accent bleu, barres de commandes, FastTabs, FactBoxes)
    ========================================================================== */
 
 :root {
-  /* Accent (sarcelle Business Central) */
-  --bc-accent: #00777f;
-  --bc-accent-hover: #005c63;
-  --bc-accent-pressed: #004c52;
-  --bc-accent-light: #e1f1f2;
-  --bc-accent-soft: #f0f8f9;
-  --bc-select: #dceff0;
-  /* Dégradé des bandeaux (Accueil, Tableau de bord, Profil) */
-  --bc-accent-deep: #0d3b3e;
-  --bc-accent-dark: #125c60;
-  --bc-accent-bright: #1a7a7e;
+  /* Accent : bleu #0f6cbd par défaut (palette identique à core/couleur.ts) */
+  --bc-accent: #0f6cbd;
+  --bc-accent-hover: #0c5392;
+  --bc-accent-pressed: #0a4579;
+  --bc-accent-light: #e2edf7;
+  --bc-accent-soft: #f1f6fb;
+  --bc-select: #ddeaf6;
+  /* Dégradé du bandeau de l'Accueil */
+  --bc-accent-deep: #08365f;
+  --bc-accent-dark: #0c5392;
+  --bc-accent-bright: #277bc4;
   /* Toutes ces variables « accent » sont recalculées depuis la couleur choisie
      dans Paramètres de l'application (core/couleur.ts) */
 
@@ -31,18 +31,28 @@
   --bc-bg-2: #faf9f8;
   --bc-surface: #ffffff;
   --bc-hover: #f3f2f1;
+  --bc-border-strong: #c8c6c4;
+  --bc-disabled: #a19f9d;
+  /* Barres « Achats » du graphique du Tableau de bord */
+  --bc-chart-neutre: #b3b0ad;
 
   /* États */
   --bc-green: #107c10;
   --bc-green-bg: #dff6dd;
+  --bc-green-texte: #0b3d0b;
   --bc-amber: #a05a00;
   --bc-amber-bar: #e4a11b;
   --bc-amber-bg: #fff4ce;
+  --bc-amber-texte: #4b3600;
   --bc-red: #a4262c;
   --bc-red-bar: #d13438;
   --bc-red-bg: #fde7e9;
+  --bc-red-texte: #5c0f14;
   --bc-blue: #005a9e;
   --bc-blue-bg: #deecf9;
+  --bc-orange: #ca5010;
+  --bc-terre: #8f3f1c;
+  --bc-terre-bg: #fbe9e0;
 
   /* Marque DarCraft (logo) */
   --dc-terracotta: #c8693d;
@@ -51,11 +61,72 @@
   --bc-shadow-4: 0 1.6px 3.6px rgba(0, 0, 0, 0.13), 0 0.3px 0.9px rgba(0, 0, 0, 0.11);
   --bc-shadow-16: 0 6.4px 14.4px rgba(0, 0, 0, 0.13), 0 1.2px 3.6px rgba(0, 0, 0, 0.11);
   --bc-shadow-64: 0 25.6px 57.6px rgba(0, 0, 0, 0.22), 0 4.8px 14.4px rgba(0, 0, 0, 0.18);
-  --bc-radius: 2px;
+  --bc-radius: 6px;
   --bc-appbar-h: 52px;
   --bc-navbar-h: 0px;
   --bc-font: 'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto,
     'Helvetica Neue', sans-serif;
+
+  color-scheme: light;
+}
+
+/* ==================================================================
+   Mode sombre (menu du profil → Mode) : <html data-theme="sombre">
+   Mêmes variables, valeurs sombres ; les pages n'ont rien à changer.
+   ================================================================== */
+html {
+  /* Couleur choisie dans Paramètres de l'application, avant éclaircissement */
+  --bc-accent-base: var(--bc-accent);
+}
+
+html[data-theme='sombre'] {
+  color-scheme: dark;
+
+  --bc-appbar: #1b1a19;
+  --bc-text: #f3f2f1;
+  --bc-text-2: #e1dfdd;
+  --bc-muted: #b3b0ad;
+  --bc-muted-2: #979593;
+  --bc-border: #3b3a39;
+  --bc-border-2: #323130;
+  --bc-border-strong: #575553;
+  --bc-input-border: #797775;
+  --bc-disabled: #6e6c6a;
+  --bc-bg: #161514;
+  --bc-bg-2: #252423;
+  --bc-surface: #201f1e;
+  --bc-hover: #2d2c2b;
+  --bc-chart-neutre: #605e5c;
+
+  --bc-green: #7fd176;
+  --bc-green-bg: #1c3a1b;
+  --bc-green-texte: #c3ecbe;
+  --bc-amber: #f2c661;
+  --bc-amber-bg: #3d3214;
+  --bc-amber-texte: #f8e2a8;
+  --bc-red: #f38b94;
+  --bc-red-bg: #46201f;
+  --bc-red-texte: #f9c3c7;
+  --bc-blue: #75bdf7;
+  --bc-blue-bg: #1b3149;
+  --bc-orange: #f7955e;
+  --bc-terre: #f2ab8c;
+  --bc-terre-bg: #4a2a1c;
+
+  --bc-shadow-4: 0 1.6px 3.6px rgba(0, 0, 0, 0.4), 0 0.3px 0.9px rgba(0, 0, 0, 0.3);
+  --bc-shadow-16: 0 6.4px 14.4px rgba(0, 0, 0, 0.45), 0 1.2px 3.6px rgba(0, 0, 0, 0.35);
+  --bc-shadow-64: 0 25.6px 57.6px rgba(0, 0, 0, 0.6), 0 4.8px 14.4px rgba(0, 0, 0, 0.45);
+}
+
+/* La couleur de l'application est posée sur <html> (core/couleur.ts) : on l'éclaircit
+   à partir de <body> pour que liens, icônes et sélections restent lisibles sur fond sombre. */
+html[data-theme='sombre'] body {
+  --bc-accent: color-mix(in srgb, var(--bc-accent-base) 85%, #fff);
+  --bc-accent-hover: color-mix(in srgb, var(--bc-accent-base) 70%, #fff);
+  --bc-accent-pressed: color-mix(in srgb, var(--bc-accent-base) 60%, #fff);
+  --bc-accent-light: color-mix(in srgb, var(--bc-accent-base) 32%, var(--bc-surface));
+  --bc-accent-soft: color-mix(in srgb, var(--bc-accent-base) 18%, var(--bc-surface));
+  --bc-select: color-mix(in srgb, var(--bc-accent-base) 30%, var(--bc-surface));
 }
 
 *,
@@ -105,7 +176,7 @@ button {
 .text-warning { color: var(--bc-amber); }
 .text-right, .num { text-align: right; }
 .text-center { text-align: center; }
-.mono { font-family: Consolas, 'Cascadia Mono', ui-monospace, monospace; font-size: 13px; }
+.mono { font-family: Consolas, 'Segoe UI', Tahoma, 'Cascadia Mono', ui-monospace, monospace; font-size: 13px; }
 .fw-600 { font-weight: 600; }
 .small { font-size: 12.5px; }
 .nowrap { white-space: nowrap; }
@@ -114,7 +185,7 @@ button {
 .mt-3 { margin-top: 12px; }
 .mt-4 { margin-top: 16px; }
 .mb-3 { margin-bottom: 12px; }
-.ms-auto { margin-left: auto; }
+.ms-auto { margin-inline-start: auto; }
 .gap-2 { gap: 8px; }
 .flex { display: flex; align-items: center; }
 .flex-wrap { flex-wrap: wrap; }
@@ -123,48 +194,101 @@ button {
 .print-only { display: none; }
 
 /* ==================================================================
-   Pages Business Central : en-tête, barre de commandes, vues
+   Pages de liste et de document
+   - .bc-head : titre de la page en texte simple (le bandeau en dégradé est réservé à l'Accueil)
+   - tout ce qui suit le titre forme une seule carte blanche arrondie
    ================================================================== */
 .bc-page {
-  background: var(--bc-surface);
-  min-height: calc(100vh - var(--bc-appbar-h) - var(--bc-navbar-h));
   display: flex;
   flex-direction: column;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 28px 44px;
 }
 
+/* Carte : chaque bloc sous le titre (barre de commandes, vues, filtres, corps)
+   reçoit les bords de la carte ; le premier et le dernier en portent les coins.
+   :where() garde ces règles faibles : le fond propre d'un bloc (filtres, barre de
+   chargement) reste prioritaire. */
+.bc-page > :where(:not(.bc-head, .print-only)) {
+  background-color: var(--bc-surface);
+  border-inline-end: 1px solid var(--bc-border);
+  border-inline-start: 1px solid var(--bc-border);
+}
+
+.bc-page > :where(.bc-head + *, :not(.bc-head):first-child) {
+  border-top: 1px solid var(--bc-border);
+  border-start-start-radius: 10px;
+  border-start-end-radius: 10px;
+}
+
+.bc-page > :where(:not(.bc-head):last-child) {
+  border-bottom: 1px solid var(--bc-border);
+  border-end-end-radius: 10px;
+  border-end-start-radius: 10px;
+}
+
+/* Coins arrondis du volet FactBox quand il touche le bas de la carte */
+.bc-page > .bc-body:last-child > .factbox-pane {
+  border-end-end-radius: 9px;
+}
+
+/* En-tête de page : fil d'Ariane, titre et compteur, en texte simple au-dessus de la carte
+   (le bandeau en dégradé est réservé à l'Accueil). */
 .bc-head {
-  padding: 14px 28px 0;
+  margin-bottom: 14px;
+  padding: 0 2px;
 }
 
 .bc-crumb {
-  font-size: 12.5px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--bc-muted);
-  margin-bottom: 2px;
 }
 
-.bc-crumb a { color: var(--bc-muted); }
+.bc-crumb a { color: var(--bc-accent); }
+.bc-crumb a:hover { color: var(--bc-accent-hover); }
+
+.bc-crumb a::before {
+  content: '90';
+  margin-inline-end: 6px;
+}
 
 .bc-title {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 4px;
 }
+
+// Pas de fil d'Ariane au-dessus (Nouvelle vente, Nouvel achat)
+.bc-title:first-child { margin-top: 0; }
 
 .bc-title h1 {
+  color: var(--bc-text);
   font-size: 24px;
   font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
+// Nombre d'éléments : pastille aux couleurs de l'application
 .bc-title .bc-count {
-  color: var(--bc-muted);
-  font-size: 14px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .bc-title .bc-subtitle {
   color: var(--bc-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* Barre de commandes (action bar) */
@@ -173,7 +297,7 @@ button {
   align-items: center;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 6px 20px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--bc-border-2);
   background: var(--bc-surface);
 }
@@ -209,16 +333,25 @@ button {
 }
 
 .cmd:disabled {
-  color: #a19f9d;
+  color: var(--bc-disabled);
   cursor: default;
 }
 
-.cmd:disabled i { color: #a19f9d; }
-a.cmd.disabled { pointer-events: none; color: #a19f9d; }
-a.cmd.disabled i { color: #a19f9d; }
+.cmd:disabled i { color: var(--bc-disabled); }
+a.cmd.disabled { pointer-events: none; color: var(--bc-disabled); }
+a.cmd.disabled i { color: var(--bc-disabled); }
 .cmd.danger i { color: var(--bc-red-bar); }
 .cmd.strong { font-weight: 600; }
 .cmd .bi-chevron-down { color: var(--bc-muted); font-size: 11px; }
+
+/* Groupe des boutons de la barre (sans effet sur grand écran ; ligne qui défile sur téléphone) */
+.cmd-groupe { display: contents; }
+
+.cmd:focus-visible,
+.views button:focus-visible {
+  outline: 2px solid var(--bc-accent);
+  outline-offset: -2px;
+}
 
 .cmd-sep {
   width: 1px;
@@ -229,12 +362,12 @@ a.cmd.disabled i { color: #a19f9d; }
 
 .cmd-search {
   position: relative;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .cmd-search i {
   position: absolute;
-  left: 9px;
+  inset-inline-start: 9px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--bc-muted);
@@ -254,7 +387,7 @@ a.cmd.disabled i { color: #a19f9d; }
 .cmd-search input:focus {
   outline: none;
   border-color: var(--bc-accent);
-  background: #fff;
+  background: var(--bc-surface);
 }
 
 /* Menu déroulant d'actions */
@@ -266,9 +399,9 @@ a.cmd.disabled i { color: #a19f9d; }
 .cmd-dropdown {
   position: absolute;
   top: calc(100% + 2px);
-  left: 0;
+  inset-inline-start: 0;
   min-width: 230px;
-  background: #fff;
+  background: var(--bc-surface);
   box-shadow: var(--bc-shadow-16);
   border-radius: var(--bc-radius);
   padding: 4px 0;
@@ -305,7 +438,7 @@ a.cmd.disabled i { color: #a19f9d; }
 .views {
   display: flex;
   gap: 22px;
-  padding: 0 28px;
+  padding: 0 20px;
   border-bottom: 1px solid var(--bc-border-2);
   overflow-x: auto;
 }
@@ -335,7 +468,7 @@ a.cmd.disabled i { color: #a19f9d; }
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 10px 28px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--bc-border-2);
   background: var(--bc-bg-2);
   font-size: 13px;
@@ -359,7 +492,7 @@ a.cmd.disabled i { color: #a19f9d; }
 .bc-main {
   flex: 1;
   min-width: 0;
-  padding: 0 28px 28px;
+  padding: 0 20px 20px;
 }
 
 .bc-main.padded { padding-top: 8px; }
@@ -367,7 +500,7 @@ a.cmd.disabled i { color: #a19f9d; }
 .factbox-pane {
   width: 320px;
   flex-shrink: 0;
-  border-left: 1px solid var(--bc-border-2);
+  border-inline-start: 1px solid var(--bc-border-2);
   background: var(--bc-bg-2);
   padding: 8px 16px 24px;
 }
@@ -432,7 +565,7 @@ table.table {
   font-size: 30px;
   display: block;
   margin-bottom: 6px;
-  color: #c8c6c4;
+  color: var(--bc-border-strong);
 }
 
 .loading-bar {
@@ -481,7 +614,7 @@ table.table {
 .fasttab-head.ferme .chev { transform: rotate(-90deg); }
 
 .fasttab-head .resume {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--bc-muted);
   font-size: 13px;
   white-space: nowrap;
@@ -519,7 +652,7 @@ table.table {
 
 .bc-field > .lbl::after {
   content: ' ..........................................................................................................';
-  color: #c8c6c4;
+  color: var(--bc-border-strong);
   letter-spacing: 1px;
 }
 
@@ -560,7 +693,7 @@ table.table {
   text-align: left;
 }
 
-.factbox-head .chev { margin-left: auto; font-size: 11px; color: var(--bc-muted); }
+.factbox-head .chev { margin-inline-start: auto; font-size: 11px; color: var(--bc-muted); }
 
 .factbox-body { padding: 6px 0 4px; }
 
@@ -656,8 +789,8 @@ dc-cue {
 .cue::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: 0;
   height: 4px;
   background: var(--bc-accent);
@@ -666,7 +799,7 @@ dc-cue {
 .cue.favorable::after { background: var(--bc-green); }
 .cue.ambigu::after { background: var(--bc-amber-bar); }
 .cue.defavorable::after { background: var(--bc-red-bar); }
-.cue.neutre::after { background: #c8c6c4; }
+.cue.neutre::after { background: var(--bc-border-strong); }
 
 /* Parts (blocs du Role Center) */
 .part {
@@ -798,8 +931,8 @@ textarea.input {
 }
 
 .cell-input.num { text-align: right; }
-.cell-input:hover { border-color: #c8c6c4; background: #fff; }
-.cell-input:focus { outline: none; border-color: var(--bc-accent); background: #fff; }
+.cell-input:hover { border-color: var(--bc-border-strong); background: var(--bc-surface); }
+.cell-input:focus { outline: none; border-color: var(--bc-accent); background: var(--bc-surface); }
 .cell-input::-webkit-inner-spin-button { opacity: 0.4; }
 
 .field label {
@@ -842,14 +975,15 @@ textarea.input {
 }
 
 .input-group { display: flex; align-items: stretch; }
-.input-group .input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.input-group .input { border-start-end-radius: 0; border-end-end-radius: 0; }
 
 .input-group .addon {
   display: grid;
   place-items: center;
   padding: 0 10px;
   border: 1px solid var(--bc-input-border);
-  border-left: none;
+  border-inline-start: none;
+  border-radius: 0 var(--bc-radius) var(--bc-radius) 0;
   background: var(--bc-bg);
   color: var(--bc-muted);
   font-size: 13px;
@@ -888,13 +1022,13 @@ textarea.input {
   line-height: 20px;
 }
 
-.badge-neutral { background: #edebe9; color: var(--bc-text-2); }
+.badge-neutral { background: var(--bc-border-2); color: var(--bc-text-2); }
 .badge-success { background: var(--bc-green-bg); color: var(--bc-green); }
 .badge-warning { background: var(--bc-amber-bg); color: var(--bc-amber); }
 .badge-danger { background: var(--bc-red-bg); color: var(--bc-red); }
 .badge-info { background: var(--bc-blue-bg); color: var(--bc-blue); }
 .badge-primary { background: var(--bc-accent-light); color: var(--bc-accent-pressed); }
-.badge-accent { background: #fbe9e0; color: #8f3f1c; }
+.badge-accent { background: var(--bc-terre-bg); color: var(--bc-terre); }
 
 .stock-pill {
   display: inline-block;
@@ -921,13 +1055,13 @@ textarea.input {
 }
 
 .alert i { font-size: 15px; margin-top: 1px; }
-.alert-info { background: #f3f2f1; color: var(--bc-text-2); }
+.alert-info { background: var(--bc-bg); color: var(--bc-text-2); }
 .alert-info i { color: var(--bc-blue); }
-.alert-warning { background: var(--bc-amber-bg); color: #4b3600; }
+.alert-warning { background: var(--bc-amber-bg); color: var(--bc-amber-texte); }
 .alert-warning i { color: var(--bc-amber); }
-.alert-danger { background: var(--bc-red-bg); color: #5c0f14; }
+.alert-danger { background: var(--bc-red-bg); color: var(--bc-red-texte); }
 .alert-danger i { color: var(--bc-red-bar); }
-.alert-success { background: var(--bc-green-bg); color: #0b3d0b; }
+.alert-success { background: var(--bc-green-bg); color: var(--bc-green-texte); }
 .alert-success i { color: var(--bc-green); }
 
 .avatar {
@@ -953,7 +1087,7 @@ textarea.input {
 }
 
 .totaux {
-  margin-left: auto;
+  margin-inline-start: auto;
   width: 100%;
   max-width: 360px;
 }
@@ -1017,7 +1151,7 @@ textarea.input {
 .modal {
   background: var(--bc-surface);
   box-shadow: var(--bc-shadow-64);
-  border-radius: var(--bc-radius);
+  border-radius: 12px;
   width: 100%;
   max-width: 560px;
   animation: pop 0.16s ease;
@@ -1050,29 +1184,326 @@ textarea.input {
 @keyframes pop { from { opacity: 0; transform: translateY(10px); } }
 
 /* ------------------------------------------------------------------ Responsive */
+/* Tablette : le volet de détails (FactBox) passe sous la liste au lieu de disparaître,
+   ses rubriques en colonnes quand la place le permet. */
 @media (max-width: 1180px) {
-  .factbox-pane { display: none; }
+  .bc-body { flex-direction: column; }
+
+  .factbox-pane {
+    width: auto;
+    padding: 8px 20px 20px;
+    border-top: 1px solid var(--bc-border-2);
+    border-inline-start: none;
+    columns: 300px 2;
+    column-gap: 32px;
+  }
+
+  .factbox { break-inside: avoid; }
+  .bc-page > .bc-body:last-child > .factbox-pane { border-end-start-radius: 9px; }
 }
 
+/* Téléphone */
 @media (max-width: 760px) {
-  .bc-head, .views, .filters { padding-left: 14px; padding-right: 14px; }
-  .bc-main { padding: 0 14px 20px; }
-  .cmdbar { padding: 4px 8px; }
-  .cmd-search { margin-left: 0; width: 100%; }
-  .cmd-search input { width: 100%; }
+  .bc-page { padding: 14px 12px 28px; }
+  .bc-head { margin-bottom: 12px; }
+  .bc-crumb { font-size: 11.5px; }
+  .bc-title h1 { font-size: 21px; }
+
+  /* Barre de commandes : boutons en pastilles sur une ligne qui défile au doigt, recherche dessous */
+  // Une seule colonne sans retour à la ligne : chaque bloc prend la largeur de l'écran
+  // (avec retour à la ligne, la ligne de boutons s'élargirait à la taille de tous ses boutons)
+  .cmdbar {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .cmd-groupe {
+    display: flex;
+    gap: 8px;
+    margin: 0 -12px;
+    padding: 0 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    // Bords estompés : on devine qu'il reste des boutons à droite
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
+  }
+
+  .cmd-groupe::-webkit-scrollbar { display: none; }
+
+  .cmd-groupe .cmd {
+    flex-shrink: 0;
+    height: 38px;
+    padding: 0 14px;
+    border-color: var(--bc-border);
+    border-radius: 999px;
+    background: var(--bc-surface);
+  }
+
+  // Action principale (Valider, Imprimer, Nouvelle charge…) : pastille pleine
+  .cmd-groupe .cmd.strong {
+    border-color: var(--bc-accent);
+    background: var(--bc-accent);
+    color: #fff;
+  }
+
+  .cmd-groupe .cmd.strong i { color: #fff; }
+  .cmd-groupe .cmd:disabled,
+  .cmd-groupe a.cmd.disabled { opacity: 0.55; }
+  .cmd-sep { display: none; }
+  .cmd-search { width: 100%; margin-inline-start: 0; }
+  .cmd-search input { width: 100%; height: 40px; border-radius: 10px; }
+
+  /* Vues : onglets qui défilent, zone de toucher plus haute */
+  .views { gap: 20px; padding: 0 14px; scrollbar-width: none; }
+  .views::-webkit-scrollbar { display: none; }
+  .views button { padding: 12px 0 10px; }
+
+  /* Filtres : étiquette au-dessus, champs sur toute la largeur (« du … au … » sur une ligne) */
+  .filters { gap: 8px 10px; padding: 12px 14px; }
+  .filters .lbl { flex-basis: 100%; color: var(--bc-text-2); font-weight: 600; }
+  .filters input[type='date'] + .lbl:not(.ms-auto) { flex-basis: auto; color: var(--bc-muted); font-weight: 400; }
+  .filters .input { flex: 1 1 0; width: auto !important; min-width: 0 !important; height: 40px; }
+  .filters .ms-auto { margin-inline-start: 0; padding-top: 2px; color: var(--bc-muted); font-weight: 400; }
+
+  .bc-main { padding: 0 12px 16px; }
+  .factbox-pane { padding: 4px 14px 16px; }
   .bc-fields, .form-grid, .doc-totaux { grid-template-columns: minmax(0, 1fr); }
   .bc-field > .lbl { flex-basis: 40%; max-width: 40%; }
   .cue-groups { gap: 18px; }
   .cue-group { width: 100%; }
   .cues > dc-cue { flex: 0 0 calc(50% - 4px); }
   .cue { width: 100%; }
+
+  /* Champs et boutons à la taille du doigt ; 16 px évite le zoom automatique de Safari (iPhone) */
+  .input, input.input, select.input, textarea.input, .cell-input, .cmd-search input { font-size: 16px; }
+  .input, input.input, select.input { height: 40px; }
+  .bc-field > .val .input { height: 38px; }
+  .bc-field { min-height: 38px; }
+  .btn { height: 40px; }
+  .btn-sm { height: 32px; }
+  .btn-icon { width: 36px; height: 36px; }
+}
+
+/* Petit téléphone : chaque ligne de liste devient une carte. Le titre de colonne de chaque cellule
+   (data-label) est posé par core/tableaux.ts ; les grilles de saisie (.lignes) gardent leur tableau. */
+@media (max-width: 640px) {
+  .table-wrap:has(> table.table:not(.lignes)) { overflow: visible; }
+
+  table.table:not(.lignes) {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  table.table:not(.lignes) > thead { display: none; }
+
+  table.table:not(.lignes) > tbody,
+  table.table:not(.lignes) > tfoot {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  table.table:not(.lignes) > tbody { padding-top: 12px; }
+  table.table:not(.lignes) > tfoot { padding-top: 10px; }
+
+  table.table:not(.lignes) tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--bc-border);
+    border-radius: 12px;
+    background: var(--bc-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  table.table:not(.lignes) td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-width: 0;
+    max-width: none !important;
+    padding: 0;
+    border: none;
+    background: none !important;
+    box-shadow: none !important;
+    font-size: 14px;
+    text-align: left !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  // Titre de la colonne au-dessus de la valeur
+  table.table:not(.lignes) td::before {
+    content: attr(data-label);
+    color: var(--bc-muted);
+    font-family: var(--bc-font);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+
+  table.table:not(.lignes) td:is([data-label=''], :not([data-label]))::before { content: none; }
+  table.table:not(.lignes) td[data-vide] { display: none; }
+
+  // Première colonne (numéro, SKU, nom…) : en-tête de la carte sur toute la largeur
+  table.table:not(.lignes) td:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--bc-border-2);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  table.table:not(.lignes) td:first-child::before { content: none; }
+
+  // Ligne d'une seule cellule (titre de groupe, liste vide) : simple titre, pas de carte
+  table.table:not(.lignes) tr:has(> td:only-child) {
+    display: block;
+    padding: 6px 2px 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  table.table:not(.lignes) tr:has(> td:only-child) > td {
+    display: block;
+    padding: 0;
+    border: none;
+    font-size: 14px;
+  }
+
+  // Ligne choisie : contour de la couleur de l'application
+  table.table:not(.lignes) tbody tr.selected {
+    border-color: var(--bc-accent);
+    background: var(--bc-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--bc-accent);
+  }
+
+  table.table:not(.lignes) tr.inactive { opacity: 0.7; }
+  table.table:not(.lignes) > tfoot tr { background: var(--bc-bg-2); }
+
+  /* Boîtes de dialogue : feuille qui monte du bas de l'écran, boutons sur toute la largeur */
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .modal {
+    display: flex;
+    flex-direction: column;
+    max-width: none !important;
+    max-height: 94dvh;
+    border-radius: 18px 18px 0 0;
+    animation: feuille 0.22s ease;
+  }
+
+  .modal-header {
+    position: relative;
+    flex-shrink: 0;
+    padding: 22px 18px 6px;
+  }
+
+  // Poignée de la feuille
+  .modal-header::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-inline-start: -20px;
+    border-radius: 4px;
+    background: var(--bc-border);
+  }
+
+  .modal-header h3 { font-size: 18px; }
+
+  .modal-body {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 18px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .modal-footer {
+    flex-shrink: 0;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--bc-border-2);
+  }
+
+  .modal-footer > [modal-footer] {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .modal-footer > [modal-footer] > .btn { flex: 1; }
+}
+
+@keyframes feuille { from { opacity: 0; transform: translateY(48px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal { animation: none; }
 }
 
 /* ------------------------------------------------------------------ Impression */
 @media print {
   @page { size: A4; margin: 12mm; }
   body { background: #fff; }
+  // Factures et bons de commande imprimés en clair, même en mode sombre
+  html[data-theme='sombre'] {
+    color-scheme: light;
+    --bc-text: #212121;
+    --bc-text-2: #323130;
+    --bc-muted: #605e5c;
+    --bc-muted-2: #8a8886;
+    --bc-border: #e1dfdd;
+    --bc-border-2: #edebe9;
+    --bc-bg: #f3f2f1;
+    --bc-bg-2: #faf9f8;
+    --bc-surface: #ffffff;
+    --bc-green: #107c10;
+    --bc-red: #a4262c;
+    --bc-amber: #a05a00;
+  }
+  html[data-theme='sombre'] body {
+    --bc-accent: inherit;
+    --bc-accent-hover: inherit;
+    --bc-accent-pressed: inherit;
+    --bc-accent-light: inherit;
+    --bc-accent-soft: inherit;
+    --bc-select: inherit;
+  }
   .no-print { display: none !important; }
   .print-only { display: block !important; }
   .bc-page { min-height: 0; }
+  // Titre imprimé sans pastille de couleur (les fonds ne s'impriment pas par défaut)
+  .bc-head { padding: 0 0 12px; }
+  .bc-crumb, .bc-title .bc-subtitle, .bc-title .bc-count { color: var(--bc-muted); background: none; padding: 0; }
+}
+
+/* Arabe : même mise en page qu'en français ; chaque texte prend le sens de son contenu
+   (arabe de droite à gauche, nombres et noms latins inchangés). Pas d'espacement entre
+   les lettres : il casse les liaisons de l'écriture arabe. */
+html[lang='ar'] body * {
+  letter-spacing: 0 !important;
+}
+// Chaque texte prend le sens de son contenu (arabe de droite à gauche, ponctuation à la bonne place,
+// « تلقائي (FAC-…) » dans le bon ordre) mais reste aligné à gauche comme en français.
+html[lang='ar'] body {
+  text-align: left;
+}
+html[lang='ar'] body * {
+  unicode-bidi: plaintext;
 }

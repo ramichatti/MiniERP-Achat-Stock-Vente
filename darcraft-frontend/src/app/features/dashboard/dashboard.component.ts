@@ -5,12 +5,10 @@ import { Chart, registerables } from 'chart.js';
 import { arrondi3 } from '../../core/utils';
 import { ChargesMois, Dashboard, MouvementStock } from '../../core/models';
 import { ChargeService, DashboardService, StockService } from '../../core/services/api.services';
-import { ApplicationService } from '../../core/services/application.service';
-import { AuthService } from '../../core/services/auth.service';
-import { LogoComponent } from '../../shared/logo.component';
 import { TndPipe } from '../../shared/tnd.pipe';
 import { deviseCourante, montant } from '../../core/devise';
 import { couleurCourante } from '../../core/couleur';
+import { couleurTheme, THEME } from '../../core/theme';
 import { LOCALE, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 
@@ -27,7 +25,7 @@ type Periode = 'mois' | 'annee' | 'total';
  */
 @Component({
   selector: 'dc-dashboard',
-  imports: [TPipe, RouterLink, DatePipe, TndPipe, LogoComponent],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -37,8 +35,6 @@ export class DashboardComponent implements OnDestroy {
   private readonly service = inject(DashboardService);
   private readonly chargeService = inject(ChargeService);
   private readonly stockService = inject(StockService);
-  readonly auth = inject(AuthService);
-  readonly app = inject(ApplicationService);
 
   readonly data = signal<Dashboard | null>(null);
   readonly chargement = signal(true);
@@ -59,11 +55,6 @@ export class DashboardComponent implements OnDestroy {
   private readonly canvasCa = viewChild<ElementRef<HTMLCanvasElement>>('chartCa');
   /** Graphique affiché : détruit avant d'être redessiné. */
   private charts: { destroy(): void }[] = [];
-
-  readonly salutation = (() => {
-    const h = new Date().getHours();
-    return t(h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir');
-  })();
 
   /** « décembre 2026 » : mois des indicateurs. */
   readonly moisCourant = new Date().toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
@@ -115,6 +106,7 @@ export class DashboardComponent implements OnDestroy {
     effect(() => {
       const d = this.data();
       const ca = this.canvasCa();
+      THEME(); // redessiné quand on passe en mode clair / sombre
       if (d && ca) this.dessiner(d, ca.nativeElement);
     });
   }
@@ -158,7 +150,8 @@ export class DashboardComponent implements OnDestroy {
   private dessiner(d: Dashboard, ca: HTMLCanvasElement): void {
     this.charts.forEach((c) => c.destroy());
     Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
-    Chart.defaults.color = '#605e5c';
+    // Couleurs neutres du mode courant (clair / sombre)
+    Chart.defaults.color = couleurTheme('--bc-muted');
 
     this.charts = [
       new Chart(ca, {
@@ -177,8 +170,8 @@ export class DashboardComponent implements OnDestroy {
             {
               label: t('Achats'),
               data: (d.achats30Jours ?? []).map((p) => p.valeur),
-              backgroundColor: '#b3b0ad',
-              hoverBackgroundColor: '#8a8886',
+              backgroundColor: couleurTheme('--bc-chart-neutre'),
+              hoverBackgroundColor: couleurTheme('--bc-muted-2'),
               maxBarThickness: 12,
               borderRadius: 3,
             },
@@ -192,15 +185,17 @@ export class DashboardComponent implements OnDestroy {
             legend: { display: false },
             tooltip: {
               backgroundColor: '#1f1f1f',
+              borderColor: couleurTheme('--bc-border'),
+              borderWidth: 1,
               padding: 10,
               callbacks: { label: (c) => ` ${c.dataset.label} : ${montant(Number(c.raw))}` },
             },
           },
           scales: {
-            x: { grid: { display: false }, border: { color: '#e1dfdd' }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+            x: { grid: { display: false }, border: { color: couleurTheme('--bc-border') }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
             y: {
               border: { display: false },
-              grid: { color: '#f3f2f1' },
+              grid: { color: couleurTheme('--bc-border-2') },
               ticks: { maxTicksLimit: 5, callback: (v) => FORMAT_DT.format(Number(v)) },
             },
           },

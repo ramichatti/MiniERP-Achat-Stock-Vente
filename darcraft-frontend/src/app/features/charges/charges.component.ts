@@ -35,13 +35,13 @@ function jourDe(d: Date): string {
   templateUrl: './charges.component.html',
   styles: `
     .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 12px 24px 4px; }
-    .kpi { background: #fff; border: 1px solid var(--bc-border, #e1dfdd); border-radius: 6px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+    .kpi { background: var(--bc-surface); border: 1px solid var(--bc-border, #e1dfdd); border-radius: 6px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
     .kpi span { font-size: 12px; color: var(--bc-muted); }
     .kpi strong { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .kpi small { font-size: 11px; color: var(--bc-muted); }
-    .kpi.resultat { border-left: 4px solid var(--bc-green, #107c10); }
+    .kpi.resultat { border-inline-start: 4px solid var(--bc-green, #107c10); }
     .kpi.resultat strong { color: var(--bc-green, #107c10); }
-    .kpi.resultat.negatif { border-left-color: var(--bc-red, #a4262c); }
+    .kpi.resultat.negatif { border-inline-start-color: var(--bc-red, #a4262c); }
     .kpi.resultat.negatif strong { color: var(--bc-red, #a4262c); }
     .mois-nav { display: inline-flex; align-items: center; gap: 4px; }
     .taux { width: 84px; }

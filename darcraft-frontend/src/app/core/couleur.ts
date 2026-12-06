@@ -1,9 +1,9 @@
 /**
- * Couleur principale de l'interface (sarcelle par défaut), choisie dans Administration >
+ * Couleur principale de l'interface (bleu #0f6cbd par défaut), choisie dans Administration >
  * Paramètres de l'application. Toute la palette (survol, fonds clairs, bandeau) en est déduite
  * et posée en variables CSS sur <html> : boutons, liens, menus, bandeaux et graphiques suivent.
  */
-export const COULEUR_PAR_DEFAUT = '#00777f';
+export const COULEUR_PAR_DEFAUT = '#0f6cbd';
 
 export interface CouleurTheme {
   code: string;
@@ -12,8 +12,8 @@ export interface CouleurTheme {
 
 /** Couleurs proposées (toutes lisibles avec un texte blanc). */
 export const COULEURS: CouleurTheme[] = [
-  { code: '#00777f', libelle: 'Sarcelle' },
   { code: '#0f6cbd', libelle: 'Bleu' },
+  { code: '#00777f', libelle: 'Sarcelle' },
   { code: '#1d4e89', libelle: 'Bleu nuit' },
   { code: '#4f52b2', libelle: 'Indigo' },
   { code: '#6b3fa0', libelle: 'Violet' },
@@ -37,24 +37,24 @@ type Palette = Record<
   string
 >;
 
-/** Sarcelle d'origine : valeurs exactes de styles.scss. */
+/** Bleu par défaut : valeurs exactes de styles.scss (mêmes calculs que palette()). */
 const PALETTE_DEFAUT: Palette = {
-  '--bc-accent': '#00777f',
-  '--bc-accent-hover': '#005c63',
-  '--bc-accent-pressed': '#004c52',
-  '--bc-accent-light': '#e1f1f2',
-  '--bc-accent-soft': '#f0f8f9',
-  '--bc-select': '#dceff0',
-  '--bc-accent-deep': '#0d3b3e',
-  '--bc-accent-dark': '#125c60',
-  '--bc-accent-bright': '#1a7a7e',
+  '--bc-accent': '#0f6cbd',
+  '--bc-accent-hover': '#0c5392',
+  '--bc-accent-pressed': '#0a4579',
+  '--bc-accent-light': '#e2edf7',
+  '--bc-accent-soft': '#f1f6fb',
+  '--bc-select': '#ddeaf6',
+  '--bc-accent-deep': '#08365f',
+  '--bc-accent-dark': '#0c5392',
+  '--bc-accent-bright': '#277bc4',
 };
 
 type Rgb = [number, number, number];
 
 const HEX = /^#[0-9a-f]{6}$/;
 
-/** « #00777F » → « #00777f » ; valeur absente ou invalide → sarcelle. */
+/** « #0F6CBD » → « #0f6cbd » ; valeur absente ou invalide → couleur par défaut. */
 export function normaliserCouleur(code: string | null | undefined): string {
   const c = (code ?? '').trim().toLowerCase();
   return HEX.test(c) ? c : COULEUR_PAR_DEFAUT;
@@ -74,7 +74,7 @@ function melanger(a: Rgb, b: Rgb, part: number): string {
   return versHex([0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * part) as Rgb);
 }
 
-/** Palette complète déduite d'une couleur (exacte pour la sarcelle d'origine). */
+/** Palette complète déduite d'une couleur (valeurs de styles.scss pour la couleur par défaut). */
 export function palette(code: string | null | undefined): Palette {
   const hex = normaliserCouleur(code);
   if (hex === COULEUR_PAR_DEFAUT) return PALETTE_DEFAUT;
@@ -88,7 +88,7 @@ export function palette(code: string | null | undefined): Palette {
     '--bc-accent-light': melanger(c, blanc, 0.88),
     '--bc-accent-soft': melanger(c, blanc, 0.94),
     '--bc-select': melanger(c, blanc, 0.86),
-    // Dégradé des bandeaux (Accueil, Tableau de bord, Profil) : du plus foncé au plus clair
+    // Dégradé du bandeau de l'Accueil : du plus foncé au plus clair
     '--bc-accent-deep': melanger(c, noir, 0.5),
     '--bc-accent-dark': melanger(c, noir, 0.23),
     '--bc-accent-bright': melanger(c, blanc, 0.1),
@@ -113,7 +113,7 @@ export function appliquerCouleur(code: string | null | undefined): void {
   const racine = document.documentElement.style;
   const hex = normaliserCouleur(code);
   for (const [nom, valeur] of Object.entries(palette(hex))) {
-    // Sarcelle : on retire les surcharges, styles.scss s'applique
+    // Couleur par défaut : on retire les surcharges, styles.scss s'applique
     if (hex === COULEUR_PAR_DEFAUT) racine.removeProperty(nom);
     else racine.setProperty(nom, valeur);
   }

@@ -270,6 +270,9 @@ export interface VenteRequest {
 }
 
 // ---------- Paramètres de l'application (Administration) ----------
+/** Position des menus : HAUT (barre en haut) ou GAUCHE (barre latérale, par défaut). */
+export type Navigation = 'HAUT' | 'GAUCHE';
+
 export interface ApplicationConfig {
   nom: string;
   /** Description de la boutique (champ « slogan » côté serveur). */
@@ -278,8 +281,26 @@ export interface ApplicationConfig {
   version: number;
   /** Devise d'affichage des montants (code ISO, TND par défaut). */
   devise: string;
-  /** Couleur principale de l'interface (#RRGGBB, sarcelle #00777f par défaut). */
+  /** Couleur principale de l'interface (#RRGGBB, bleu #0f6cbd par défaut). */
   couleur: string;
+  /** Position des menus pour tous les utilisateurs (barre latérale par défaut). */
+  navigation: Navigation;
+}
+
+/** Compte d'envoi des emails (code « mot de passe oublié ») : le mot de passe n'est jamais renvoyé. */
+/** Alertes par email à l'administrateur (casse déclarée, article à commander). */
+export interface AlertesAdmin {
+  destinataires: string;
+  destinatairesEffectifs: string[];
+  casse: boolean;
+  aCommander: boolean;
+  emailConfigure: boolean;
+}
+
+export interface EmailEnvoi {
+  adresse: string;
+  motDePasseDefini: boolean;
+  configure: boolean;
 }
 
 export interface ApplicationRequest {
@@ -290,6 +311,7 @@ export interface ApplicationRequest {
   telephone: string | null;
   devise: string;
   couleur: string;
+  navigation: Navigation;
 }
 
 // ---------- Tableau de bord & paramètres ----------
@@ -386,6 +408,8 @@ export interface Salaire {
   montantPrixVendeur: number;
   surplus: number;
   salaire: number;
+  /** Commission et montant visibles par l'employé dans sa barre du haut (Paramètres). */
+  afficherCommission: boolean;
 }
 
 export interface ChargesMois {

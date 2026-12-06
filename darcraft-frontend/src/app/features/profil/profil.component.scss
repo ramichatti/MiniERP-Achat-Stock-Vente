@@ -1,5 +1,5 @@
 // Mon profil : carte d'identité en haut, puis cartes (informations, mot de passe, préférences, accès).
-$bord: #e1dfdd;
+$bord: var(--bc-border);
 
 .profil {
   max-width: 1180px;
@@ -8,7 +8,7 @@ $bord: #e1dfdd;
 }
 
 .mono {
-  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-family: Consolas, 'Segoe UI', Tahoma, 'Cascadia Mono', monospace;
 }
 
 /* ---------------------------------------------------------------- Carte d'identité */
@@ -16,35 +16,15 @@ $bord: #e1dfdd;
   overflow: hidden;
   border: 1px solid $bord;
   border-radius: 12px;
-  background: #fff;
+  background: var(--bc-surface);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--bc-accent-deep) 8%, transparent);
-}
-
-// Bandeau aux couleurs de la page d'accueil
-.couverture {
-  position: relative;
-  height: 96px;
-  overflow: hidden;
-  background: linear-gradient(135deg, var(--bc-accent-deep) 0%, var(--bc-accent-dark) 55%, var(--bc-accent-bright) 100%);
-}
-
-.couverture::after {
-  content: '';
-  position: absolute;
-  right: -40px;
-  bottom: -160px;
-  width: 300px;
-  height: 300px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 50%;
 }
 
 .identite {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 20px;
-  padding: 0 28px;
-  margin-top: -44px; // l'avatar chevauche le bandeau ; le texte reste en dessous
+  padding: 24px 28px 0;
 }
 
 .avatar-xl {
@@ -52,22 +32,20 @@ $bord: #e1dfdd;
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 104px;
-  height: 104px;
-  border: 4px solid #fff;
+  width: 88px;
+  height: 88px;
   border-radius: 50%;
   background: var(--bc-accent);
   color: #fff;
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--bc-accent) 28%, transparent);
 }
 
 .identite-texte {
   flex: 1;
   min-width: 0;
-  padding-top: 56px;
 }
 
 .identite h1 {
@@ -97,7 +75,7 @@ $bord: #e1dfdd;
 }
 
 .pastille.role {
-  background: #edebe9;
+  background: var(--bc-border-2);
   color: var(--bc-text-2);
 }
 
@@ -128,13 +106,6 @@ $bord: #e1dfdd;
   color: var(--bc-muted);
 }
 
-.identite-actions {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
-  padding-top: 64px;
-}
-
 // Repères : dernière connexion, création, société, commission
 .reperes {
   display: grid;
@@ -152,7 +123,7 @@ $bord: #e1dfdd;
 }
 
 .reperes > div + div {
-  border-left: 1px solid var(--bc-border-2);
+  border-inline-start: 1px solid var(--bc-border-2);
 }
 
 .reperes > div > .bi {
@@ -207,7 +178,7 @@ $bord: #e1dfdd;
   padding: 20px 22px 22px;
   border: 1px solid $bord;
   border-radius: 10px;
-  background: #fff;
+  background: var(--bc-surface);
 }
 
 .carte-tete {
@@ -326,14 +297,14 @@ $bord: #e1dfdd;
 
 .saisie .input {
   height: 36px;
-  padding-right: 40px;
+  padding-inline-end: 40px;
   border-radius: 6px;
 }
 
 .oeil {
   position: absolute;
   top: 2px;
-  right: 2px;
+  inset-inline-end: 2px;
   display: grid;
   place-items: center;
   width: 32px;
@@ -371,13 +342,13 @@ $bord: #e1dfdd;
   flex: 1;
   height: 5px;
   border-radius: 3px;
-  background: #edebe9;
+  background: var(--bc-border-2);
   transition: background 0.2s ease;
 }
 
-.force[data-niveau='1'] .barres span:nth-child(1) { background: #a4262c; }
-.force[data-niveau='2'] .barres span:nth-child(-n + 2) { background: #ca5010; }
-.force[data-niveau='3'] .barres span { background: #107c10; }
+.force[data-niveau='1'] .barres span:nth-child(1) { background: var(--bc-red); }
+.force[data-niveau='2'] .barres span:nth-child(-n + 2) { background: var(--bc-orange); }
+.force[data-niveau='3'] .barres span { background: var(--bc-green); }
 
 .force-texte {
   min-width: 52px;
@@ -386,9 +357,9 @@ $bord: #e1dfdd;
   text-align: right;
 }
 
-.force[data-niveau='1'] .force-texte { color: #a4262c; }
-.force[data-niveau='2'] .force-texte { color: #ca5010; }
-.force[data-niveau='3'] .force-texte { color: #107c10; }
+.force[data-niveau='1'] .force-texte { color: var(--bc-red); }
+.force[data-niveau='2'] .force-texte { color: var(--bc-orange); }
+.force[data-niveau='3'] .force-texte { color: var(--bc-green); }
 
 .regles {
   display: grid;
@@ -520,22 +491,11 @@ $bord: #e1dfdd;
   .identite {
     flex-wrap: wrap;
     align-items: flex-start;
-    padding: 0 18px;
+    padding: 20px 18px 0;
   }
 
   .identite-texte {
     flex-basis: 100%;
-    padding-top: 0;
-  }
-
-  .identite-actions {
-    flex-basis: 100%;
-    flex-wrap: wrap;
-    padding-top: 0;
-  }
-
-  .identite-actions .btn {
-    flex: 1 1 auto;
   }
 
   .reperes {
@@ -547,11 +507,11 @@ $bord: #e1dfdd;
   }
 
   .reperes > div + div {
-    border-left: none;
+    border-inline-start: none;
   }
 
   .reperes > div:nth-child(even) {
-    border-left: 1px solid var(--bc-border-2);
+    border-inline-start: 1px solid var(--bc-border-2);
   }
 
   .reperes > div:nth-child(n + 3) {
@@ -565,9 +525,9 @@ $bord: #e1dfdd;
   }
 
   .avatar-xl {
-    width: 88px;
-    height: 88px;
-    font-size: 28px;
+    width: 72px;
+    height: 72px;
+    font-size: 24px;
   }
 
   .infos,
@@ -577,7 +537,7 @@ $bord: #e1dfdd;
   }
 
   .reperes > div:nth-child(even) {
-    border-left: none;
+    border-inline-start: none;
   }
 
   .reperes > div + div {

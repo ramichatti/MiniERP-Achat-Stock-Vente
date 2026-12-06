@@ -22,10 +22,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
   `,
   styles: `
     .powerbi {
-      min-height: calc(100vh - 230px);
-      margin-top: 12px;
-      background: #fff;
-      border: 1px dashed var(--bc-border);
+      min-height: calc(100vh - 300px);
     }
   `,
 })

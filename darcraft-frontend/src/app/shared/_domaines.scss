@@ -12,4 +12,4 @@
 }
 
 // Alerte (rupture, perte) : toujours rouge, quelle que soit la couleur de l'application
-.alerte { --c: #a4262c; --c-fond: #fde7e9; }
+.alerte { --c: var(--bc-red); --c-fond: var(--bc-red-bg); }

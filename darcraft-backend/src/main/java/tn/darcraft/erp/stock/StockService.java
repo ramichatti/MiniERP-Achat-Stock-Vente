@@ -6,6 +6,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.darcraft.erp.application.AlertesAdminService;
 import tn.darcraft.erp.common.Montants;
 import tn.darcraft.erp.common.PageResponse;
 import tn.darcraft.erp.common.Textes;
@@ -44,6 +45,7 @@ public class StockService {
     private final ProduitRepository produitRepository;
     private final SequenceService sequenceService;
     private final CurrentUserService currentUserService;
+    private final AlertesAdminService alertesAdminService;
 
     public MouvementStock enregistrer(Produit produit, TypeMouvement type, int quantite, String referenceDocument,
                                       String motif, Utilisateur utilisateur, LocalDateTime date) {
@@ -57,6 +59,10 @@ public class StockService {
                     produit.getDesignation(), produit.getReference(), avant, quantite);
         }
         produit.setQuantiteStock(apres);
+        int seuil = Math.max(produit.getSeuilQuantite(), 0);
+        if (type.getSens() < 0 && produit.isActif() && avant > seuil && apres <= seuil) {
+            alertesAdminService.seuilAtteint(produit);
+        }
 
         MouvementStock mouvement = new MouvementStock();
         mouvement.setProduit(produit);
@@ -85,6 +91,8 @@ public class StockService {
                 request.motif().trim(), utilisateur, maintenant);
         log.info("Casse {} : {} x {} ({}) déclarée par {}", numero, request.quantite(), produit.getDesignation(),
                 produit.getReference(), utilisateur.getUsername());
+        alertesAdminService.casseDeclaree(numero, produit, request.quantite(), request.motif().trim(), utilisateur,
+                maintenant);
         return MouvementStockResponse.from(mouvement);
     }
 
