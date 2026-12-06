@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tn.darcraft.erp.common.i18n.Messages;
+import tn.darcraft.erp.security.ConfirmationRequiseException;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -35,6 +36,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ApiError> notFound(NotFoundException ex, HttpServletRequest req) {
         return build(HttpStatus.NOT_FOUND, ex.getMessageTraduit(), req, null);
+    }
+
+    /** Mot de passe de l'administrateur à confirmer : le frontend ouvre la fenêtre de confirmation puis réessaie. */
+    @ExceptionHandler(ConfirmationRequiseException.class)
+    public ResponseEntity<ApiError> confirmationRequise(ConfirmationRequiseException ex, HttpServletRequest req) {
+        HttpStatus status = ex.getStatus();
+        return ResponseEntity.status(status).body(new ApiError(LocalDateTime.now(), status.value(),
+                status.getReasonPhrase(), ex.getMessageTraduit(), req.getRequestURI(), null,
+                ConfirmationRequiseException.CODE));
     }
 
     @ExceptionHandler(BusinessException.class)
@@ -123,7 +133,7 @@ public class GlobalExceptionHandler {
     private ResponseEntity<ApiError> build(HttpStatus status, String message, HttpServletRequest req,
                                            Map<String, String> errors) {
         ApiError body = new ApiError(LocalDateTime.now(), status.value(), status.getReasonPhrase(),
-                message, req.getRequestURI(), errors);
+                message, req.getRequestURI(), errors, null);
         return ResponseEntity.status(status).body(body);
     }
 }

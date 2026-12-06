@@ -1,18 +1,23 @@
-// Tableau de bord, même style que l'Accueil : bandeau de bienvenue et titres de section
-// (communs, voir shared/_bandeau.scss), indicateurs en cartes colorées par domaine,
+// Tableau de bord, même style que l'Accueil (sans le bandeau, réservé à l'Accueil) : titres de
+// section (communs, voir shared/_bandeau.scss), indicateurs en cartes colorées par domaine,
 // un graphique, le bilan et des listes courtes.
 @use '../../shared/bandeau';
 
-$bord: #e1dfdd;
-$texte: #1b1b1b;
-$gris: #605e5c;
-$vert: #107c10;
-$rouge: #a4262c;
+$bord: var(--bc-border);
+$texte: var(--bc-text);
+$gris: var(--bc-muted);
+$vert: var(--bc-green);
+$rouge: var(--bc-red);
 
 .db {
   max-width: 1280px;
   margin: 0 auto;
   padding: 24px 28px 44px;
+}
+
+// Premier titre en haut de la page (pas de bandeau au-dessus)
+.db > .titre-section:first-child {
+  margin-top: 4px;
 }
 
 .hausse {
@@ -39,7 +44,7 @@ $rouge: #a4262c;
   padding: 18px 20px 16px;
   border: 1px solid $bord;
   border-radius: 10px;
-  background: #fff;
+  background: var(--bc-surface);
   color: $texte;
   text-decoration: none !important;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
@@ -50,8 +55,8 @@ $rouge: #a4262c;
   content: '';
   position: absolute;
   top: 0;
-  right: 20px;
-  left: 20px;
+  inset-inline-end: 20px;
+  inset-inline-start: 20px;
   height: 3px;
   border-radius: 0 0 3px 3px;
   background: var(--c, var(--bc-accent));
@@ -110,7 +115,7 @@ a.tuile:focus-visible::before {
 }
 
 .tuile-detail {
-  padding-right: 22px;
+  padding-inline-end: 22px;
   font-size: 12.5px;
   color: $gris;
 }
@@ -121,7 +126,7 @@ a.tuile:focus-visible::before {
 
 .tuile-fleche {
   position: absolute;
-  right: 18px;
+  inset-inline-end: 18px;
   bottom: 16px;
   color: var(--c, var(--bc-accent));
   font-size: 16px;
@@ -155,7 +160,7 @@ a.tuile:focus-visible .tuile-fleche {
   padding: 18px 20px 14px;
   border: 1px solid $bord;
   border-radius: 10px;
-  background: #fff;
+  background: var(--bc-surface);
 }
 
 .carte-tete {
@@ -205,7 +210,7 @@ a.tuile:focus-visible .tuile-fleche {
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  margin-right: -10px; // texte aligné sur le bord droit des listes
+  margin-inline-end: -10px; // texte aligné sur le bord droit des listes
   border-radius: 999px;
   color: var(--c, var(--bc-accent));
   font-size: 12.5px;
@@ -255,7 +260,7 @@ a.tuile:focus-visible .tuile-fleche {
 }
 
 .pastille.achats {
-  background: #b3b0ad;
+  background: var(--bc-chart-neutre);
 }
 
 .chart {
@@ -267,16 +272,16 @@ a.tuile:focus-visible .tuile-fleche {
 .periode {
   height: 30px;
   padding: 0 8px;
-  border: 1px solid #c8c6c4;
+  border: 1px solid var(--bc-border-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--bc-surface);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 
 .periode:hover {
-  border-color: #8a8886;
+  border-color: var(--bc-muted-2);
 }
 
 .periode:focus-visible {
@@ -293,7 +298,7 @@ a.tuile:focus-visible .tuile-fleche {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid #f3f2f1;
+  border-bottom: 1px solid var(--bc-border-2);
   font-size: 14px;
 }
 
@@ -314,7 +319,7 @@ a.tuile:focus-visible .tuile-fleche {
   padding: 10px 12px;
   border-bottom: none;
   border-radius: 8px;
-  background: #f3f2f1;
+  background: var(--bc-bg);
   font-size: 17px;
   font-weight: 600;
 }
@@ -325,11 +330,11 @@ a.tuile:focus-visible .tuile-fleche {
 }
 
 .bilan .total.hausse {
-  background: #dff6dd;
+  background: var(--bc-green-bg);
 }
 
 .bilan .total.baisse {
-  background: #fde7e9;
+  background: var(--bc-red-bg);
 }
 
 .bilan .total.hausse dd {
@@ -356,7 +361,7 @@ a.tuile:focus-visible .tuile-fleche {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #f3f2f1;
+  background: var(--bc-bg);
   font-size: 11px;
 }
 
@@ -365,7 +370,7 @@ a.tuile:focus-visible .tuile-fleche {
 }
 
 .marge.negative i {
-  background: #fde7e9;
+  background: var(--bc-red-bg);
 }
 
 /* ---------------------------------------------------------------- Listes */
@@ -378,7 +383,7 @@ a.tuile:focus-visible .tuile-fleche {
 
 .liste td {
   padding: 8px 8px 8px 0;
-  border-top: 1px solid #f3f2f1;
+  border-top: 1px solid var(--bc-border-2);
   white-space: nowrap;
 }
 
@@ -387,7 +392,7 @@ a.tuile:focus-visible .tuile-fleche {
 }
 
 .liste tbody tr:hover td {
-  background: #faf9f8;
+  background: var(--bc-bg-2);
 }
 
 .liste td:first-child {
@@ -399,7 +404,7 @@ a.tuile:focus-visible .tuile-fleche {
 }
 
 .liste .num {
-  padding-right: 0;
+  padding-inline-end: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -416,7 +421,7 @@ a.tuile:focus-visible .tuile-fleche {
 }
 
 .liste .vide i {
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 
 // Rang des meilleures ventes : 1, 2, 3…
@@ -426,7 +431,7 @@ a.tuile:focus-visible .tuile-fleche {
   justify-content: center;
   width: 20px;
   height: 20px;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   border-radius: 50%;
   background: var(--c-fond, #f3f2f1);
   color: var(--c, $gris);
@@ -486,7 +491,7 @@ a.tuile:focus-visible .tuile-fleche {
   }
 
   .tuile-detail {
-    padding-right: 0;
+    padding-inline-end: 0;
     font-size: 12px;
   }
 

@@ -29,6 +29,11 @@ import { TPipe } from '../core/i18n/t.pipe';
       padding: 8px 0;
     }
     .px { padding: 0 8px; }
+    /* Téléphone : compteur au-dessus, boutons centrés et plus grands */
+    @media (max-width: 640px) {
+      .paginator { flex-direction: column; gap: 4px; padding: 12px 0 4px; }
+      .btn-icon { width: 40px; height: 40px; font-size: 15px; }
+    }
   `,
 })
 export class PaginatorComponent {

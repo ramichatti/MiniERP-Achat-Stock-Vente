@@ -1,6 +1,6 @@
 <!-- ================= Barre unique : logo, menus, recherche, notifications, profil ================= -->
 <header class="appbar no-print">
-  <button class="ab-btn waffle" (click)="navMobile.set(!navMobile())" [attr.aria-label]="'Menu' | t" [attr.aria-expanded]="navMobile()">
+  <button class="ab-btn waffle" (click)="basculerNavigation()" [attr.aria-label]="'Menu' | t" [title]="'Menu' | t" [attr.aria-expanded]="navMobile()">
     <i class="bi" [class.bi-list]="!navMobile()" [class.bi-x-lg]="navMobile()"></i>
   </button>
   <a class="ab-brand" [routerLink]="auth.accueil()">
@@ -8,51 +8,72 @@
     <span class="ab-name">{{ app.nom() }}</span>
   </a>
 
-  <!-- Menus : pastilles (sur téléphone : panneau déroulant derrière le bouton ☰) -->
-  <nav class="navbar" [class.mobile-ouvert]="navMobile()">
-    <a class="nb-item" routerLink="/accueil" routerLinkActive="actif">{{ 'Accueil' | t }}</a>
-    @if (auth.estAdmin()) {
-      <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">{{ 'Tableau de bord' | t }}</a>
-    }
-    @for (m of menusVisibles(); track m.id) {
-      <div class="nb-menu">
-        <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)"
-          aria-haspopup="true" [attr.aria-expanded]="menuOuvert() === m.id">
-          {{ m.libelle }}
-          @if (m.id === 'stock' && alertes().length) { <span class="nb-badge" [title]="'À commander' | t">{{ alertes().length }}</span> }
-          <i class="bi bi-chevron-down nb-chevron"></i>
-        </button>
-        @if (menuOuvert() === m.id) {
-          <!-- Sous-menu : liens avec icône colorée (domaine) et description -->
-          <div class="nb-dropdown">
-            @for (g of m.groupes; track g.titre) {
-              <div class="nb-groupe" [class]="'nb-groupe ' + g.domaine">
-                <div class="nb-groupe-titre">{{ g.titre }}</div>
-                @for (l of g.liens; track l.libelle) {
-                  <a [routerLink]="l.lien" [queryParams]="l.params ?? {}" routerLinkActive="actif" [routerLinkActiveOptions]="lienExact">
-                    <span class="nb-lien-icone"><i class="bi" [class]="'bi ' + l.icone"></i></span>
-                    <span class="nb-lien-texte">
-                      <span class="nb-lien">{{ l.libelle }}</span>
-                      <small>{{ l.description }}</small>
-                    </span>
-                    @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
-                  </a>
-                }
-              </div>
-            }
-          </div>
-        }
-      </div>
-      @if (m.id === 'stock') {
-        @if (auth.estAdmin()) {
-          <!-- Salaires des employés (commission) et charges : électricité, internet, eau -->
-          <a class="nb-item" routerLink="/charges" routerLinkActive="actif">{{ 'Charges' | t }}</a>
+  <!-- Menus : pastilles (sur téléphone : panneau déroulant derrière le bouton ☰) ; remplacés par la barre latérale si elle est choisie -->
+  @if (!app.navigationLaterale()) {
+    <nav class="navbar" [class.mobile-ouvert]="navMobile()">
+      <a class="nb-item" routerLink="/accueil" routerLinkActive="actif">{{ 'Accueil' | t }}</a>
+      @if (auth.estAdmin()) {
+        <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">{{ 'Tableau de bord' | t }}</a>
+      }
+      @for (m of menusVisibles(); track m.id) {
+        <div class="nb-menu">
+          <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)"
+            aria-haspopup="true" [attr.aria-expanded]="menuOuvert() === m.id">
+            {{ m.libelle }}
+            @if (m.id === 'stock' && alertes().length) { <span class="nb-badge" [title]="'À commander' | t">{{ alertes().length }}</span> }
+            <i class="bi bi-chevron-down nb-chevron"></i>
+          </button>
+          @if (menuOuvert() === m.id) {
+            <!-- Sous-menu : liens avec icône colorée (domaine) et description -->
+            <div class="nb-dropdown">
+              @for (g of m.groupes; track g.titre) {
+                <div class="nb-groupe" [class]="'nb-groupe ' + g.domaine">
+                  <div class="nb-groupe-titre">{{ g.titre }}</div>
+                  @for (l of g.liens; track l.libelle) {
+                    <a [routerLink]="l.lien" [queryParams]="l.params ?? {}" routerLinkActive="actif" [routerLinkActiveOptions]="lienExact">
+                      <span class="nb-lien-icone"><i class="bi" [class]="'bi ' + l.icone"></i></span>
+                      <span class="nb-lien-texte">
+                        <span class="nb-lien">{{ l.libelle }}</span>
+                        <small>{{ l.description }}</small>
+                      </span>
+                      @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @if (m.id === 'stock') {
+          @if (auth.estAdmin()) {
+            <!-- Salaires des employés (commission) et charges : électricité, internet, eau -->
+            <a class="nb-item" routerLink="/charges" routerLinkActive="actif">{{ 'Charges' | t }}</a>
+          }
         }
       }
-    }
-  </nav>
+    </nav>
+  }
 
   <div class="ab-right">
+    @if (monSalaire(); as s) {
+      <div class="ab-gain" [title]="'Commission et montant gagné ce mois ({n} ventes)' | t: { n: s.nombreVentes }">
+        <span class="ab-gain-item">
+          <span class="ab-gain-ico taux"><i class="bi bi-percent"></i></span>
+          <span class="ab-gain-txt">
+            <span class="ab-gain-lib">{{ 'Commission (%)' | t }}</span>
+            <span class="ab-gain-val">{{ s.tauxCommission }} %</span>
+          </span>
+        </span>
+        <span class="ab-gain-sep"></span>
+        <span class="ab-gain-item">
+          <span class="ab-gain-ico gain"><i class="bi bi-wallet2"></i></span>
+          <span class="ab-gain-txt">
+            <span class="ab-gain-lib">{{ 'Montant' | t }}</span>
+            <span class="ab-gain-val ab-gain-montant">{{ montant(s.salaire) }}</span>
+          </span>
+        </span>
+      </div>
+    }
     <button class="ab-search" (click)="ouvrirRecherche()" [title]="'Rechercher (Alt+Q)' | t">
       <i class="bi bi-search"></i>
       <span class="ab-search-texte">{{ 'Rechercher…' | t }}</span>
@@ -148,6 +169,18 @@
                 <span class="profil-texte">{{ 'Langue' | t }}</span>
                 <dc-langue />
               </div>
+              <!-- Mode d'affichage, juste sous la langue -->
+              <div class="profil-langue">
+                <span class="profil-icone"><i class="bi" [class]="theme() === 'sombre' ? 'bi bi-moon-stars' : 'bi bi-sun'"></i></span>
+                <span class="profil-texte">{{ 'Mode' | t }}</span>
+                <dc-theme />
+              </div>
+              <!-- Position des menus, choisie par chaque utilisateur -->
+              <div class="profil-langue">
+                <span class="profil-icone"><i class="bi" [class]="app.navigationLaterale() ? 'bi bi-layout-sidebar' : 'bi bi-window'"></i></span>
+                <span class="profil-texte">{{ 'Navigation' | t }}</span>
+                <dc-navigation />
+              </div>
             </div>
 
             <div class="profil-pied">
@@ -159,6 +192,75 @@
     }
   </div>
 </header>
+
+@if (app.navigationLaterale()) {
+  <!-- ================= Barre latérale (Paramètres de l'application > Navigation) ================= -->
+  <!-- Grand écran : fixe à gauche (☰ ou « Masquer le menu » pour la cacher) ; téléphone : tiroir ouvert par ☰ -->
+  <aside class="sidebar no-print" [class.ouverte]="navMobile()" [attr.aria-label]="'Navigation' | t">
+    <!-- Seule cette zone défile ; une ombre en haut / en bas indique qu'il reste des menus à voir -->
+    <div class="sb-defile" #defile>
+      <nav class="sb-nav">
+        <a class="sb-item" routerLink="/accueil" routerLinkActive="actif">
+          <span class="sb-icone"><i class="bi bi-house"></i></span>
+          <span class="sb-texte">{{ 'Accueil' | t }}</span>
+        </a>
+        @if (auth.estAdmin()) {
+          <a class="sb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">
+            <span class="sb-icone"><i class="bi bi-speedometer2"></i></span>
+            <span class="sb-texte">{{ 'Tableau de bord' | t }}</span>
+          </a>
+        }
+
+        @for (m of menusVisibles(); track m.id) {
+          @if (m.id === 'ventes') { <div class="sb-groupe">{{ 'Activité' | t }}</div> }
+          @if (m.id === 'reporting') { <div class="sb-groupe">{{ 'Analyse' | t }}</div> }
+          <div class="sb-section" [class.active]="estActif(m)">
+            <button type="button" class="sb-item sb-titre" (click)="basculerSection(m.id)"
+              [attr.aria-expanded]="!sectionFermee(m.id)" [attr.aria-controls]="'sb-' + m.id">
+              <span class="sb-icone"><i class="bi" [class]="'bi ' + m.icone"></i></span>
+              <span class="sb-texte">{{ m.libelle }}</span>
+              @if (m.id === 'stock' && alertes().length && sectionFermee(m.id)) {
+                <span class="nb-badge" [title]="'À commander' | t">{{ alertes().length }}</span>
+              }
+              <i class="bi bi-chevron-down sb-chevron"></i>
+            </button>
+            <!-- Liens de la section : repli animé ; hors d'atteinte du clavier quand la section est fermée -->
+            <div class="sb-repli" [class.fermee]="sectionFermee(m.id)" [attr.inert]="sectionFermee(m.id) ? '' : null" [id]="'sb-' + m.id">
+              <div class="sb-repli-contenu">
+                <div class="sb-liens">
+                  @for (g of m.groupes; track g.titre) {
+                    @for (l of g.liens; track l.libelle) {
+                      <a class="sb-lien" [routerLink]="l.lien" [queryParams]="l.params ?? {}" routerLinkActive="actif"
+                        [routerLinkActiveOptions]="lienExact" [title]="l.description">
+                        <i class="bi" [class]="'bi ' + l.icone"></i>
+                        <span class="sb-texte">{{ l.libelle }}</span>
+                        @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
+                      </a>
+                    }
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+          @if (m.id === 'stock' && auth.estAdmin()) {
+            <a class="sb-item" routerLink="/charges" routerLinkActive="actif">
+              <span class="sb-icone"><i class="bi bi-cash-coin"></i></span>
+              <span class="sb-texte">{{ 'Charges' | t }}</span>
+            </a>
+          }
+        }
+      </nav>
+    </div>
+
+    <!-- Pied fixe : masque la barre (grand écran) ou ferme le tiroir (téléphone) -->
+    <div class="sb-pied">
+      <button type="button" class="sb-masquer" (click)="basculerNavigation()">
+        <i class="bi bi-chevron-bar-left"></i>
+        <span>{{ 'Masquer le menu' | t }}</span>
+      </button>
+    </div>
+  </aside>
+}
 
 @if (menuOuvert() || panneau() || navMobile()) {
   <!-- Clic à côté : ferme les menus ; sur téléphone, la page est assombrie sous le menu ☰ -->

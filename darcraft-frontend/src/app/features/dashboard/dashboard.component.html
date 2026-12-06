@@ -1,15 +1,4 @@
 <div class="db">
-  <!-- ================= Bandeau (même style que l'Accueil) ================= -->
-  <section class="hero">
-    <div class="hero-texte">
-      <span class="hero-sur">{{ 'Tableau de bord' | t }} · {{ app.nom() }}</span>
-      <h1>{{ salutation }}, {{ auth.utilisateur()?.prenom }}</h1>
-    </div>
-    <div class="hero-logo" aria-hidden="true">
-      <dc-logo [taille]="68" />
-    </div>
-  </section>
-
   @if (chargement() && !data()) { <div class="loading-bar"></div> }
 
   @if (data(); as d) {

@@ -28,13 +28,15 @@ type Periode = 'jour' | '7j' | '30j' | 'mois' | 'tout';
       </div>
 
       <div class="cmdbar">
-        @if (auth.estAdmin()) {
-          <a class="cmd" routerLink="/achats/nouveau" [queryParams]="fournisseurId() ? { fournisseur: fournisseurId() } : {}"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
-        }
-        <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> {{ 'Afficher' | t }}</button>
-        <span class="cmd-sep"></span>
-        <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> {{ 'Fournisseurs' | t }}</a>
-        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        <div class="cmd-groupe">
+          @if (auth.estAdmin()) {
+            <a class="cmd" routerLink="/achats/nouveau" [queryParams]="fournisseurId() ? { fournisseur: fournisseurId() } : {}"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
+          }
+          <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-eye"></i> {{ 'Afficher' | t }}</button>
+          <span class="cmd-sep"></span>
+          <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> {{ 'Fournisseurs' | t }}</a>
+          <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        </div>
         <div class="cmd-search">
           <i class="bi bi-search"></i>
           <input [placeholder]="'Rechercher (n°, fournisseur, SKU, code-barres, article, catégorie)' | t" [value]="q()" (input)="rechercher($any($event.target).value)" />

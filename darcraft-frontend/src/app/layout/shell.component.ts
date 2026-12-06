@@ -1,17 +1,20 @@
-import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { IsActiveMatchOptions, NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { t } from '../core/i18n/i18n';
 import { TPipe } from '../core/i18n/t.pipe';
-import { CommandeAchat, Produit, Vente } from '../core/models';
-import { AchatService, ProduitService, StockService, VenteService } from '../core/services/api.services';
+import { CommandeAchat, Produit, Salaire, Vente } from '../core/models';
+import { AchatService, ChargeService, ProduitService, StockService, VenteService } from '../core/services/api.services';
 import { ApplicationService } from '../core/services/application.service';
 import { AuthService } from '../core/services/auth.service';
 import { initiales } from '../core/utils';
 import { LOCALE } from '../core/i18n/i18n';
 import { montant } from '../core/devise';
 import { LangueComponent } from '../shared/langue.component';
+import { ThemeComponent } from '../shared/theme.component';
+import { NavigationComponent } from '../shared/navigation.component';
+import { THEME } from '../core/theme';
 import { LogoComponent } from '../shared/logo.component';
 
 interface LienMenu {
@@ -29,6 +32,8 @@ type Domaine = 'vente' | 'achat' | 'catalogue' | 'stock' | 'gestion';
 interface Menu {
   id: string;
   libelle: string;
+  /** Icône de la section dans la barre latérale. */
+  icone: string;
   prefixes: string[];
   admin?: boolean;
   groupes: { titre: string; domaine: Domaine; liens: LienMenu[] }[];
@@ -58,26 +63,61 @@ function normaliser(v: string | null | undefined): string {
 }
 
 
-/** Interface principale façon Business Central : barre d'application + barre de navigation. */
+/** Sections repliées et barre latérale masquée : mémorisées sur ce navigateur. */
+const CLE_SECTIONS = 'darcraft.sidebar.fermees';
+const CLE_MASQUEE = 'darcraft.sidebar.masquee';
+/** Même seuil que le CSS : en dessous, la barre latérale devient un tiroir ouvert par le bouton ☰. */
+const ECRAN_ETROIT = '(max-width: 960px)';
+
+function lireSections(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLE_SECTIONS) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Interface principale façon Business Central : barre d'application et menus, soit en haut (pastilles
+ * déroulantes), soit dans une barre latérale à gauche (Paramètres de l'application > Navigation).
+ */
 @Component({
   selector: 'dc-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, LangueComponent, TPipe, DatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, LangueComponent, ThemeComponent, NavigationComponent, TPipe, DatePipe],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
+  host: {
+    '[class.lateral]': 'app.navigationLaterale()',
+    '[class.lateral-masquee]': 'app.navigationLaterale() && sidebarMasquee()',
+  },
 })
 export class ShellComponent {
   readonly auth = inject(AuthService);
+  /** Mode clair / sombre (icône de la ligne « Mode » du menu du profil). */
+  readonly theme = THEME;
   readonly app = inject(ApplicationService);
   private readonly router = inject(Router);
   private readonly stockService = inject(StockService);
   private readonly produitService = inject(ProduitService);
   private readonly venteService = inject(VenteService);
   private readonly achatService = inject(AchatService);
+  private readonly chargeService = inject(ChargeService);
+  /** Employé : sa commission (%) et le montant gagné ce mois, affichés près de la recherche. */
+  readonly monSalaire = signal<Salaire | null>(null);
+  /** Montant formaté dans la devise de l'application. */
+  readonly montant = montant;
   readonly initiales = initiales;
 
   readonly menuOuvert = signal<string | null>(null);
   readonly panneau = signal<'alertes' | 'reglages' | 'profil' | null>(null);
   readonly navMobile = signal(false);
+  /** Barre latérale : sections repliées (identifiants des menus). */
+  readonly sectionsFermees = signal<string[]>(lireSections());
+  /** Barre latérale cachée sur grand écran (bouton ☰) pour laisser toute la largeur aux pages. */
+  readonly sidebarMasquee = signal(localStorage.getItem(CLE_MASQUEE) === '1');
+  /** Zone qui défile dans la barre latérale. */
+  private readonly defile = viewChild<ElementRef<HTMLElement>>('defile');
   readonly urlCourante = signal(this.router.url);
   readonly alertes = signal<Produit[]>([]);
 
@@ -95,6 +135,7 @@ export class ShellComponent {
     {
       id: 'ventes',
       libelle: t('Ventes'),
+      icone: 'bi-cart3',
       prefixes: ['/ventes'],
       groupes: [
         {
@@ -110,6 +151,7 @@ export class ShellComponent {
     {
       id: 'achats',
       libelle: t('Achats'),
+      icone: 'bi-bag',
       prefixes: ['/achats', '/fournisseurs'],
       groupes: [
         {
@@ -130,6 +172,7 @@ export class ShellComponent {
     {
       id: 'stock',
       libelle: t('Stock'),
+      icone: 'bi-box-seam',
       prefixes: ['/produits', '/categories', '/stock', '/a-commander'],
       groupes: [
         {
@@ -146,7 +189,7 @@ export class ShellComponent {
           liens: [
             { libelle: t('État du stock'), description: t('Niveaux et valorisation'), icone: 'bi-clipboard-data', lien: '/stock' },
             { libelle: t('À commander'), description: t('Articles au seuil ou en rupture'), icone: 'bi-cart-plus', lien: '/a-commander' },
-            { libelle: t('Déclarer une casse'), description: t('Article cassé en magasin : sortie de stock'), icone: 'bi-heartbreak', lien: '/stock', params: { casse: 'oui' }, admin: true },
+            { libelle: t('Déclarer une casse'), description: t('Article cassé en magasin : sortie de stock'), icone: 'bi-heartbreak', lien: '/stock', params: { casse: 'oui' } },
             { libelle: t('Écritures de stock'), description: t('Journal des mouvements'), icone: 'bi-arrow-left-right', lien: '/stock/mouvements', admin: true },
           ],
         },
@@ -155,6 +198,7 @@ export class ShellComponent {
     {
       id: 'reporting',
       libelle: t('Power BI'),
+      icone: 'bi-bar-chart-line',
       prefixes: ['/reporting'],
       admin: true,
       groupes: [
@@ -315,13 +359,33 @@ export class ShellComponent {
       this.chargementDocuments.set(true);
       this.minuterieDocuments = setTimeout(() => this.chercherDocuments(q), 250);
     });
+    // Menus fermés dès le clic sur un lien : la fenêtre de mot de passe (pages d'administration) ne passe pas dessous
+    this.router.events.pipe(filter((e) => e instanceof NavigationStart)).subscribe(() => {
+      this.menuOuvert.set(null);
+      this.panneau.set(null);
+      this.navMobile.set(false);
+    });
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
       this.urlCourante.set((e as NavigationEnd).urlAfterRedirects);
       this.menuOuvert.set(null);
       this.panneau.set(null);
       this.navMobile.set(false);
       this.chargerAlertes();
+      // Barre latérale : la page ouverte reste visible dans la zone qui défile
+      if (this.app.navigationLaterale()) setTimeout(() => this.montrerPageActive());
     });
+  }
+
+  /** Fait défiler la barre latérale jusqu'au lien de la page ouverte s'il est caché (centré). */
+  private montrerPageActive(): void {
+    const zone = this.defile()?.nativeElement;
+    const lien = zone?.querySelector<HTMLElement>('.sb-lien.actif, .sb-item.actif');
+    if (!zone || !lien) return;
+    const z = zone.getBoundingClientRect();
+    const l = lien.getBoundingClientRect();
+    if (l.top < z.top + 8 || l.bottom > z.bottom - 8) {
+      zone.scrollTop += l.top - z.top - (z.height - l.height) / 2;
+    }
   }
 
   estActif(menu: Menu): boolean {
@@ -338,6 +402,33 @@ export class ShellComponent {
     this.panneau.set(this.panneau() === p ? null : p);
   }
 
+  /**
+   * Bouton ☰. Barre en haut : panneau des menus (téléphone). Barre latérale : tiroir sur téléphone,
+   * sinon affiche / masque la barre (choix mémorisé).
+   */
+  basculerNavigation(): void {
+    if (this.app.navigationLaterale() && !matchMedia(ECRAN_ETROIT).matches) {
+      const masquee = !this.sidebarMasquee();
+      this.sidebarMasquee.set(masquee);
+      localStorage.setItem(CLE_MASQUEE, masquee ? '1' : '0');
+      return;
+    }
+    this.menuOuvert.set(null);
+    this.panneau.set(null);
+    this.navMobile.set(!this.navMobile());
+  }
+
+  sectionFermee(id: string): boolean {
+    return this.sectionsFermees().includes(id);
+  }
+
+  /** Replie / déplie une section de la barre latérale. */
+  basculerSection(id: string): void {
+    const fermees = this.sectionFermee(id) ? this.sectionsFermees().filter((x) => x !== id) : [...this.sectionsFermees(), id];
+    this.sectionsFermees.set(fermees);
+    localStorage.setItem(CLE_SECTIONS, JSON.stringify(fermees));
+  }
+
   fermerTout(): void {
     this.menuOuvert.set(null);
     this.panneau.set(null);
@@ -347,6 +438,10 @@ export class ShellComponent {
   private chargerAlertes(): void {
     if (!this.auth.estConnecte()) return;
     this.stockService.alertes().subscribe({ next: (l) => this.alertes.set(l), error: () => undefined });
+    // Recalculé à chaque page : une vente enregistrée met le montant à jour
+    if (!this.auth.estAdmin()) {
+      this.chargeService.monSalaire().subscribe({ next: (s) => this.monSalaire.set(s), error: () => undefined });
+    }
   }
 
   // ------------------------------------------------------------------ Recherche

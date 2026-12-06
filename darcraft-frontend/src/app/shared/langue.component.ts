@@ -1,11 +1,11 @@
 import { Component, input } from '@angular/core';
-import { changerLangue, LANGUE, LANGUES } from '../core/i18n/i18n';
+import { changerLangue, Langue, LANGUE, LANGUES } from '../core/i18n/i18n';
 
-/** Sélecteur de langue FR / EN (barre d'application et page de connexion). */
+/** Sélecteur de langue FR / EN / AR (barre d'application et page de connexion). */
 @Component({
   selector: 'dc-langue',
   template: `
-    <div class="langues" [class.sombre]="sombre()" role="group" [attr.aria-label]="LANGUE === 'en' ? 'Language' : 'Langue'">
+    <div class="langues" [class.sombre]="sombre()" role="group" [attr.aria-label]="LANGUE === 'en' ? 'Language' : LANGUE === 'ar' ? 'اللغة' : 'Langue'">
       @for (l of langues; track l.code) {
         <button type="button" [class.active]="l.code === LANGUE" [attr.aria-pressed]="l.code === LANGUE" [title]="l.libelle" (click)="changer(l.code)">
           {{ l.court }}
@@ -19,7 +19,7 @@ import { changerLangue, LANGUE, LANGUES } from '../core/i18n/i18n';
       padding: 2px;
       border: 1px solid var(--bc-border);
       border-radius: 999px;
-      background: #fff;
+      background: var(--bc-surface);
     }
     .langues button {
       min-width: 34px;
@@ -49,7 +49,7 @@ export class LangueComponent {
   readonly langues = LANGUES;
   readonly LANGUE = LANGUE;
 
-  changer(code: 'fr' | 'en'): void {
+  changer(code: Langue): void {
     changerLangue(code);
   }
 }

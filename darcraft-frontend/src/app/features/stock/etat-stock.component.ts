@@ -29,7 +29,7 @@ export class EtatStockComponent {
   /** ?casse=oui (menu Stock → Déclarer une casse) : ouvre la déclaration de casse. */
   readonly casseParam = input<string | undefined>(undefined, { alias: 'casse' });
 
-  /** Déclaration de casse (administrateur). */
+  /** Déclaration de casse (administrateur et employé). */
   readonly casseOuverte = signal(false);
   readonly casseProduit = signal<Produit | null>(null);
 
@@ -73,7 +73,6 @@ export class EtatStockComponent {
 
   /** Ouvre « Déclarer une casse » avec l'article sélectionné (s'il a du stock). */
   ouvrirCasse(p: Produit | null): void {
-    if (!this.auth.estAdmin()) return;
     this.casseProduit.set(p && p.quantiteStock > 0 ? p : null);
     this.casseOuverte.set(true);
   }

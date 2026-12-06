@@ -67,7 +67,7 @@ import { TndPipe } from './tnd.pipe';
     </dc-modal>
   `,
   styles: `
-    .casse-lookup ::ng-deep .cell-input { border-color: #c8c6c4; background: #fff; height: 32px; }
+    .casse-lookup ::ng-deep .cell-input { border-color: var(--bc-border-strong); background: var(--bc-surface); height: 32px; }
   `,
 })
 export class CasseDialogComponent {

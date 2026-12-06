@@ -1,9 +1,12 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { LANGUE, t } from './i18n/i18n';
 import { AuthService } from './services/auth.service';
 import { ToastService } from './services/toast.service';
+
+/** Requête dont l'appelant affiche lui-même l'erreur (pas de notification globale). */
+export const SANS_NOTIFICATION = new HttpContextToken<boolean>(() => false);
 
 /**
  * Ajoute le jeton JWT et la langue (Accept-Language) à chaque requête,
@@ -24,10 +27,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
+      // Mot de passe à confirmer : la fenêtre de confirmation s'ouvre (confirmationInterceptor)
+      const silencieuse = req.context.get(SANS_NOTIFICATION) || err.error?.code === 'CONFIRMATION_REQUISE';
       if (!estLogin) {
         if (err.status === 401) {
           toast.warning(t('Votre session a expiré. Veuillez vous reconnecter.'));
           auth.logout();
+        } else if (silencieuse) {
+          // L'appelant affiche l'erreur
         } else if (err.status === 0) {
           toast.error(t('Serveur injoignable : vérifiez que le backend DarCraft est démarré (port 8080).'));
         } else {

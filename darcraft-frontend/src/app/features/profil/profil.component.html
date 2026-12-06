@@ -2,7 +2,6 @@
   <div class="profil">
     <!-- ================= Carte d'identité ================= -->
     <section class="identite-carte">
-      <div class="couverture" aria-hidden="true"></div>
       <div class="identite">
         <span class="avatar-xl" aria-hidden="true">{{ initiales(u.nomComplet) }}</span>
         <div class="identite-texte">
@@ -15,10 +14,6 @@
             <span class="pastille etat" [class.inactif]="!u.actif"><span class="point"></span>{{ (u.actif ? 'Actif' : 'Inactif') | t }}</span>
             <span class="identifiant">&#64;{{ u.username }}</span>
           </div>
-        </div>
-        <div class="identite-actions">
-          <button class="btn btn-primary" type="button" (click)="ouvrirMotDePasse()"><i class="bi bi-key"></i> {{ 'Changer le mot de passe' | t }}</button>
-          <button class="btn" type="button" (click)="auth.logout()"><i class="bi bi-box-arrow-right"></i> {{ 'Se déconnecter' | t }}</button>
         </div>
       </div>
 

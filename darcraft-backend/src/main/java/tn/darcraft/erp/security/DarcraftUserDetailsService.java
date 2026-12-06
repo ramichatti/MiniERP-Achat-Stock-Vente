@@ -20,7 +20,7 @@ public class DarcraftUserDetailsService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Utilisateur u = repository.findByUsernameIgnoreCase(username)
+        Utilisateur u = repository.findByIdentifiant(username)
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable : " + username));
         return User.withUsername(u.getUsername())
                 .password(u.getPassword())

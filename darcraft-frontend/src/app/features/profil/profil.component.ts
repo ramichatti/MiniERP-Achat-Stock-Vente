@@ -36,6 +36,7 @@ const ACCES: Record<'ADMIN' | 'EMPLOYE', { libelle: string; icone: string }[]> =
     { libelle: 'Factures d’achat (consultation)', icone: 'bi-receipt-cutoff' },
     { libelle: 'Fournisseurs', icone: 'bi-building' },
     { libelle: 'Articles et état du stock', icone: 'bi-box-seam' },
+    { libelle: 'Déclarer une casse', icone: 'bi-heartbreak' },
   ],
 };
 
@@ -100,14 +101,6 @@ export class ProfilComponent {
 
   libelleForce(): string {
     return ['', 'Faible', 'Moyen', 'Bon'][this.force()];
-  }
-
-  /** « Changer le mot de passe » : fait défiler jusqu'à la carte et place le curseur. */
-  ouvrirMotDePasse(): void {
-    setTimeout(() => {
-      document.getElementById('carte-mdp')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      document.getElementById('mdp-ancien')?.focus({ preventScroll: true });
-    });
   }
 
   changer(): void {

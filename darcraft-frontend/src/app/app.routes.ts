@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { accueilRedirect, adminGuard, authGuard, guestGuard } from './core/guards';
+import { accueilRedirect, adminGuard, authGuard, confirmationAdminGuard, guestGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
 export const routes: Routes = [
@@ -8,6 +8,12 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     title: 'Connexion · DarCraft',
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'mot-de-passe-oublie',
+    canActivate: [guestGuard],
+    title: 'Mot de passe oublié · DarCraft',
+    loadComponent: () => import('./features/auth/mot-de-passe-oublie.component').then((m) => m.MotDePasseOublieComponent),
   },
   {
     path: '',
@@ -117,13 +123,13 @@ export const routes: Routes = [
       // ---------- Administration
       {
         path: 'utilisateurs',
-        canActivate: [adminGuard],
+        canActivate: [adminGuard, confirmationAdminGuard],
         title: 'Utilisateurs · DarCraft',
         loadComponent: () => import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
       },
       {
         path: 'administration/application',
-        canActivate: [adminGuard],
+        canActivate: [adminGuard, confirmationAdminGuard],
         title: 'Paramètres de l’application · DarCraft',
         loadComponent: () => import('./features/administration/application.component').then((m) => m.ApplicationComponent),
       },

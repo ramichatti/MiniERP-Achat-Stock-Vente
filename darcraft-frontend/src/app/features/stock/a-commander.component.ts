@@ -43,14 +43,16 @@ interface GroupeFournisseur {
 
       <!-- Barre d'actions -->
       <div class="cmdbar">
-        @if (auth.estAdmin()) {
-          <button class="cmd strong" [disabled]="!groupeCourant()?.fournisseurId || !groupeCourant()?.totalPieces" (click)="imprimer(groupeCourant()!)">
-            <i class="bi bi-printer"></i> {{ 'Imprimer le bon de commande' | t }}
-          </button>
-          <button class="cmd" [disabled]="!quantitesModifiees()" (click)="reinitialiser()"><i class="bi bi-arrow-counterclockwise"></i> {{ 'Quantités suggérées' | t }}</button>
-          <span class="cmd-sep"></span>
-        }
-        <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        <div class="cmd-groupe">
+          @if (auth.estAdmin()) {
+            <button class="cmd strong" [disabled]="!groupeCourant()?.fournisseurId || !groupeCourant()?.totalPieces" (click)="imprimer(groupeCourant()!)">
+              <i class="bi bi-printer"></i> {{ 'Imprimer le bon de commande' | t }}
+            </button>
+            <button class="cmd" [disabled]="!quantitesModifiees()" (click)="reinitialiser()"><i class="bi bi-arrow-counterclockwise"></i> {{ 'Quantités suggérées' | t }}</button>
+            <span class="cmd-sep"></span>
+          }
+          <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        </div>
         <div class="cmd-search">
           <i class="bi bi-search"></i>
           <input [placeholder]="'Rechercher' | t" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
@@ -245,7 +247,7 @@ interface GroupeFournisseur {
   `,
   styles: `
     .grp td { background: var(--bc-bg-2); border-top: 1px solid var(--bc-border-2); cursor: pointer; padding-top: 9px; padding-bottom: 9px; }
-    .grp i { color: var(--bc-accent); margin-right: 6px; }
+    .grp i { color: var(--bc-accent); margin-inline-end: 6px; }
     .zero td { color: var(--bc-muted); }
     .qte { width: 80px; }
     .txt { color: var(--bc-text); }

@@ -23,7 +23,9 @@ type Vue = 'actifs' | 'inactifs';
   templateUrl: './produits.component.html',
   styles: `
     .sku { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .desc-courte { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .desc-courte { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Nom lisible sur une ou deux lignes (et non un mot par ligne) */
+    .nom { min-width: 170px; }
     .infos-article { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--bc-border-2); }
     .infos-titre { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--bc-muted); margin-bottom: 4px; }
   `,

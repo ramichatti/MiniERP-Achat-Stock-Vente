@@ -147,7 +147,7 @@
 .etapes li::before {
   content: '';
   position: absolute;
-  left: 8px;
+  inset-inline-start: 8px;
   top: 18px;
   bottom: 0;
   width: 2px;
@@ -198,6 +198,39 @@
   padding: 0 0 6px;
 }
 
+/* Téléphone : boutons des lignes en pastilles sur une ligne qui défile au doigt (comme la barre de commandes) */
+@media (max-width: 760px) {
+  .lignes-cmd {
+    gap: 8px;
+    margin: 0 -12px;
+    padding: 2px 12px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 28px), transparent);
+  }
+
+  .lignes-cmd::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lignes-cmd .cmd {
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 14px;
+    border-color: var(--bc-border);
+    border-radius: 999px;
+  }
+
+  .lignes-cmd .cmd:disabled {
+    opacity: 0.55;
+  }
+
+  .montant-total {
+    max-width: none;
+  }
+}
+
 table.lignes td {
   padding: 2px 4px;
 }
@@ -222,7 +255,7 @@ table.lignes tr.vide td {
 
 /* Montant total (seul total affiché pour une vente) */
 .montant-total {
-  margin-left: auto;
+  margin-inline-start: auto;
   max-width: 360px;
   padding: 10px 0 4px;
 }
@@ -303,7 +336,7 @@ table.lignes tr.vide td {
 }
 
 .prix-vendeur .pv-oeil {
-  margin-left: 1px;
+  margin-inline-start: 1px;
   color: var(--bc-muted-2);
   font-size: 13px;
 }
@@ -349,7 +382,7 @@ table.lignes tr.vide td {
   justify-content: center;
   width: 24px;
   height: 24px;
-  margin-left: -6px;
+  margin-inline-start: -6px;
   padding: 0;
   border: none;
   border-radius: 50%;

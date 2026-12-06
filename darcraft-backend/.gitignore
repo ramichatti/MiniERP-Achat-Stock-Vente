@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets locaux (email d envoi) : charge automatiquement par Spring Boot, jamais versionne ###
+/config/

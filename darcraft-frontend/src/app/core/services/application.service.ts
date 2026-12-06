@@ -1,22 +1,24 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { catchError, firstValueFrom, Observable, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ApplicationConfig, ApplicationRequest } from '../models';
+import { AlertesAdmin, ApplicationConfig, ApplicationRequest, EmailEnvoi } from '../models';
 import { DEVISE_PAR_DEFAUT, definirDevise, trouverDevise } from '../devise';
+import { NAVIGATION } from '../navigation';
 import { COULEUR_PAR_DEFAUT, appliquerCouleur, normaliserCouleur } from '../couleur';
 
 const DEFAUT: ApplicationConfig = {
-  nom: 'Entreprise Name',
+  nom: 'Boutique Name',
   slogan: 'L’artisanat, au cœur de votre maison',
   logoPersonnalise: false,
   version: 0,
   devise: DEVISE_PAR_DEFAUT,
   couleur: COULEUR_PAR_DEFAUT,
+  navigation: 'GAUCHE',
 };
 
 /**
- * Identité de l'application (nom, description, logo, devise, couleur) modifiable par l'administrateur.
+ * Identité de l'application (nom, description, logo, devise, couleur, navigation) modifiable par l'administrateur.
  * Chargée au démarrage (lecture publique) et partagée par toute l'interface.
  */
 @Injectable({ providedIn: 'root' })
@@ -28,8 +30,12 @@ export class ApplicationService {
   readonly nom = computed(() => this.config().nom);
   /** Devise d'affichage des montants (TND par défaut). */
   readonly devise = computed(() => trouverDevise(this.config().devise));
-  /** Couleur principale de l'interface (sarcelle par défaut). */
+  /** Couleur principale de l'interface (bleu #0f6cbd par défaut). */
   readonly couleur = computed(() => normaliserCouleur(this.config().couleur));
+  /** Menus dans une barre latérale à gauche (par défaut), sinon barre en haut. */
+  /** Position des menus de l'utilisateur (menu du profil) ; à défaut, celle de l'application. */
+  readonly navigation = computed(() => NAVIGATION() ?? this.config().navigation ?? 'GAUCHE');
+  readonly navigationLaterale = computed(() => this.navigation() === 'GAUCHE');
 
   /** Logo grand format (page de connexion, impression). */
   readonly logo = computed(() => this.urlLogo('logo.png'));
@@ -54,6 +60,36 @@ export class ApplicationService {
     const donnees = new FormData();
     donnees.append('fichier', fichier);
     return this.http.post<ApplicationConfig>(`${this.url}/logo`, donnees).pipe(tap((c) => this.appliquer(c)));
+  }
+
+  /** Compte d'envoi des emails (administrateur) : le mot de passe n'est jamais renvoyé. */
+  email(): Observable<EmailEnvoi> {
+    return this.http.get<EmailEnvoi>(`${this.url}/email`);
+  }
+  /** Nouveau compte d'envoi ; motDePasse vide = garder l'actuel. */
+  modifierEmail(adresse: string, motDePasse: string): Observable<EmailEnvoi> {
+    return this.http.put<EmailEnvoi>(`${this.url}/email`, { adresse, motDePasse });
+  }
+  /** Mot de passe d'application enregistré (l'API exige la confirmation du mot de passe administrateur). */
+  motDePasseEmail(): Observable<{ motDePasse: string }> {
+    return this.http.get<{ motDePasse: string }>(`${this.url}/email/mot-de-passe`);
+  }
+
+  /** Alertes par email à l'administrateur. */
+  alertes(): Observable<AlertesAdmin> {
+    return this.http.get<AlertesAdmin>(`${this.url}/alertes`);
+  }
+  modifierAlertes(destinataires: string, casse: boolean, aCommander: boolean): Observable<AlertesAdmin> {
+    return this.http.put<AlertesAdmin>(`${this.url}/alertes`, { destinataires, casse, aCommander });
+  }
+  /** Envoie maintenant la liste « À commander » aux destinataires des alertes. */
+  envoyerACommander(): Observable<void> {
+    return this.http.post<void>(`${this.url}/alertes/a-commander`, {});
+  }
+
+  /** Envoie un email de test à l'adresse d'envoi. */
+  testerEmail(context?: HttpContext): Observable<void> {
+    return this.http.post<void>(`${this.url}/email/test`, {}, { context });
   }
 
   supprimerLogo(): Observable<ApplicationConfig> {
