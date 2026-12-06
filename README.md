@@ -15,21 +15,22 @@ Spring Boot 4 · Angular 21 · MySQL · JWT · Français / English / العرب�
 ## Sommaire
 
 1. [Présentation](#présentation)
-2. [Stack technique](#stack-technique)
-3. [Installation et lancement](#installation-et-lancement)
-4. [Fonctionnalités](#fonctionnalités)
-5. [Rôles et permissions](#rôles-et-permissions)
-6. [Sécurité](#sécurité)
-7. [Règles métier](#règles-métier)
-8. [Architecture](#architecture)
-9. [Modèle de données](#modèle-de-données)
-10. [API REST](#api-rest)
-11. [Configuration](#configuration)
-12. [Business Intelligence](#business-intelligence)
-13. [Structure du projet](#structure-du-projet)
-14. [Tests et build](#tests-et-build)
-15. [Dépannage](#dépannage)
-16. [Pistes d'amélioration](#pistes-damélioration)
+2. [Captures d'écran](#captures-décran)
+3. [Stack technique](#stack-technique)
+4. [Installation et lancement](#installation-et-lancement)
+5. [Fonctionnalités](#fonctionnalités)
+6. [Rôles et permissions](#rôles-et-permissions)
+7. [Sécurité](#sécurité)
+8. [Règles métier](#règles-métier)
+9. [Architecture](#architecture)
+10. [Modèle de données](#modèle-de-données)
+11. [API REST](#api-rest)
+12. [Configuration](#configuration)
+13. [Business Intelligence](#business-intelligence)
+14. [Structure du projet](#structure-du-projet)
+15. [Tests et build](#tests-et-build)
+16. [Dépannage](#dépannage)
+17. [Pistes d'amélioration](#pistes-damélioration)
 
 ---
 
@@ -49,6 +50,26 @@ Les données de démonstration décrivent une boutique d'artisanat tunisien (pot
 | **Administration** | Comptes et rôles, paramètres de l'entreprise, email d'envoi, **confirmation du mot de passe administrateur** pour les actions sensibles. |
 
 L'interface s'inspire de **Microsoft Dynamics 365 Business Central** et existe en **français**, en **anglais** et en **arabe**.
+
+---
+
+## Captures d'écran
+
+![Tableau de bord](docs/captures/03-tableau-de-bord.png)
+
+| Connexion | Accueil |
+|---|---|
+| ![Connexion](docs/captures/01-connexion.png) | ![Accueil](docs/captures/02-accueil.png) |
+| **Nouvelle vente** (scan du code-barres) | **Factures de vente** |
+| ![Nouvelle vente](docs/captures/04-nouvelle-vente.png) | ![Factures de vente](docs/captures/05-factures-vente.png) |
+| **Nouvel achat** (entrée en stock, CMUP) | **Articles** |
+| ![Nouvel achat](docs/captures/06-nouvel-achat.png) | ![Articles](docs/captures/07-articles.png) |
+| **État du stock** | **À commander** |
+| ![État du stock](docs/captures/08-etat-stock.png) | ![À commander](docs/captures/09-a-commander.png) |
+| **Salaires et charges** | **Confirmation administrateur** |
+| ![Salaires et charges](docs/captures/10-charges.png) | ![Confirmation administrateur](docs/captures/11-confirmation-admin.png) |
+| **Thème sombre** | **Interface en arabe** |
+| ![Thème sombre](docs/captures/13-theme-sombre.png) | ![Interface en arabe](docs/captures/14-arabe.png) |
 
 ---
 
@@ -585,6 +606,7 @@ Frontend : l'URL de l'API (`http://localhost:8080/api`) est dans `Frontend/src/e
 MiniERP-Achat-Stock-Vente/
 ├── README.md
 ├── docker-compose.yml          MySQL 8 (optionnel)
+├── docs/captures/              captures d'écran du README
 ├── BI/                         SA.sql, ODS.sql, DWH.sql (SQL Server)
 ├── sauvegardes/                sauvegardes locales de la base (ignoré par git)
 ├── Backend/                    API Spring Boot
