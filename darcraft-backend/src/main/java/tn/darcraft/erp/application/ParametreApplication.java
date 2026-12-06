@@ -41,9 +41,13 @@ public class ParametreApplication extends BaseEntity {
     @Column(length = 3)
     private String devise;
 
-    /** Couleur principale de l'interface (#RRGGBB) ; null = sarcelle (valeur par défaut). */
+    /** Couleur principale de l'interface (#RRGGBB) ; null = bleu #0f6cbd (valeur par défaut). */
     @Column(length = 7)
     private String couleur;
+
+    /** Position des menus : HAUT (barre en haut) ou GAUCHE (barre latérale) ; null = GAUCHE (valeur par défaut). */
+    @Column(length = 10)
+    private String navigation;
 
     /** Logo personnalisé (PNG redimensionné), null = logo par défaut. */
     @Lob
@@ -52,4 +56,26 @@ public class ParametreApplication extends BaseEntity {
 
     @Column(length = 50)
     private String logoType;
+
+    /**
+     * Compte d'envoi des emails (code « mot de passe oublié ») et son mot de passe d'application SMTP.
+     * null = valeurs de spring.mail.username / spring.mail.password. Jamais renvoyés par l'API publique.
+     */
+    @Column(name = "mail_adresse", length = 120)
+    private String mailAdresse;
+
+    @Column(name = "mail_mot_de_passe", length = 100)
+    private String mailMotDePasse;
+
+    /** Alertes par email à l'administrateur : destinataires (séparés par des virgules ; vide = adresse d'envoi). */
+    @Column(name = "alertes_destinataires", length = 500)
+    private String alertesDestinataires;
+
+    /** Email à chaque casse déclarée (null = oui). */
+    @Column(name = "alerte_casse")
+    private Boolean alerteCasse;
+
+    /** Email quand un article atteint son seuil ou tombe en rupture (null = oui). */
+    @Column(name = "alerte_a_commander")
+    private Boolean alerteACommander;
 }

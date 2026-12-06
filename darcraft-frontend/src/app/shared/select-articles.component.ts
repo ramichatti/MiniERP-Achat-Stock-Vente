@@ -13,11 +13,11 @@ export interface ArticleChoisi {
 @Component({
   selector: 'dc-select-articles',
   imports: [TPipe, ModalComponent, TndPipe],
-  styles: `.oeil { margin-left: 4px; padding: 0 2px; border: none; background: transparent; color: var(--bc-muted); cursor: pointer; } .oeil:hover { color: var(--bc-accent); }`,
+  styles: `.oeil { margin-inline-start: 4px; padding: 0 2px; border: none; background: transparent; color: var(--bc-muted); cursor: pointer; } .oeil:hover { color: var(--bc-accent); }`,
   template: `
     <dc-modal [ouvert]="ouvert()" titre="Sélectionner des articles" taille="xl" (fermer)="fermer.emit()">
       <div class="flex gap-2 flex-wrap mb-3">
-        <div class="cmd-search" style="margin-left: 0">
+        <div class="cmd-search" style="margin-inline-start: 0">
           <i class="bi bi-search"></i>
           <input [placeholder]="'Rechercher (SKU, nom, catégorie)' | t" [value]="q()" (input)="q.set($any($event.target).value)" />
         </div>

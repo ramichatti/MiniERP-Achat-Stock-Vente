@@ -19,6 +19,7 @@ import {
   Parametres,
   Produit,
   ProduitRequest,
+  Salaire,
   StockResume,
   TypeMouvement,
   Utilisateur,
@@ -48,6 +49,10 @@ export class UtilisateurService {
   /** Taux de commission (%) : salaire = (prix de vente − prix vendeur) × taux. */
   changerCommission(id: number, tauxCommission: number): Observable<Utilisateur> {
     return this.http.patch<Utilisateur>(`${this.url}/${id}/commission`, { tauxCommission });
+  }
+  /** Paramètres : affiche ou masque la commission et le montant dans la barre du haut de l'employé. */
+  changerAffichageCommission(id: number, afficher: boolean): Observable<void> {
+    return this.http.patch<void>(`${this.url}/${id}/afficher-commission`, { afficher });
   }
   basculerActif(id: number): Observable<Utilisateur> {
     return this.http.patch<Utilisateur>(`${this.url}/${id}/actif`, {});
@@ -276,6 +281,10 @@ export class ChargeService {
   }
   modifier(id: number, r: ChargeRequest): Observable<Charge> {
     return this.http.put<Charge>(`${this.url}/${id}`, r);
+  }
+  /** Commission et montant gagné ce mois par l'utilisateur connecté ; null si l'administrateur les a masqués. */
+  monSalaire(): Observable<Salaire | null> {
+    return this.http.get<Salaire | null>(`${API}/mon-salaire`);
   }
   supprimer(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);

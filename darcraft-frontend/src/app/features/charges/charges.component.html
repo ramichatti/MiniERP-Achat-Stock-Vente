@@ -8,11 +8,13 @@
   </div>
 
   <div class="cmdbar">
-    <button class="cmd strong" (click)="ouvrir(null)"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle charge' | t }}</button>
-    <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
-    <button class="cmd danger" [disabled]="!selection()" (click)="supprimer()"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
-    <span class="cmd-sep"></span>
-    <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+    <div class="cmd-groupe">
+      <button class="cmd strong" (click)="ouvrir(null)"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle charge' | t }}</button>
+      <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection())"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
+      <button class="cmd danger" [disabled]="!selection()" (click)="supprimer()"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
+      <span class="cmd-sep"></span>
+      <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+    </div>
   </div>
 
   <div class="filters">

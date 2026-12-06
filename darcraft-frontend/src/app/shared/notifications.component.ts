@@ -41,7 +41,7 @@ const ICONES: Record<string, string> = {
     .toasts {
       position: fixed;
       top: calc(var(--bc-appbar-h) + 8px);
-      right: 16px;
+      inset-inline-end: 16px;
       z-index: 2000;
       display: flex;
       flex-direction: column;
@@ -53,7 +53,7 @@ const ICONES: Record<string, string> = {
       align-items: center;
       gap: 10px;
       padding: 8px 6px 8px 14px;
-      background: #f3f2f1;
+      background: var(--bc-bg);
       color: var(--bc-text);
       border-radius: var(--bc-radius);
       box-shadow: var(--bc-shadow-16);

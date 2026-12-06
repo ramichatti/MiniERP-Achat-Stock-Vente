@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './services/auth.service';
+import { ConfirmationAdminService } from './services/confirmation-admin.service';
 
 /** Accès réservé aux utilisateurs connectés. */
 export const authGuard: CanActivateFn = () => {
@@ -15,6 +16,21 @@ export const authGuard: CanActivateFn = () => {
 export const adminGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.estAdmin() ? true : inject(Router).createUrlTree([auth.accueil()]);
+};
+
+/**
+ * Pages Utilisateurs et Paramètres de l'application : l'administrateur saisit à nouveau son mot
+ * de passe (valable 15 minutes). S'il annule, il reste sur la page en cours, ou revient à
+ * l'accueil si la page protégée était la première ouverte (lien direct, actualisation).
+ */
+export const confirmationAdminGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const confirmation = inject(ConfirmationAdminService);
+  // Employé : refusé par adminGuard, sans demande de mot de passe
+  if (!auth.estAdmin() || confirmation.jeton()) return true;
+  if (await confirmation.demander()) return true;
+  return router.navigated ? false : router.createUrlTree([auth.accueil()]);
 };
 
 /** Page de connexion : redirige si déjà connecté. */

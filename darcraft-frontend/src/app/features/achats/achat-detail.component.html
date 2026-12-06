@@ -9,15 +9,17 @@
     </div>
 
     <div class="cmdbar">
-      <button class="cmd strong" (click)="imprimer()"><i class="bi bi-printer"></i> {{ 'Imprimer' | t }}</button>
-      @if (auth.estAdmin()) {
-        <a class="cmd" routerLink="/achats/nouveau" [queryParams]="{ fournisseur: c.fournisseurId }"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
+      <div class="cmd-groupe">
+        <button class="cmd strong" (click)="imprimer()"><i class="bi bi-printer"></i> {{ 'Imprimer' | t }}</button>
+        @if (auth.estAdmin()) {
+          <a class="cmd" routerLink="/achats/nouveau" [queryParams]="{ fournisseur: c.fournisseurId }"><i class="bi bi-plus-lg"></i> {{ 'Nouvel achat' | t }}</a>
+          <span class="cmd-sep"></span>
+          <button class="cmd danger" (click)="motif.set(''); suppressionOuverte.set(true)"><i class="bi bi-trash"></i> {{ 'Supprimer l’achat' | t }}</button>
+        }
         <span class="cmd-sep"></span>
-        <button class="cmd danger" (click)="motif.set(''); suppressionOuverte.set(true)"><i class="bi bi-trash"></i> {{ 'Supprimer l’achat' | t }}</button>
-      }
-      <span class="cmd-sep"></span>
-      <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> {{ 'Fournisseurs' | t }}</a>
-      <a class="cmd" routerLink="/achats"><i class="bi bi-x-lg"></i> {{ 'Fermer' | t }}</a>
+        <a class="cmd" routerLink="/fournisseurs"><i class="bi bi-building"></i> {{ 'Fournisseurs' | t }}</a>
+        <a class="cmd" routerLink="/achats"><i class="bi bi-x-lg"></i> {{ 'Fermer' | t }}</a>
+      </div>
     </div>
 
     <div class="bc-body">

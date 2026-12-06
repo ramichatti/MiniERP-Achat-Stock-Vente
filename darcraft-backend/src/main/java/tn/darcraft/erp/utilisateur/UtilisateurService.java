@@ -75,6 +75,11 @@ public class UtilisateurService {
         return UtilisateurResponse.from(utilisateur);
     }
 
+    /** Affiche ou masque la commission et le montant dans la barre du haut de l'utilisateur. */
+    public void changerAffichageCommission(Long id, boolean afficher) {
+        get(id).setAfficherCommission(afficher);
+    }
+
     public UtilisateurResponse basculerActif(Long id) {
         Utilisateur utilisateur = get(id);
         if (utilisateur.getId().equals(currentUserService.get().getId())) {

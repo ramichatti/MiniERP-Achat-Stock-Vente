@@ -2,7 +2,7 @@
 
 # Mini-ERP Achats · Stock · Ventes
 
-**Application Web de Gestion Commerciale pour les Entreprises Tunisiennes**
+**Application Web de Gestion Commerciale pour les PME**
 
 Achats · Stock · Ventes au comptoir · Charges et salaires · Power BI · Utilisateurs
 
@@ -44,7 +44,7 @@ Ce mini-ERP web gère l'activité d'une boutique d'artisanat tunisien (poterie, 
 | **Charges** | **Salaire des vendeurs** calculé sur leurs ventes (commission), charges d'électricité, d'internet et d'eau, **résultat du mois**. |
 | **Pilotage** | Page d'accueil pour chaque rôle, tableau de bord, alertes de stock, page **À commander** avec bons de commande, pages de reporting Power BI. |
 
-Le **nom** et le **logo** affichés sont des paramètres : par défaut **« Entreprise Name »** et le logo de `darcraft-frontend/public/`, modifiables par l'administrateur (*menu du profil → Administration → Paramètres de l'application*). L'interface s'inspire de **Microsoft Dynamics 365 Business Central** et existe en **français** et en **anglais**.
+Le **nom** et le **logo** affichés sont des paramètres : par défaut **« Boutique Name »** et le logo de `darcraft-frontend/public/`, modifiables par l'administrateur (*menu du profil → Administration → Paramètres de l'application*). L'interface s'inspire de **Microsoft Dynamics 365 Business Central** et existe en **français** et en **anglais**.
 
 ---
 
@@ -143,6 +143,15 @@ $env:DB_PASSWORD = "root"; .\mvnw.cmd spring-boot:run
 
 Sous Linux ou macOS : `./mvnw spring-boot:run`. Le backend est prêt quand le journal affiche `Tomcat started on port 8080`.
 
+**Email « Mot de passe oublié ».** Le code de réinitialisation part du compte réglé dans **Paramètres de l'application → Email d'envoi** (adresse + *mot de passe d'application* Gmail, bouton « Envoyer un email de test »). Valeur par défaut, à ne jamais versionner : `darcraft-backend/config/application.properties` (dossier ignoré par git, lu automatiquement au démarrage) :
+
+```properties
+spring.mail.username=adresse@gmail.com
+spring.mail.password=xxxx xxxx xxxx xxxx
+```
+
+Les variables `MAIL_USERNAME` / `MAIL_PASSWORD` fonctionnent aussi. Autre fournisseur que Gmail : `MAIL_HOST` et `MAIL_PORT` (par défaut `smtp.gmail.com` et `587`). Sans compte d'envoi, aucun email n'est envoyé : le code est écrit dans le journal du backend.
+
 ### 3. Lancer le frontend (Angular, port 4200)
 
 Dans un second terminal :
@@ -225,13 +234,17 @@ C:\xampp\mysql\bin\mysql.exe -uroot -e "DROP DATABASE darcraft_erp;"
 | **Lignes de document** | Saisie par **SKU**, nom ou **scan du code-barres**, liste de recherche, action **« Sélectionner des articles »** (choix multiple avec quantités) |
 | **Dialogues** | Boutons OK / Annuler, confirmations Oui / Non |
 
-Police Segoe UI, couleur d'accent sarcelle par défaut (modifiable dans *Paramètres de l'application*), interface responsive (ordinateur, tablette, téléphone).
+Police Segoe UI, couleur d'accent bleue (#0f6cbd) et menus en barre latérale par défaut ; chaque utilisateur choisit **barre latérale ou barre en haut** dans son menu du profil (sous Langue et Mode), interface responsive (ordinateur, tablette, téléphone).
 
 ### Authentification et utilisateurs
 
 - Connexion par **jeton JWT** (HMAC-SHA256, valable 8 h) ; mots de passe chiffrés avec **BCrypt**.
 - Deux rôles : **`ADMIN`** et **`EMPLOYE`**.
 - Gestion des comptes (administrateur) : création, modification, activation / désactivation, réinitialisation du mot de passe, suppression, **taux de commission**.
+- **Connexion par nom d'utilisateur ou e-mail** (majuscules ignorées).
+- **Mot de passe oublié** (page de connexion), en 3 étapes : nom d'utilisateur ou e-mail → **code à 6 chiffres** reçu par email (valable 15 minutes) → nouveau mot de passe. La réponse est la même que l'email existe ou non ; seule l'empreinte SHA-256 du code est stockée ; au 5e code faux, le code est annulé.
+- **Alertes par email à l'administrateur** (Paramètres de l'application → Alertes par email) : un email professionnel à chaque **casse déclarée** (article, quantité, motif, perte estimée au CMUP, déclarant) et quand un article **atteint son seuil ou tombe en rupture** (liste « À commander » complète, groupée par fournisseur, avec quantités suggérées et coût estimé). Destinataires au choix (vide = adresse d'envoi), chaque type activable, bouton « Envoyer la liste « À commander » maintenant ». Envoi en arrière-plan, seulement après l'enregistrement réussi ; une erreur d'envoi ne bloque jamais la vente ni la casse. Liens des emails : `darcraft.frontend-url` (variable `FRONTEND_URL`, par défaut `http://localhost:4200`).
+- **Paramètres de l'application** : compte **Email d'envoi** (adresse, mot de passe d'application jamais réaffiché, email de test) et **Commission des employés** : commission (%) et montant du mois de chaque employé, avec un interrupteur pour afficher ou masquer ces chiffres dans sa barre du haut.
 - Garde-fous : on ne peut ni se désactiver soi-même, ni supprimer le dernier administrateur actif.
 - Page **Mon profil** : carte d'identité (avatar, nom, rôle, état actif, identifiant ; dernière connexion, date de création, société, commission de l'employé), carte **Informations personnelles**, carte **Mot de passe** (œil sur chaque champ, indicateur de force, règles cochées pendant la saisie, confirmation vérifiée), carte **Préférences** (langue FR / EN et devise de l'application) et carte **Vos accès** selon le rôle.
 
@@ -265,7 +278,7 @@ Police Segoe UI, couleur d'accent sarcelle par défaut (modifiable dans *Paramè
 - **État du stock** : valeur au coût (CMUP) et au prix de vente, nombre d'articles, alertes, ruptures, colonne Seuil.
 - **Écritures de stock** (journal) : date, type, document d'origine (lien), article, quantité ±, stock avant → après, motif, utilisateur ; vues par type, filtres par période et article, recherche par SKU, code-barres, article, catégorie ou n° de document.
 - **Trois types d'écriture seulement** : Entrée achat (+), Sortie vente (−), Sortie casse (−). Le stock d'un article est toujours la somme de ses écritures.
-- **Déclarer une casse** (administrateur) : article, quantité (au plus le stock), **motif obligatoire** ; la perte estimée (quantité × CMUP) s'affiche avant validation. N° `CAS-2026-00001`. Une casse peut être **annulée** : l'article revient en stock.
+- **Déclarer une casse** (administrateur et employé) : article, quantité (au plus le stock), **motif obligatoire** ; la perte estimée (quantité × CMUP) s'affiche avant validation. N° `CAS-2026-00001`. Une casse peut être **annulée** par l'administrateur : l'article revient en stock.
 - **À commander** : articles en rupture ou au seuil, **regroupés par fournisseur** ; **quantité suggérée** = seuil − stock + 1, modifiable ; coût estimé au CMUP ; **bon de commande** par fournisseur (`BC-AAAAMMJJ-FRN-0001`) à imprimer ou enregistrer en PDF.
 - Verrou optimiste (`@Version`) sur les articles contre les accès simultanés.
 
@@ -309,7 +322,7 @@ Police Segoe UI, couleur d'accent sarcelle par défaut (modifiable dans *Paramè
 
 - Page en cartes, accessible par le menu du profil → Administration :
   - **Identité de la boutique** : **logo** (clic ou **glisser-déposer** sur la zone du logo), **nom** et **description**, avec compteurs de caractères ;
-  - **Couleur de l'application** : 9 couleurs proposées (**sarcelle par défaut**, bleu, bleu nuit, indigo, violet, vert, terre cuite, bordeaux, graphite) ou une couleur **personnalisée** (sélecteur du navigateur). Toute la palette en est déduite (survol, fonds clairs, dégradé des bandeaux) : boutons, liens, menus, bandeaux de l'Accueil, du Tableau de bord et du Profil, graphiques et page de connexion. Elle s'applique tout de suite, sans rechargement, pour tous les utilisateurs. Une couleur trop claire pour un texte blanc lisible (contraste < 4,5) est refusée ;
+  - **Couleur de l'application** : 9 couleurs proposées (**bleu #0f6cbd par défaut**, sarcelle, bleu nuit, indigo, violet, vert, terre cuite, bordeaux, graphite) ou une couleur **personnalisée** (sélecteur du navigateur). Toute la palette en est déduite (survol, fonds clairs, dégradé des bandeaux) : boutons, liens, menus, bandeau de l'Accueil, graphiques et page de connexion. Elle s'applique tout de suite, sans rechargement, pour tous les utilisateurs. Une couleur trop claire pour un texte blanc lisible (contraste < 4,5) est refusée ;
   - **Coordonnées (factures)** : **matricule fiscal**, **téléphone** et **e-mail** ;
   - **Devise** d'affichage des montants, en cartes à choix unique : **dinar tunisien (TND) par défaut**, ou euro, dollar américain, livre sterling, dirham marocain, dinar algérien. Elle fixe le symbole (DT, €, $…) et les décimales (3 pour le dinar, 2 pour les autres) de tous les montants ; les montants enregistrés ne sont pas convertis. Après un changement, l'application se recharge.
 - **Aperçu en direct** (colonne de droite), dans la couleur choisie : bandeau de l'accueil, boutons et liens, onglet du navigateur, barre de navigation et en-tête de facture avec un total dans la devise choisie.
@@ -341,7 +354,8 @@ Police Segoe UI, couleur d'accent sarcelle par défaut (modifiable dans *Paramè
 | Fournisseurs, articles, catégories : créer, modifier, supprimer | ✅ | ❌ |
 | Stock : état du stock, alertes, page À commander (lecture seule, sans coûts) | ✅ | ✅ |
 | Stock : quantités à commander, coût estimé, bon de commande | ✅ | ❌ |
-| Stock : écritures de stock, casses | ✅ | ❌ |
+| Stock : déclarer une casse | ✅ | ✅ |
+| Stock : écritures de stock, annuler une casse | ✅ | ❌ |
 | Charges et salaires | ✅ | ❌ |
 | Power BI | ✅ | ❌ |
 | Utilisateurs, paramètres de l'application | ✅ | ❌ |
@@ -516,7 +530,7 @@ Toutes les routes, sauf la connexion et la lecture du nom / logo de l'applicatio
 | GET | `/api/stock/resume` | Valorisation et compteurs | tous |
 | GET | `/api/stock/alertes` | Articles en rupture ou au seuil, avec la date de l'alerte | tous |
 | GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=&page=&size=` | Écritures de stock | ADMIN |
-| POST | `/api/stock/casses` | Déclarer une casse `{ produitId, quantite, motif }` | ADMIN |
+| POST | `/api/stock/casses` | Déclarer une casse `{ produitId, quantite, motif }` | tous |
 | DELETE | `/api/stock/casses/{mouvementId}` | Annuler une casse | ADMIN |
 | GET | `/api/achats?q=&fournisseurId=&du=&au=&page=&size=` · `/api/achats/{id}` | Factures d'achat / détail | tous |
 | POST | `/api/achats` | Enregistrer un achat (entrée en stock + CMUP) | ADMIN |
@@ -554,7 +568,7 @@ Backend : `darcraft-backend/src/main/resources/application.properties`
 | `darcraft.demo-data` | `true` | Données de démonstration au premier démarrage |
 | `darcraft.vente.timbre-fiscal` | `0.000` | Droit de timbre par vente (TND), 0 = désactivé |
 | `spring.servlet.multipart.max-file-size` | `5MB` | Taille maximale du logo importé |
-| `darcraft.societe.*` | nom « Entreprise Name », description, téléphone, e-mail, MF de démonstration | Valeurs initiales, copiées une seule fois dans les paramètres de l'application |
+| `darcraft.societe.*` | nom « Boutique Name », description, téléphone, e-mail, MF de démonstration | Valeurs initiales, copiées une seule fois dans les paramètres de l'application |
 
 Frontend : l'URL de l'API (`http://localhost:8080/api`) est dans `darcraft-frontend/src/environments/environment*.ts`.
 

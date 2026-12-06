@@ -1,8 +1,9 @@
 import { isDevMode } from '@angular/core';
+import { AR } from './ar';
 import { EN } from './en';
 
 /**
- * Traduction FR / EN de l'application.
+ * Traduction FR / EN / AR de l'application (mise en page identique, textes arabes de droite à gauche).
  *
  * Le texte français sert de clé (comme gettext) : le français s'affiche tel quel,
  * l'anglais vient du dictionnaire EN. Un texte absent du dictionnaire reste en français.
@@ -13,14 +14,14 @@ import { EN } from './en';
  *   t('{n} article(s)', { n: 3 })               → « 3 item(s) »
  *   {{ 'Nouvelle vente' | t }} dans un template
  */
-export type Langue = 'fr' | 'en';
+export type Langue = 'fr' | 'en' | 'ar';
 
 const CLE_STOCKAGE = 'darcraft.langue';
 
 function lireLangue(): Langue {
   try {
     const valeur = localStorage.getItem(CLE_STOCKAGE);
-    if (valeur === 'fr' || valeur === 'en') return valeur;
+    if (valeur === 'fr' || valeur === 'en' || valeur === 'ar') return valeur;
   } catch {
     /* stockage indisponible : langue par défaut */
   }
@@ -31,15 +32,20 @@ function lireLangue(): Langue {
 export const LANGUE: Langue = lireLangue();
 
 /** Locale Angular / Intl correspondant à la langue (dates, nombres, montants). */
-export const LOCALE = LANGUE === 'en' ? 'en-GB' : 'fr-FR';
+export const LOCALE = LANGUE === 'en' ? 'en-GB' : LANGUE === 'ar' ? 'ar-TN' : 'fr-FR';
+
+
 
 export const LANGUES: { code: Langue; libelle: string; court: string }[] = [
   { code: 'fr', libelle: 'Français', court: 'FR' },
   { code: 'en', libelle: 'English', court: 'EN' },
+  { code: 'ar', libelle: 'العربية', court: 'AR' },
 ];
 
 if (typeof document !== 'undefined') {
   document.documentElement.lang = LANGUE;
+  // Même mise en page dans toutes les langues (menu à gauche) : seuls les textes arabes s'écrivent de droite à gauche
+  document.documentElement.dir = 'ltr';
 }
 
 const manquants = new Set<string>();
@@ -53,13 +59,14 @@ function valeursAnglaises(): Set<string> {
 /** Traduit un texte français dans la langue courante et remplace les paramètres {nom}. */
 export function t(texte: string, params?: Record<string, unknown>): string {
   let resultat = texte;
-  if (LANGUE === 'en') {
-    const traduction = EN[texte];
+  if (LANGUE !== 'fr') {
+    const dictionnaire = LANGUE === 'ar' ? AR : EN;
+    const traduction = dictionnaire[texte];
     if (traduction !== undefined) {
       resultat = traduction;
-    } else if (isDevMode() && !manquants.has(texte) && !valeursAnglaises().has(texte)) {
+    } else if (isDevMode() && !manquants.has(texte) && (LANGUE === 'ar' || !valeursAnglaises().has(texte))) {
       manquants.add(texte);
-      console.warn('[i18n] Traduction anglaise manquante :', texte);
+      console.warn(`[i18n] Traduction ${LANGUE} manquante :`, texte);
       (globalThis as Record<string, unknown>)['__i18nManquants'] = [...manquants];
     }
   }

@@ -2,18 +2,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApplicationService } from '../../core/services/application.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { t } from '../../core/i18n/i18n';
 import { LangueComponent } from '../../shared/langue.component';
 import { LogoComponent } from '../../shared/logo.component';
+import { ThemeComponent } from '../../shared/theme.component';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-login',
-  imports: [TPipe, ReactiveFormsModule, LogoComponent, LangueComponent],
+  imports: [TPipe, ReactiveFormsModule, RouterLink, LogoComponent, LangueComponent, ThemeComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -27,6 +28,8 @@ export class LoginComponent {
   readonly erreur = signal<string | null>(null);
   readonly afficherMotDePasse = signal(false);
   readonly majuscules = signal(false);
+  /** « Se connecter » cliqué avec un champ vide : les champs à compléter sont signalés. */
+  readonly tentative = signal(false);
   readonly annee = new Date().getFullYear();
 
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -39,10 +42,13 @@ export class LoginComponent {
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.erreur.set(null));
   }
 
-  /** Champ en erreur (après que l'utilisateur l'a quitté ou a tenté de se connecter). */
+  /**
+   * Champ en erreur : après une tentative de connexion, ou quand l'utilisateur l'a vidé puis quitté.
+   * Quitter un champ sans rien saisir (clic sur la langue ou le mode d'affichage) ne le signale pas.
+   */
   invalide(champ: 'username' | 'password'): boolean {
     const c = this.form.controls[champ];
-    return c.touched && c.invalid;
+    return c.invalid && (this.tentative() || (c.touched && c.dirty));
   }
 
   /** Avertit si le verrouillage des majuscules est actif pendant la saisie du mot de passe. */
@@ -52,12 +58,14 @@ export class LoginComponent {
 
   connecter(): void {
     if (this.form.invalid) {
+      this.tentative.set(true);
       this.form.markAllAsTouched();
       // Place le curseur sur le premier champ à compléter
       const premier = this.form.controls.username.invalid ? 'username' : 'password';
       document.getElementById(premier)?.focus();
       return;
     }
+    this.tentative.set(false);
     this.chargement.set(true);
     this.erreur.set(null);
     const { username, password } = this.form.getRawValue();

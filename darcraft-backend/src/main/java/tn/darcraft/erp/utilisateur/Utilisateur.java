@@ -56,6 +56,26 @@ public class Utilisateur extends BaseEntity {
     @Column(name = "taux_commission", nullable = false, precision = 5, scale = 2)
     private BigDecimal tauxCommission = BigDecimal.ZERO;
 
+    /** L'employé voit sa commission (%) et son montant du mois dans la barre du haut (réglé par l'administrateur). */
+    @ColumnDefault("1")
+    @Column(name = "afficher_commission", nullable = false)
+    private boolean afficherCommission = true;
+
+    /**
+     * Mot de passe oublié : empreinte SHA-256 du code à 6 chiffres envoyé par email (le code lui-même
+     * n'est jamais stocké), sa date d'expiration et le nombre de codes faux saisis.
+     * Effacés dès que le mot de passe est réinitialisé.
+     */
+    @Column(name = "reinitialisation_jeton", length = 64)
+    private String reinitialisationJeton;
+
+    @Column(name = "reinitialisation_expiration")
+    private LocalDateTime reinitialisationExpiration;
+
+    @ColumnDefault("0")
+    @Column(name = "reinitialisation_essais", nullable = false)
+    private int reinitialisationEssais;
+
     public String getNomComplet() {
         return prenom + " " + nom;
     }

@@ -1,12 +1,17 @@
 <div class="accueil">
   <!-- ================= Bandeau de bienvenue ================= -->
   <section class="hero">
+    <!-- Motif d'étoiles à huit branches (zellige), discret, côté logo -->
+    <span class="hero-motif" aria-hidden="true"></span>
+
     <div class="hero-texte">
-      <span class="hero-sur">{{ 'Accueil' | t }} · {{ app.nom() }}</span>
-      <h1>{{ salutation }}, {{ auth.utilisateur()?.prenom }}</h1>
+      <span class="hero-role">{{ (auth.estAdmin() ? 'Administrateur' : 'Employé') | t }}</span>
+      <h1>{{ salutation }}{{ "," | t }} {{ auth.utilisateur()?.prenom }}</h1>
+      <p class="hero-message">{{ message() }}</p>
     </div>
+
     <div class="hero-logo" aria-hidden="true">
-      <dc-logo [taille]="68" />
+      <dc-logo [taille]="78" />
     </div>
   </section>
 

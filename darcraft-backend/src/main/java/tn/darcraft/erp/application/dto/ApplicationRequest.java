@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Identité, coordonnées, devise et couleur de la boutique (Administration > Paramètres de l'application). */
+/** Identité, coordonnées, devise, couleur et navigation de la boutique (Administration > Paramètres de l'application). */
 public record ApplicationRequest(
         @NotBlank(message = "Le nom de l'application est obligatoire")
         @Size(max = 60, message = "Le nom ne peut pas dépasser 60 caractères") String nom,
@@ -19,7 +19,10 @@ public record ApplicationRequest(
         /* Devise d'affichage des montants ; vide = TND. */
         @Pattern(regexp = "^$|^(TND|EUR|USD|GBP|MAD|DZD)$", message = "Devise non prise en charge")
         String devise,
-        /* Couleur principale de l'application (#RRGGBB) ; vide = sarcelle par défaut. */
+        /* Couleur principale de l'application (#RRGGBB) ; vide = bleu #0f6cbd par défaut. */
         @Pattern(regexp = "^$|^#[0-9A-Fa-f]{6}$", message = "Couleur invalide (format attendu : #RRGGBB)")
-        String couleur) {
+        String couleur,
+        /* Position des menus : HAUT (barre en haut) ou GAUCHE (barre latérale) ; vide = HAUT. */
+        @Pattern(regexp = "^$|^(HAUT|GAUCHE)$", message = "Navigation non prise en charge (HAUT ou GAUCHE)")
+        String navigation) {
 }

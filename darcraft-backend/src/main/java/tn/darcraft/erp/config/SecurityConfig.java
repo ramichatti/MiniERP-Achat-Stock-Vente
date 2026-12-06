@@ -53,12 +53,15 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/login", "/error").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/mot-de-passe-oublie", "/api/auth/verifier-code",
+                                "/api/auth/reinitialiser-mot-de-passe", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/application", "/api/application/logo").permitAll()
-                        // Employé : ventes, factures d'achat (consultation), fournisseurs, articles, catégories et état du stock
+                        // Employé : ventes, factures d'achat (consultation), fournisseurs, articles, catégories,
+                        // état du stock et déclaration de casse (seul l'administrateur annule une casse)
                         .requestMatchers("/api/utilisateurs/**", "/api/dashboard/**", "/api/stock/mouvements/**",
-                                "/api/stock/casses/**", "/api/charges/**")
+                                "/api/charges/**")
                                 .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/stock/casses/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/achats/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())

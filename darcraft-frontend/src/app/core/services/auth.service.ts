@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
@@ -12,6 +12,8 @@ interface Session {
 }
 
 const CLE_SESSION = 'darcraft.session';
+/** Confirmation du mot de passe de l'administrateur (ConfirmationAdminService), oubliée à la déconnexion. */
+export const CLE_CONFIRMATION = 'darcraft.confirmation-admin';
 
 /** Gestion de la session (jeton JWT) et des droits de l'utilisateur connecté. */
 @Injectable({ providedIn: 'root' })
@@ -44,11 +46,31 @@ export class AuthService {
   logout(): void {
     try {
       localStorage.removeItem(CLE_SESSION);
+      sessionStorage.removeItem(CLE_CONFIRMATION);
     } catch {
       /* stockage indisponible */
     }
     this.session.set(null);
     this.router.navigate(['/login']);
+  }
+
+  /** Mot de passe oublié, étape 1 : le backend envoie un code à 6 chiffres à cet email. */
+  motDePasseOublie(identifiant: string, context?: HttpContext): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/mot-de-passe-oublie`, { identifiant }, { context });
+  }
+
+  /** Étape 2 : vérifie le code reçu par email. */
+  verifierCode(identifiant: string, code: string, context?: HttpContext): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/auth/verifier-code`, { identifiant, code }, { context });
+  }
+
+  /** Étape 3 : nouveau mot de passe (avec l'email et le code). */
+  reinitialiserMotDePasse(identifiant: string, code: string, nouveauMotDePasse: string, context?: HttpContext): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiUrl}/auth/reinitialiser-mot-de-passe`,
+      { identifiant, code, nouveauMotDePasse },
+      { context },
+    );
   }
 
   changerMotDePasse(ancienMotDePasse: string, nouveauMotDePasse: string): Observable<void> {
