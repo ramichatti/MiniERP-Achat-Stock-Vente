@@ -1,0 +1,179 @@
+<div class="login">
+  <header class="haut">
+    <dc-langue />
+    <dc-theme />
+  </header>
+
+  <main class="carte">
+    <div class="marque">
+      <div class="marque-logo" aria-hidden="true">
+        <span class="marque-orbite"></span>
+        <span class="marque-onde"></span>
+        <span class="marque-onde marque-onde-2"></span>
+        <dc-logo [taille]="38" />
+      </div>
+    </div>
+
+    <!-- Étapes : 1 email, 2 code, 3 nouveau mot de passe -->
+    <ol class="etapes" [attr.aria-label]="'Étapes' | t">
+      <li [class.active]="etape() === 'email'" [class.faite]="etape() !== 'email'"><span>1</span> {{ 'Compte' | t }}</li>
+      <li [class.active]="etape() === 'code'" [class.faite]="etape() === 'nouveau'"><span>2</span> {{ 'Code' | t }}</li>
+      <li [class.active]="etape() === 'nouveau'"><span>3</span> {{ 'Mot de passe' | t }}</li>
+    </ol>
+
+    @switch (etape()) {
+      <!-- ================= 1. Email ================= -->
+      @case ('email') {
+        <form [formGroup]="formEmail" (ngSubmit)="envoyerCode()" novalidate>
+          <h1>{{ 'Mot de passe oublié' | t }}</h1>
+          <p class="sous-titre">{{ 'Entrez votre nom d’utilisateur ou l’adresse e-mail de votre compte : nous vous enverrons un code à 6 chiffres par e-mail.' | t }}</p>
+
+          @if (erreur()) {
+            <div class="erreur" role="alert" aria-live="assertive">{{ erreur() }}</div>
+          }
+
+          <label class="champ-label" for="email">{{ 'Nom d’utilisateur ou e-mail' | t }}</label>
+          <div class="champ" [class.invalide]="invalideEmail()">
+            <input
+              id="email"
+              type="text"
+              formControlName="email"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              [placeholder]="'ex. admin ou nom@exemple.com' | t"
+              [attr.aria-invalid]="invalideEmail()"
+              autofocus
+            />
+          </div>
+          @if (invalideEmail()) {
+            <div class="champ-erreur">{{ 'Entrez votre nom d’utilisateur ou votre e-mail.' | t }}</div>
+          }
+
+          <div class="actions entre">
+            <a class="lien" routerLink="/login"><i class="bi bi-arrow-left"></i> {{ 'Retour à la connexion' | t }}</a>
+            <button class="valider" type="submit" [disabled]="chargement()" [attr.aria-busy]="chargement()">
+              @if (chargement()) {
+                <span class="spinner" aria-hidden="true"></span> {{ 'Envoi…' | t }}
+              } @else {
+                {{ 'Envoyer le code' | t }}
+              }
+            </button>
+          </div>
+        </form>
+      }
+
+      <!-- ================= 2. Code ================= -->
+      @case ('code') {
+        <form [formGroup]="formCode" (ngSubmit)="verifierCode()" novalidate>
+          <h1>{{ 'Entrez le code' | t }}</h1>
+          <p class="sous-titre">
+            {{ 'Un code à 6 chiffres a été envoyé à votre adresse e-mail :' | t }}
+            <strong class="email-envoi">{{ emailEnvoi() }}</strong>
+          </p>
+
+          @if (erreur()) {
+            <div class="erreur" role="alert" aria-live="assertive">{{ erreur() }}</div>
+          }
+
+          <label class="champ-label" for="code">{{ 'Code reçu par email' | t }}</label>
+          <div class="champ champ-code" [class.invalide]="invalideCode()">
+            <input
+              id="code"
+              formControlName="code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="7"
+              placeholder="••••••"
+              [attr.aria-invalid]="invalideCode()"
+              (input)="nettoyerCode()"
+            />
+          </div>
+          @if (invalideCode()) {
+            <div class="champ-erreur">{{ 'Le code contient 6 chiffres.' | t }}</div>
+          }
+
+          <p class="aide">
+            {{ 'Rien reçu ? Regardez dans les courriers indésirables, ou' | t }}
+            <button type="button" class="lien" [disabled]="attente() > 0 || chargement()" (click)="envoyerCode()">
+              {{ 'renvoyer le code' | t }}@if (attente() > 0) { ({{ attente() }} s) }
+            </button>.
+          </p>
+
+          <div class="actions entre">
+            <button type="button" class="lien" (click)="retour()"><i class="bi bi-arrow-left"></i> {{ 'Changer de compte' | t }}</button>
+            <button class="valider" type="submit" [disabled]="chargement()" [attr.aria-busy]="chargement()">
+              @if (chargement()) {
+                <span class="spinner" aria-hidden="true"></span> {{ 'Vérification…' | t }}
+              } @else {
+                {{ 'Vérifier' | t }}
+              }
+            </button>
+          </div>
+        </form>
+      }
+
+      <!-- ================= 3. Nouveau mot de passe ================= -->
+      @case ('nouveau') {
+        <form [formGroup]="formMdp" (ngSubmit)="enregistrer()" novalidate>
+          <h1>{{ 'Nouveau mot de passe' | t }}</h1>
+          <p class="sous-titre">{{ 'Code vérifié. Choisissez le nouveau mot de passe de votre compte.' | t }}</p>
+
+          @if (erreur()) {
+            <div class="erreur" role="alert" aria-live="assertive">{{ erreur() }}</div>
+          }
+
+          <label class="champ-label" for="motDePasse">{{ 'Nouveau mot de passe' | t }}</label>
+          <div class="champ" [class.invalide]="invalideMdp('motDePasse')">
+            <input
+              id="motDePasse"
+              [type]="afficher() ? 'text' : 'password'"
+              formControlName="motDePasse"
+              autocomplete="new-password"
+              [attr.aria-invalid]="invalideMdp('motDePasse')"
+            />
+            <button
+              type="button"
+              class="oeil"
+              (click)="afficher.set(!afficher())"
+              [attr.aria-pressed]="afficher()"
+              [attr.aria-label]="(afficher() ? 'Masquer le mot de passe' : 'Afficher le mot de passe') | t"
+              [title]="(afficher() ? 'Masquer le mot de passe' : 'Afficher le mot de passe') | t"
+            >
+              <i class="bi" [class.bi-eye]="!afficher()" [class.bi-eye-slash]="afficher()"></i>
+            </button>
+          </div>
+          <div class="regle" [class.ok]="assezLong()">
+            <i class="bi" [class.bi-check-circle-fill]="assezLong()" [class.bi-circle]="!assezLong()"></i>
+            {{ 'Au moins 6 caractères' | t }}
+          </div>
+
+          <label class="champ-label" for="confirmation">{{ 'Confirmer le mot de passe' | t }}</label>
+          <div class="champ" [class.invalide]="invalideMdp('confirmation')">
+            <input
+              id="confirmation"
+              [type]="afficher() ? 'text' : 'password'"
+              formControlName="confirmation"
+              autocomplete="new-password"
+              [attr.aria-invalid]="invalideMdp('confirmation')"
+            />
+          </div>
+          @if (invalideMdp('confirmation')) {
+            <div class="champ-erreur">{{ 'Les deux mots de passe ne correspondent pas.' | t }}</div>
+          }
+
+          <div class="actions entre">
+            <a class="lien" routerLink="/login"><i class="bi bi-arrow-left"></i> {{ 'Retour à la connexion' | t }}</a>
+            <button class="valider" type="submit" [disabled]="chargement()" [attr.aria-busy]="chargement()">
+              @if (chargement()) {
+                <span class="spinner" aria-hidden="true"></span> {{ 'Enregistrement…' | t }}
+              } @else {
+                {{ 'Enregistrer' | t }}
+              }
+            </button>
+          </div>
+        </form>
+      }
+    }
+  </main>
+</div>

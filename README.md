@@ -110,7 +110,7 @@ La base `darcraft_erp` est créée automatiquement au premier démarrage du back
 ### 2. Lancer le backend (Spring Boot, port 8080)
 
 ```powershell
-cd darcraft-backend
+cd Backend
 ```
 
 ```powershell
@@ -130,7 +130,7 @@ Sous Linux ou macOS : `./mvnw spring-boot:run`. Le backend est prêt quand le jo
 Dans un second terminal :
 
 ```powershell
-cd darcraft-frontend
+cd Frontend
 ```
 
 ```powershell
@@ -147,7 +147,7 @@ Ouvrez **http://localhost:4200** : la page de connexion s'affiche. Après connex
 
 Les emails servent au **mot de passe oublié** et aux **alertes de l'administrateur**. Le plus simple : **menu du profil → Administration → Paramètres de l'application → Emails et alertes**, saisir l'adresse Gmail de l'entreprise et un **mot de passe d'application** Google (validation en 2 étapes obligatoire), puis **Envoyer un test**.
 
-Valeur par défaut au démarrage, **à ne jamais versionner** : `darcraft-backend/config/application.properties` (dossier ignoré par git, lu automatiquement) :
+Valeur par défaut au démarrage, **à ne jamais versionner** : `Backend/config/application.properties` (dossier ignoré par git, lu automatiquement) :
 
 ```properties
 spring.mail.username=adresse@gmail.com
@@ -230,13 +230,13 @@ Interface responsive (ordinateur, tablette, téléphone), couleur d'accent régl
 - En arabe, la **mise en page reste celle du français** (menu à gauche) ; chaque texte arabe s'écrit de droite à gauche, la ponctuation et les textes mixtes (« تلقائي (FAC-…) ») restent dans le bon ordre.
 - Dates, nombres et montants suivent la langue : `1 234,500 DT` en français, `1,234.500 DT` en anglais.
 - Les messages d'erreur du backend sont traduits selon l'en-tête `Accept-Language` (`fr`, `en`, `ar`).
-- Fonctionnement : le texte français sert de clé ; dictionnaires `darcraft-frontend/src/app/core/i18n/en.ts` et `ar.ts` ; backend : `common/i18n/Messages.java`.
+- Fonctionnement : le texte français sert de clé ; dictionnaires `Frontend/src/app/core/i18n/en.ts` et `ar.ts` ; backend : `common/i18n/Messages.java`.
 
 ### Authentification et utilisateurs
 
 - Connexion par **nom d'utilisateur ou e-mail** ; **jeton JWT** (HMAC-SHA256, valable 8 h) ; mots de passe chiffrés avec **BCrypt**.
 - Deux rôles : **`ADMIN`** et **`EMPLOYE`**.
-- **Mot de passe oublié** en 3 étapes : nom d'utilisateur ou e-mail → **code à 6 chiffres** reçu par email (valable 15 minutes) → nouveau mot de passe. La réponse est la même que le compte existe ou non ; seule l'empreinte SHA-256 du code est stockée ; au 5e code faux, le code est annulé.
+- **Mot de passe oublié** en 3 étapes : nom d'utilisateur ou e-mail → **code à 6 chiffres** reçu par email (valable 15 minutes) → nouveau mot de passe. La page indique l'adresse e-mail du compte, partiellement masquée (`ra********14@gmail.com`), ou « Aucun compte n'existe avec le nom d'utilisateur / l'e-mail … » ; seule l'empreinte SHA-256 du code est stockée ; au 5e code faux, le code est annulé.
 - Gestion des comptes (administrateur) : création, modification, activation / désactivation, réinitialisation du mot de passe, suppression, **taux de commission**, affichage de la commission dans la barre de l'employé.
 - Garde-fous : on ne peut ni se désactiver soi-même, ni supprimer le dernier administrateur actif.
 - Page **Mon profil** : identité, informations personnelles, changement du mot de passe (indicateur de force, règles cochées pendant la saisie), préférences (langue, devise) et accès selon le rôle.
@@ -351,8 +351,8 @@ Les droits sont vérifiés **côté serveur** (`@PreAuthorize` : un employé re�
 | Authentification | JWT HS256 signé par `darcraft.security.jwt-secret`, valable 8 h ; mots de passe BCrypt |
 | Autorisations | `@PreAuthorize` sur chaque action réservée à l'administrateur |
 | **Confirmation administrateur** | Pages et actions sensibles (utilisateurs, paramètres, email d'envoi, logo) : l'administrateur ressaisit son mot de passe dans une fenêtre de confirmation. Valable **15 minutes** ; après **5 erreurs**, bloqué 5 minutes. Côté serveur : annotation `@ConfirmationAdmin` + en-tête `X-Confirmation-Admin`, sinon `403 CONFIRMATION_REQUISE` |
-| Mot de passe oublié | Code à 6 chiffres, 15 minutes, empreinte SHA-256, 5 essais ; même réponse que le compte existe ou non |
-| Secrets | Mot de passe d'application Gmail stocké en base, jamais renvoyé sans confirmation ; fichier `darcraft-backend/config/` ignoré par git |
+| Mot de passe oublié | Code à 6 chiffres, 15 minutes, empreinte SHA-256, 5 essais ; adresse d'envoi affichée partiellement masquée |
+| Secrets | Mot de passe d'application Gmail stocké en base, jamais renvoyé sans confirmation ; fichier `Backend/config/` ignoré par git |
 | CORS | Origine autorisée : `darcraft.security.cors-origins` |
 
 ---
@@ -539,7 +539,7 @@ curl.exe -X POST http://localhost:8080/api/auth/login -H "Content-Type: applicat
 
 ## Configuration
 
-Backend : `darcraft-backend/src/main/resources/application.properties` (valeurs locales privées : `darcraft-backend/config/application.properties`, ignoré par git).
+Backend : `Backend/src/main/resources/application.properties` (valeurs locales privées : `Backend/config/application.properties`, ignoré par git).
 
 | Propriété | Défaut | Rôle |
 |---|---|---|
@@ -558,13 +558,13 @@ Backend : `darcraft-backend/src/main/resources/application.properties` (valeurs 
 | `spring.servlet.multipart.max-file-size` | `5MB` | Taille maximale du logo |
 | `darcraft.societe.*` | « Boutique Name », slogan, téléphone, e-mail, MF de démonstration | Valeurs initiales des paramètres de l'application |
 
-Frontend : l'URL de l'API (`http://localhost:8080/api`) est dans `darcraft-frontend/src/environments/environment*.ts`.
+Frontend : l'URL de l'API (`http://localhost:8080/api`) est dans `Frontend/src/environments/environment*.ts`.
 
 ---
 
 ## Business Intelligence
 
-- Menu **Power BI** (administrateur) : pages **Dashboard Achat** et **Dashboard Vente**, prêtes à accueillir les rapports Power BI (`darcraft-frontend/src/app/features/reporting/`).
+- Menu **Power BI** (administrateur) : pages **Dashboard Achat** et **Dashboard Vente**, prêtes à accueillir les rapports Power BI (`Frontend/src/app/features/reporting/`).
 - Dossier **`BI/`** : scripts **SQL Server 2016+** (structure uniquement) :
 
 | Script | Rôle |
@@ -587,14 +587,14 @@ MiniERP-Achat-Stock-Vente/
 ├── docker-compose.yml          MySQL 8 (optionnel)
 ├── BI/                         SA.sql, ODS.sql, DWH.sql (SQL Server)
 ├── sauvegardes/                sauvegardes locales de la base (ignoré par git)
-├── darcraft-backend/           API Spring Boot
+├── Backend/                    API Spring Boot
 │   ├── pom.xml, mvnw, mvnw.cmd
 │   ├── config/                 valeurs locales privées (ignoré par git)
 │   └── src/
 │       ├── main/java/tn/darcraft/erp/       modules métier (voir Architecture)
 │       ├── main/resources/application.properties
 │       └── test/java/tn/darcraft/erp/       tests unitaires
-└── darcraft-frontend/          application Angular
+└── Frontend/                   application Angular
     ├── angular.json
     ├── public/                 logo par défaut, favicon
     └── src/
@@ -617,21 +617,21 @@ MiniERP-Achat-Stock-Vente/
 Tests unitaires du backend :
 
 ```powershell
-cd darcraft-backend; .\mvnw.cmd test
+cd Backend; .\mvnw.cmd test
 ```
 
 Ils couvrent les calculs monétaires (HT, TVA, TTC, arrondi au millime), le CMUP, le SKU, les codes-barres EAN-13, la casse (sortie, stock insuffisant, annulation), le salaire des vendeurs et les messages traduits de l'API.
 
-Build de production du frontend (dans `darcraft-frontend/dist/darcraft-frontend/browser`) :
+Build de production du frontend (dans `Frontend/dist/darcraft-frontend/browser`) :
 
 ```powershell
-cd darcraft-frontend; npx ng build
+cd Frontend; npx ng build
 ```
 
 JAR exécutable du backend (`target/darcraft-backend-0.0.1-SNAPSHOT.jar`, à lancer avec `java -jar`) :
 
 ```powershell
-cd darcraft-backend; .\mvnw.cmd clean package
+cd Backend; .\mvnw.cmd clean package
 ```
 
 ---

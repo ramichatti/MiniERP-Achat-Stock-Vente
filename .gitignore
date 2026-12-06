@@ -1,6 +1,6 @@
 # ==========================================================
 #  DarCraft ERP — fichiers à ne pas versionner
-#  (complété par darcraft-backend/.gitignore et darcraft-frontend/.gitignore)
+#  (complété par Backend/.gitignore et Frontend/.gitignore)
 # ==========================================================
 
 # ---------- Frontend (Angular / Node) ----------

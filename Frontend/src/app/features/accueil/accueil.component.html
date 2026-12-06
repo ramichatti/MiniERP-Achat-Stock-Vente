@@ -1,0 +1,38 @@
+<div class="accueil">
+  <!-- ================= Bandeau de bienvenue ================= -->
+  <section class="hero">
+    <div class="hero-texte">
+      <div class="hero-haut">
+        <span class="hero-role"><span class="hero-point"></span>{{ (auth.estAdmin() ? 'Administrateur' : 'Employé') | t }}</span>
+      </div>
+      <h1>{{ salutation }}{{ "," | t }} {{ auth.utilisateur()?.prenom }}</h1>
+      <p class="hero-message">{{ message() }}</p>
+    </div>
+
+    <div class="hero-logo" aria-hidden="true">
+      <span class="hero-orbite"></span>
+      <span class="hero-onde"></span>
+      <span class="hero-onde hero-onde-2"></span>
+      <dc-logo [taille]="78" />
+    </div>
+  </section>
+
+  <!-- ================= Actions rapides (selon le rôle) ================= -->
+  <header class="titre-section">
+    <h2>{{ 'Actions rapides' | t }}</h2>
+    <p>{{ 'Accédez directement à vos tâches les plus courantes' | t }}</p>
+  </header>
+
+  <nav class="actions">
+    @for (a of actions(); track a.lien) {
+      <a class="action" [class]="'action ' + a.domaine" [routerLink]="a.lien">
+        <span class="action-icone"><i class="bi" [class]="'bi ' + a.icone"></i></span>
+        <span class="action-texte">
+          <strong>{{ a.libelle }}</strong>
+          <small>{{ a.description }}</small>
+        </span>
+        <i class="bi bi-arrow-right action-fleche"></i>
+      </a>
+    }
+  </nav>
+</div>

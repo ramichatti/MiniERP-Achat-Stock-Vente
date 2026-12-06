@@ -1,0 +1,477 @@
+// Page d'accueil : bandeau de bienvenue et cartes d'actions colorées par domaine
+// (titres de section et couleurs des domaines communs : shared/_bandeau.scss).
+@use '../../shared/bandeau';
+
+$bord: var(--bc-border);
+$texte: var(--bc-text);
+$gris: var(--bc-muted);
+
+.accueil {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 28px 44px;
+}
+
+/* ---------------------------------------------------------------- Bandeau de bienvenue
+   Dégradé de la couleur de l'application qui respire lentement, lueur qui dérive,
+   reflet qui balaie le bandeau à l'arrivée,
+   textes qui apparaissent l'un après l'autre et logo flottant entouré d'ondes et d'une orbite. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  overflow: hidden;
+  padding: 34px 64px 34px 44px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, var(--bc-accent-deep) 0%, var(--bc-accent-dark) 45%, var(--bc-accent-bright) 80%, var(--bc-accent-dark) 100%);
+  background-size: 220% 220%;
+  color: #fff;
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--bc-accent-deep) 26%, transparent);
+  animation: hero-apparition 0.6s cubic-bezier(0.22, 1, 0.36, 1) both, hero-degrade 16s ease-in-out 0.6s infinite alternate;
+}
+
+// Lueur blanche qui dérive derrière le logo
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  top: -60%;
+  right: -10%;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 62%);
+  pointer-events: none;
+  animation: hero-lueur 12s ease-in-out infinite alternate;
+}
+
+// Reflet qui balaie le bandeau une fois à l'arrivée
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.18) 48%, transparent 60%);
+  transform: translateX(-100%);
+  pointer-events: none;
+  animation: hero-reflet 1.6s ease-out 0.5s both;
+}
+
+
+.hero-texte {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  max-width: 660px;
+}
+
+// Rôle, apparaît en premier
+.hero-haut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  animation: hero-entree 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+.hero-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+
+// Point « en ligne » qui pulse
+.hero-point {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  animation: hero-pulse 2.2s ease-out infinite;
+}
+
+.hero h1 {
+  margin: 14px 0 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  animation: hero-entree 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+}
+
+.hero-message {
+  margin: 10px 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 15px;
+  line-height: 1.5;
+  animation: hero-entree 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
+}
+
+// Logo dans un disque blanc qui flotte, entouré d'ondes et d'une orbite pointillée
+.hero-logo {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  animation: hero-logo 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both, hero-flotte 6s ease-in-out 1s infinite;
+  transition: transform 0.3s ease;
+}
+
+.hero-logo dc-logo {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hero:hover .hero-logo dc-logo {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+// Anneau fixe proche du disque
+.hero-logo::before {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+// Orbite pointillée qui tourne, avec une petite planète
+.hero-orbite {
+  position: absolute;
+  inset: -30px;
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: hero-orbite 22s linear infinite;
+}
+
+.hero-orbite::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+}
+
+// Ondes qui partent du disque
+.hero-onde {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: hero-onde 3.6s ease-out 1s infinite;
+}
+
+.hero-onde-2 {
+  animation-delay: 2.8s;
+}
+
+@keyframes hero-apparition {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+}
+
+@keyframes hero-degrade {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes hero-lueur {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-35%, 25%) scale(1.2);
+  }
+}
+
+@keyframes hero-reflet {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+
+@keyframes hero-entree {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(3px);
+  }
+}
+
+@keyframes hero-logo {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-20deg);
+  }
+}
+
+@keyframes hero-flotte {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes hero-orbite {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hero-onde {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes hero-pulse {
+  70% {
+    box-shadow: 0 0 0 7px rgba(74, 222, 128, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0);
+  }
+}
+
+/* ---------------------------------------------------------------- Actions rapides */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.action {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  padding: 20px 20px 18px;
+  border: 1px solid $bord;
+  border-radius: 10px;
+  background: var(--bc-surface);
+  color: $texte;
+  text-decoration: none !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.action::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-end: 20px;
+  inset-inline-start: 20px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--c);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.action:hover,
+.action:focus-visible {
+  border-color: var(--c);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  transform: translateY(-3px);
+}
+
+.action:hover::before,
+.action:focus-visible::before {
+  opacity: 1;
+}
+
+.action-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--c-fond);
+  color: var(--c);
+  font-size: 22px;
+}
+
+.action-texte {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.action strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.action small {
+  margin-top: 4px;
+  padding-inline-end: 22px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: $gris;
+}
+
+.action-fleche {
+  position: absolute;
+  inset-inline-end: 18px;
+  bottom: 18px;
+  color: var(--c);
+  font-size: 16px;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.action:hover .action-fleche,
+.action:focus-visible .action-fleche {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------------------------------------------------------------- Responsive */
+@media (max-width: 1100px) {
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero {
+    padding: 30px 40px 30px 34px;
+  }
+
+  .hero-logo {
+    width: 100px;
+    height: 100px;
+  }
+
+  .hero-logo dc-logo {
+    transform: scale(0.82);
+  }
+}
+
+@media (max-width: 700px) {
+  .accueil {
+    padding: 16px 14px 32px;
+  }
+
+  .hero {
+    padding: 24px 20px 22px;
+    border-radius: 14px;
+  }
+
+
+  .hero h1 {
+    margin-top: 12px;
+    font-size: 24px;
+  }
+
+  .hero-message {
+    font-size: 14px;
+  }
+
+  .hero-logo {
+    display: none;
+  }
+
+  // Cartes compactes : icône à gauche, texte à droite
+  .actions {
+    gap: 10px;
+  }
+
+  .action {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    min-height: 0;
+    padding: 14px 16px;
+  }
+
+  .action-icone {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 0;
+    font-size: 20px;
+  }
+
+  .action small {
+    margin-top: 2px;
+  }
+
+  .action-fleche {
+    top: 50%;
+    bottom: auto;
+    margin-top: -8px;
+  }
+}
+
+@media (max-width: 460px) {
+  .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .action-fleche {
+    transition: none;
+  }
+
+  .hero,
+  .hero::before,
+  .hero::after,
+  .hero-haut,
+  .hero h1,
+  .hero-message,
+  .hero-logo,
+  .hero-orbite,
+  .hero-onde,
+  .hero-point {
+    animation: none;
+  }
+
+  .hero::after,
+  .hero-onde {
+    display: none;
+  }
+}
