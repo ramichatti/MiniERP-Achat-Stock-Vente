@@ -11,6 +11,13 @@ import { TndPipe } from './tnd.pipe';
 
 /** Motifs proposés en un clic (le texte reste modifiable). */
 const MOTIFS_RAPIDES = ['Tombé de l’étagère', 'Fissuré au déballage', 'Abîmé en manipulation', 'Défaut de fabrication'];
+/** Icône de chaque motif rapide. */
+const ICONES_MOTIFS: Record<string, string> = {
+  'Tombé de l’étagère': 'bi-arrow-down-circle',
+  'Fissuré au déballage': 'bi-box-seam',
+  'Abîmé en manipulation': 'bi-hand-index-thumb',
+  'Défaut de fabrication': 'bi-tools',
+};
 
 /**
  * « Déclarer une casse » : un article cassé en magasin sort du stock (écriture « Sortie casse »).
@@ -23,13 +30,13 @@ const MOTIFS_RAPIDES = ['Tombé de l’étagère', 'Fissuré au déballage', 'Ab
     <dc-modal [ouvert]="ouvert()" titre="Déclarer une casse" (fermer)="fermer.emit()">
       <form id="form-casse" class="casse" (submit)="$event.preventDefault(); valider()" novalidate>
         <div class="casse-info">
-          <i class="bi bi-info-circle"></i>
+          <span class="info-ico"><i class="bi bi-heartbreak-fill"></i></span>
           <span>{{ 'Article cassé en magasin : la quantité sort du stock (écriture « Sortie casse »). Le coût unitaire ne change pas.' | t }}</span>
         </div>
 
-        <!-- Article -->
-        <div class="casse-champ">
-          <label class="casse-lbl">{{ 'Article' | t }} <span class="req">*</span></label>
+        <!-- 1. Article -->
+        <section class="etape">
+          <div class="etape-tete"><span class="num" [class.ok]="!!produit()">@if (produit()) { <i class="bi bi-check-lg"></i> } @else { 1 }</span>{{ 'Article' | t }} <span class="req">*</span></div>
           <div class="casse-lookup" [class.invalide]="tente() && !produit()">
             <i class="bi bi-search"></i>
             <dc-item-lookup [produits]="articles()" [produit]="produit()" mode="achat" [invalide]="tente() && !produit()" (choix)="choisir($event)" />
@@ -37,31 +44,24 @@ const MOTIFS_RAPIDES = ['Tombé de l’étagère', 'Fissuré au déballage', 'Ab
           @if (tente() && !produit()) {
             <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ 'Choisissez l’article cassé' | t }}</div>
           }
-        </div>
-
-        @if (produit(); as p) {
-          <div class="casse-fiche">
-            <div class="fiche-ico"><i class="bi bi-box-seam"></i></div>
-            <div class="fiche-nom">
-              <strong>{{ p.designation }}</strong>
-              <span class="mono">{{ p.sku }}</span>
-            </div>
-            <div class="fiche-stats">
-              <div>
-                <span>{{ 'Stock disponible' | t }}</span>
-                <strong [class.text-danger]="p.quantiteStock <= 0">{{ p.quantiteStock }}</strong>
+          @if (produit(); as p) {
+            <div class="casse-fiche">
+              <div class="fiche-ico"><i class="bi bi-box-seam"></i></div>
+              <div class="fiche-nom">
+                <strong>{{ p.designation }}</strong>
+                <span class="mono">{{ p.sku }}</span>
               </div>
-              <div>
-                <span>{{ 'Coût unitaire (CMUP)' | t }}</span>
-                <strong>{{ p.prixAchatHT | tnd }}</strong>
+              <div class="fiche-stats">
+                <div><span>{{ 'En stock' | t }}</span><strong [class.text-danger]="p.quantiteStock <= 0">{{ p.quantiteStock }}</strong></div>
+                <div><span>{{ 'Coût unitaire' | t }}</span><strong>{{ p.prixAchatHT | tnd }}</strong></div>
               </div>
             </div>
-          </div>
-        }
+          }
+        </section>
 
-        <!-- Quantité -->
-        <div class="casse-champ">
-          <label class="casse-lbl" for="casse-qte">{{ 'Quantité cassée' | t }} <span class="req">*</span></label>
+        <!-- 2. Quantité -->
+        <section class="etape">
+          <label class="etape-tete" for="casse-qte"><span class="num" [class.ok]="!!produit() && !erreurQuantite()">2</span>{{ 'Quantité cassée' | t }} <span class="req">*</span></label>
           <div class="casse-qte">
             <div class="stepper" [class.invalide]="tente() && erreurQuantite()">
               <button type="button" (click)="ajuster(-1)" [disabled]="quantite() <= 1" [attr.aria-label]="'Diminuer' | t"><i class="bi bi-dash-lg"></i></button>
@@ -70,46 +70,45 @@ const MOTIFS_RAPIDES = ['Tombé de l’étagère', 'Fissuré au déballage', 'Ab
               <button type="button" (click)="ajuster(1)" [disabled]="!!produit() && quantite() >= produit()!.quantiteStock" [attr.aria-label]="'Augmenter' | t"><i class="bi bi-plus-lg"></i></button>
             </div>
             @if (produit(); as p) {
-              <span class="casse-aide">{{ 'sur {n} en stock' | t: { n: p.quantiteStock } }}</span>
+              <span class="stock-reste" [class.vide]="p.quantiteStock - quantite() <= 0">
+                <i class="bi bi-box"></i> {{ 'Il restera {n} en stock' | t: { n: p.quantiteStock - quantite() } }}
+              </span>
             }
           </div>
           @if (tente() && erreurQuantite(); as e) {
             <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ e }}</div>
           }
-        </div>
+        </section>
 
-        <!-- Motif -->
-        <div class="casse-champ">
-          <label class="casse-lbl" for="casse-motif">{{ 'Motif' | t }} <span class="req">*</span></label>
+        <!-- 3. Motif -->
+        <section class="etape">
+          <label class="etape-tete" for="casse-motif"><span class="num" [class.ok]="!!motif().trim()">3</span>{{ 'Motif' | t }} <span class="req">*</span></label>
           <div class="casse-chips">
             @for (m of motifsRapides; track m) {
-              <button type="button" class="chip" [class.actif]="motif() === (m | t)" (click)="motif.set(traduire(m))">{{ m | t }}</button>
+              <button type="button" class="chip" [class.actif]="motif() === (m | t)" (click)="motif.set(traduire(m))">
+                <i class="bi" [class]="'bi ' + icone(m)"></i> {{ m | t }}
+              </button>
             }
           </div>
-          <textarea id="casse-motif" class="input" rows="3" maxlength="200" [class.invalide]="tente() && !motif().trim()" [value]="motif()"
-            [placeholder]="'ex : Tombé de l’étagère, fissuré au déballage…' | t" (input)="motif.set($any($event.target).value)"></textarea>
-          <div class="casse-sous">
-            @if (tente() && !motif().trim()) {
-              <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ 'Le motif de la casse est obligatoire' | t }}</div>
-            } @else { <span></span> }
+          <div class="motif-zone">
+            <textarea id="casse-motif" class="input" rows="2" maxlength="200" [class.invalide]="tente() && !motif().trim()" [value]="motif()"
+              [placeholder]="'Ou décrivez ce qui s’est passé…' | t" (input)="motif.set($any($event.target).value)"></textarea>
             <span class="compteur">{{ motif().length }}/200</span>
           </div>
-        </div>
-
+          @if (tente() && !motif().trim()) {
+            <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ 'Le motif de la casse est obligatoire' | t }}</div>
+          }
+        </section>
+      </form>
+      <div modal-footer class="casse-pied">
         @if (produit()) {
-          <div class="casse-perte">
-            <div>
-              <i class="bi bi-graph-down-arrow"></i>
-              <span>{{ 'Perte estimée (au coût)' | t }}</span>
-            </div>
-            <strong>{{ perte() | tnd }}</strong>
+          <div class="pied-perte">
+            <span>{{ 'Perte estimée' | t }}</span>
+            <strong>− {{ perte() | tnd }}</strong>
           </div>
         }
-      </form>
-      <div modal-footer>
-        <button class="btn" type="button" (click)="fermer.emit()">{{ 'Annuler' | t }}</button>
-        <button class="btn btn-danger" type="submit" form="form-casse" [disabled]="enregistrement()">
-          <i class="bi" [class.bi-hammer]="!enregistrement()" [class.bi-hourglass-split]="enregistrement()"></i>
+        <button class="btn btn-danger declarer" type="submit" form="form-casse" [disabled]="enregistrement()">
+          <i class="bi" [class.bi-heartbreak]="!enregistrement()" [class.bi-hourglass-split]="enregistrement()"></i>
           {{ 'Déclarer la casse' | t }}
         </button>
       </div>
@@ -208,6 +207,42 @@ const MOTIFS_RAPIDES = ['Tombé de l’étagère', 'Fissuré au déballage', 'Ab
     .casse-perte strong { font-size: 18px; color: var(--bc-red); }
 
     .btn-danger i { margin-inline-end: 6px; }
+    /* ---------- Nouveau design ---------- */
+    .casse { gap: 14px; }
+    .casse-info {
+      align-items: center;
+      gap: 10px;
+      border: 1px solid color-mix(in srgb, var(--bc-red-bar) 25%, transparent);
+      background: color-mix(in srgb, var(--bc-red-bar) 7%, var(--bc-surface));
+      color: var(--bc-text-2);
+      font-size: 12.5px;
+    }
+    .info-ico {
+      display: grid; flex-shrink: 0; place-items: center; width: 32px; height: 32px; border-radius: 9px;
+      background: var(--bc-red-bar); color: #fff; font-size: 15px;
+    }
+    .etape { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--bc-border-2); border-radius: 12px; background: var(--bc-bg-2); }
+    .etape-tete { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--bc-text); }
+    .etape-tete .req { color: var(--bc-red-bar); }
+    .num {
+      display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--bc-border); color: var(--bc-text-2); font-size: 12px; font-weight: 700; transition: background 0.2s ease, color 0.2s ease;
+    }
+    .num.ok { background: var(--bc-green); color: #fff; }
+    .casse-fiche { background: var(--bc-surface); }
+    .stock-reste { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--bc-surface); border: 1px solid var(--bc-border-2); font-size: 12.5px; color: var(--bc-text-2); }
+    .stock-reste.vide { border-color: color-mix(in srgb, var(--bc-red-bar) 40%, transparent); color: var(--bc-red); }
+    .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--bc-surface); }
+    .chip.actif { background: var(--bc-red-bar); border-color: var(--bc-red-bar); color: #fff; }
+    .chip:hover:not(.actif) { border-color: var(--bc-red-bar); color: var(--bc-red); }
+    .motif-zone { position: relative; }
+    .motif-zone textarea { width: 100%; resize: vertical; padding-bottom: 20px; background: var(--bc-surface); }
+    .motif-zone .compteur { position: absolute; right: 10px; bottom: 6px; }
+    .casse-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+    .pied-perte { display: flex; flex-direction: column; line-height: 1.2; }
+    .pied-perte span { font-size: 12px; color: var(--bc-muted); }
+    .pied-perte strong { font-size: 18px; color: var(--bc-red); font-variant-numeric: tabular-nums; }
+    .declarer { margin-inline-start: auto; height: 40px; padding: 0 22px; font-size: 14.5px; }
   `,
 })
 export class CasseDialogComponent {
@@ -223,6 +258,9 @@ export class CasseDialogComponent {
 
   readonly motifsRapides = MOTIFS_RAPIDES;
   readonly traduire = (texte: string): string => t(texte);
+  icone(motif: string): string {
+    return ICONES_MOTIFS[motif] ?? 'bi-dot';
+  }
 
   /** Articles actifs en stock (seuls ceux-là peuvent être déclarés cassés). */
   readonly articles = signal<Produit[]>([]);

@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { RapportPowerBi } from '../../core/models';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { PowerBiService } from '../../core/services/powerbi.service';
@@ -8,14 +8,19 @@ import { ToastService } from '../../core/services/toast.service';
 import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { ModalComponent } from '../../shared/modal.component';
+import { FactboxComponent } from '../../shared/bc.components';
 
 type Filtre = 'tous' | 'actifs' | 'inactifs';
 
 /** Nature d'un lien Power BI : intégrable dans la page, ou seulement ouvrable dans Power BI Service. */
-type TypeLien = 'integrable' | 'service' | 'autre';
+type TypeLien = 'integrable' | 'service' | 'exemple' | 'autre';
+
+/** Lien du tableau d'exemple intégré (rapport dessiné avec les données de l'application). */
+const LIEN_EXEMPLE = 'exemple:ventes';
 
 function typeLien(lien: string): TypeLien {
   const l = lien.trim().toLowerCase();
+  if (l === LIEN_EXEMPLE) return 'exemple';
   if (/^https:\/\/app\.powerbi\.com\/(view\?r=|reportembed|rdlembed)/.test(l)) return 'integrable';
   if (/^https:\/\/app\.powerbi\.com\//.test(l)) return 'service';
   return 'autre';
@@ -27,118 +32,136 @@ function typeLien(lien: string): TypeLien {
  */
 @Component({
   selector: 'dc-powerbi-gestion',
-  imports: [TPipe, DatePipe, RouterLink, ModalComponent],
+  imports: [TPipe, DatePipe, RouterLink, ModalComponent, FactboxComponent],
   template: `
-    <div class="pbi">
-      <!-- ================= En-tête ================= -->
-      <header class="pbi-hero">
-        <div class="pbi-hero-texte">
-          <span class="pbi-crumb">{{ 'Administration' | t }}</span>
-          <h1><span class="pbi-logo"><i class="bi bi-bar-chart-line-fill"></i></span> {{ 'Power BI' | t }}</h1>
-          <p>{{ 'Ajoutez vos rapports Power BI Service : chaque tableau actif apparaît dans le menu Power BI.' | t }}</p>
+    <div class="bc-page">
+      <div class="bc-head">
+        <div class="bc-crumb">{{ 'Administration' | t }}</div>
+        <div class="bc-title">
+          <h1>{{ 'Power BI' | t }}</h1>
+          <span class="bc-count">{{ '{n} tableaux · {m} dans le menu' | t: { n: rapports().length, m: nbActifs() } }}</span>
         </div>
-        <button class="btn btn-primary pbi-ajouter" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> {{ 'Ajouter un tableau' | t }}</button>
-      </header>
+      </div>
 
-      <section class="pbi-stats">
-        <button type="button" class="stat" [class.actif]="filtre() === 'tous'" (click)="filtre.set('tous')">
-          <span class="stat-ico total"><i class="bi bi-collection"></i></span>
-          <span><strong>{{ rapports().length }}</strong><small>{{ 'Tableaux' | t }}</small></span>
-        </button>
-        <button type="button" class="stat" [class.actif]="filtre() === 'actifs'" (click)="filtre.set('actifs')">
-          <span class="stat-ico ok"><i class="bi bi-eye"></i></span>
-          <span><strong>{{ nbActifs() }}</strong><small>{{ 'Dans le menu' | t }}</small></span>
-        </button>
-        <button type="button" class="stat" [class.actif]="filtre() === 'inactifs'" (click)="filtre.set('inactifs')">
-          <span class="stat-ico off"><i class="bi bi-eye-slash"></i></span>
-          <span><strong>{{ rapports().length - nbActifs() }}</strong><small>{{ 'Désactivés' | t }}</small></span>
-        </button>
-      </section>
+      <div class="cmdbar">
+        <div class="cmd-groupe">
+          <button class="cmd" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> {{ 'Nouveau' | t }}</button>
+          <button class="cmd" [disabled]="!selection()" (click)="ouvrir(selection()!)"><i class="bi bi-pencil"></i> {{ 'Modifier' | t }}</button>
+          <button class="cmd danger" [disabled]="!selection()" (click)="supprimer(selection()!)"><i class="bi bi-trash"></i> {{ 'Supprimer' | t }}</button>
+          <button class="cmd" [disabled]="!selection() || bascule() !== null" (click)="basculer(selection()!)">
+            <i class="bi" [class.bi-eye-slash]="selection()?.actif !== false" [class.bi-eye]="selection()?.actif === false"></i>
+            {{ (selection()?.actif === false ? 'Afficher dans le menu' : 'Retirer du menu') | t }}
+          </button>
+          <span class="cmd-sep"></span>
+          <a class="cmd" [class.disabled]="!selection()" [routerLink]="selection() ? ['/reporting', selection()!.id] : null"><i class="bi bi-play-fill"></i> {{ 'Ouvrir' | t }}</a>
+          @if (!aExemple()) {
+            <button class="cmd" (click)="ajouterExemple()" [disabled]="enregistrement()"><i class="bi bi-stars"></i> {{ 'Ajouter l’exemple' | t }}</button>
+          }
+          <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+        </div>
+        <div class="cmd-search">
+          <i class="bi bi-search"></i>
+          <input [placeholder]="'Rechercher un tableau' | t" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+        </div>
+      </div>
+
+      <div class="views">
+        <button [class.active]="filtre() === 'tous'" (click)="filtre.set('tous')">{{ 'Tous' | t }}</button>
+        <button [class.active]="filtre() === 'actifs'" (click)="filtre.set('actifs')">{{ 'Dans le menu' | t }}</button>
+        <button [class.active]="filtre() === 'inactifs'" (click)="filtre.set('inactifs')">{{ 'Désactivés' | t }}</button>
+      </div>
 
       @if (chargement()) { <div class="loading-bar"></div> }
 
-      @if (erreur()) {
-        <div class="pbi-erreur">
-          <i class="bi bi-plug"></i>
-          <div>
-            <strong>{{ 'Impossible de charger les tableaux Power BI' | t }}</strong>
-            <span>{{ 'Le serveur ne répond pas ou n’est pas à jour : redémarrez le backend puis réessayez.' | t }}</span>
-          </div>
-          <button class="btn" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Réessayer' | t }}</button>
-        </div>
-      }
-
-      <!-- ================= Barre d'outils ================= -->
-      @if (rapports().length) {
-        <div class="pbi-outils">
-          <div class="pbi-recherche">
-            <i class="bi bi-search"></i>
-            <input [placeholder]="'Rechercher un tableau' | t" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
-          </div>
-          <button class="btn-icon" type="button" (click)="charger()" [title]="'Actualiser' | t" [attr.aria-label]="'Actualiser' | t"><i class="bi bi-arrow-clockwise"></i></button>
-        </div>
-      }
-
-      <!-- ================= Tableaux ================= -->
-      <div class="pbi-grille">
-        @for (r of filtres(); track r.id) {
-          <article class="pbi-carte" [class.inactif]="!r.actif">
-            <div class="carte-bandeau">
-              <span class="carte-ico"><i class="bi bi-bar-chart-line-fill"></i></span>
-              <label class="interrupteur" [title]="(r.actif ? 'Retirer du menu' : 'Afficher dans le menu') | t">
-                <input type="checkbox" role="switch" [checked]="r.actif" [disabled]="bascule() === r.id" (change)="basculer(r)" [attr.aria-label]="'Afficher dans le menu' | t" />
-                <span class="piste"><span class="pouce"></span></span>
-                <span class="etat">{{ (r.actif ? 'Dans le menu' : 'Désactivé') | t }}</span>
-              </label>
+      <div class="bc-body">
+        <div class="bc-main">
+          @if (erreur()) {
+            <div class="alert alert-danger pbi-alerte">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span>{{ 'Impossible de charger les tableaux Power BI : vérifiez que le serveur est démarré.' | t }}</span>
+              <button class="btn btn-sm" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Réessayer' | t }}</button>
             </div>
-            <div class="carte-corps">
-              <h3 [title]="r.nom">{{ r.nom }}</h3>
-              <p class="carte-desc">{{ r.description || ('Aucune description' | t) }}</p>
-              <div class="carte-lien">
-                @switch (type(r.lien)) {
-                  @case ('integrable') { <span class="puce ok" [title]="'S’affiche dans l’application' | t"><i class="bi bi-check-circle-fill"></i> {{ 'Intégré' | t }}</span> }
-                  @case ('service') { <span class="puce warn" [title]="'S’ouvre seulement dans Power BI Service' | t"><i class="bi bi-box-arrow-up-right"></i> {{ 'Service' | t }}</span> }
-                  @default { <span class="puce"><i class="bi bi-link-45deg"></i> {{ 'Lien' | t }}</span> }
-                }
-                <span class="mono url" [title]="r.lien">{{ r.lien }}</span>
-                <button type="button" class="btn-icon petit" (click)="copier(r.lien)" [title]="'Copier le lien' | t" [attr.aria-label]="'Copier le lien' | t"><i class="bi bi-copy"></i></button>
-              </div>
-            </div>
-            <footer class="carte-pied">
-              <span class="date"><i class="bi bi-calendar3"></i> {{ r.createdAt | date: 'dd/MM/yyyy' }}</span>
-              <div class="actions">
-                <a class="btn btn-voir" [routerLink]="['/reporting', r.id]"><i class="bi bi-play-fill"></i> {{ 'Ouvrir' | t }}</a>
-                <button type="button" class="btn-icon" (click)="ouvrir(r)" [title]="'Modifier' | t" [attr.aria-label]="'Modifier' | t"><i class="bi bi-pencil"></i></button>
-                <button type="button" class="btn-icon danger" (click)="supprimer(r)" [title]="'Supprimer' | t" [attr.aria-label]="'Supprimer' | t"><i class="bi bi-trash3"></i></button>
-              </div>
-            </footer>
-          </article>
-        } @empty {
-          @if (!chargement() && !erreur()) {
-            @if (rapports().length) {
-              <div class="pbi-vide petit"><i class="bi bi-search"></i> {{ 'Aucun tableau ne correspond.' | t }}</div>
-            } @else {
-              <div class="pbi-vide">
-                <div class="vide-illu"><i class="bi bi-bar-chart-line-fill"></i></div>
-                <strong>{{ 'Aucun tableau Power BI pour l’instant' | t }}</strong>
-                <span>{{ 'Ajoutez votre premier rapport : il apparaîtra aussitôt dans le menu Power BI.' | t }}</span>
-                <button class="btn btn-primary" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> {{ 'Ajouter un tableau' | t }}</button>
-              </div>
-            }
           }
-        }
-      </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'Nom' | t }}</th>
+                  <th>{{ 'Description' | t }}</th>
+                  <th>{{ 'Type' | t }}</th>
+                  <th>{{ 'Lien' | t }}</th>
+                  <th>{{ 'Dans le menu' | t }}</th>
+                  <th class="nowrap">{{ 'Date d’ajout' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of filtres(); track r.id) {
+                  <tr [class.selected]="selectionId() === r.id" [class.inactive]="!r.actif" (click)="selectionId.set(r.id)" (dblclick)="ouvrir(r)">
+                    <td><a class="link" [routerLink]="['/reporting', r.id]" (click)="$event.stopPropagation()">{{ r.nom }}</a></td>
+                    <td class="text-muted">{{ r.description ?? '' }}</td>
+                    <td>
+                      @switch (type(r.lien)) {
+                        @case ('exemple') { <span class="badge badge-accent"><i class="bi bi-stars"></i> {{ 'Exemple intégré' | t }}</span> }
+                        @case ('integrable') { <span class="badge badge-success">{{ 'Intégré' | t }}</span> }
+                        @case ('service') { <span class="badge badge-warning">{{ 'Service' | t }}</span> }
+                        @default { <span class="badge badge-neutral">{{ 'Lien' | t }}</span> }
+                      }
+                    </td>
+                    <td class="mono lien-cellule" [title]="r.lien">{{ r.lien }}</td>
+                    <td (click)="$event.stopPropagation()">
+                      <label class="interrupteur" [title]="(r.actif ? 'Retirer du menu' : 'Afficher dans le menu') | t">
+                        <input type="checkbox" role="switch" [checked]="r.actif" [disabled]="bascule() === r.id" (change)="basculer(r)" [attr.aria-label]="r.nom" />
+                        <span class="piste"><span class="pouce"></span></span>
+                      </label>
+                    </td>
+                    <td class="text-muted nowrap" [title]="r.createdAt | date: 'dd/MM/yyyy HH:mm'">{{ r.createdAt | date: 'dd/MM/yyyy' }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6">
+                    <div class="empty">
+                      <i class="bi bi-bar-chart-line"></i>
+                      {{ (rapports().length ? 'Aucun tableau ne correspond.' : 'Aucun tableau Power BI pour l’instant') | t }}
+                      @if (!rapports().length) {
+                        <div class="pbi-boutons">
+                          <button class="btn" (click)="ajouterExemple()" [disabled]="enregistrement()"><i class="bi bi-stars"></i> {{ 'Voir un exemple' | t }}</button>
+                          <button class="btn btn-primary" (click)="ouvrir()"><i class="bi bi-plus-lg"></i> {{ 'Ajouter un tableau' | t }}</button>
+                        </div>
+                      }
+                    </div>
+                  </td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
 
-      <!-- ================= Aide ================= -->
-      <details class="pbi-aide" [open]="!rapports().length">
-        <summary><i class="bi bi-lightbulb"></i> {{ 'Comment obtenir le lien Power BI ?' | t }}</summary>
-        <ol>
-          <li>{{ 'Ouvrez le rapport dans Power BI Service (app.powerbi.com).' | t }}</li>
-          <li>{{ 'Menu Fichier › Incorporer le rapport › Publier sur le web (ou Site web ou portail).' | t }}</li>
-          <li>{{ 'Copiez le lien proposé (https://app.powerbi.com/view?r=…) et collez-le ici.' | t }}</li>
-        </ol>
-        <p class="aide-note"><i class="bi bi-info-circle"></i> {{ 'Un lien copié depuis la barre d’adresse s’ouvre seulement dans Power BI Service : Power BI refuse de l’afficher dans une autre application.' | t }}</p>
-      </details>
+        <aside class="factbox-pane">
+          <dc-factbox titre="Détails du tableau">
+            @if (selection(); as r) {
+              <div class="fb-row"><span>{{ 'Nom' | t }}</span><span>{{ r.nom }}</span></div>
+              <div class="fb-row"><span>{{ 'Menu' | t }}</span><span>
+                <span class="badge" [class.badge-success]="r.actif" [class.badge-neutral]="!r.actif">{{ (r.actif ? 'Affiché' : 'Masqué') | t }}</span>
+              </span></div>
+              <div class="fb-row"><span>{{ 'Ajouté le' | t }}</span><span>{{ r.createdAt | date: 'dd/MM/yyyy' }}</span></div>
+              <div class="fb-row"><span>{{ 'Lien' | t }}</span><span class="fb-lien">
+                <span class="mono" [title]="r.lien">{{ r.lien }}</span>
+                <button type="button" class="btn-icon petit" (click)="copier(r.lien)" [title]="'Copier le lien' | t" [attr.aria-label]="'Copier le lien' | t"><i class="bi bi-copy"></i></button>
+              </span></div>
+              <div class="fb-row"><span></span><a [routerLink]="['/reporting', r.id]">{{ 'Ouvrir le tableau' | t }}</a></div>
+            } @else {
+              <div class="fb-empty">{{ 'Sélectionnez un tableau.' | t }}</div>
+            }
+          </dc-factbox>
+          <dc-factbox titre="Comment obtenir le lien Power BI ?">
+            <ol class="pbi-etapes">
+              <li>{{ 'Ouvrez le rapport dans Power BI Service (app.powerbi.com).' | t }}</li>
+              <li>{{ 'Menu Fichier › Incorporer le rapport › Publier sur le web (ou Site web ou portail).' | t }}</li>
+              <li>{{ 'Copiez le lien proposé (https://app.powerbi.com/view?r=…) et collez-le ici.' | t }}</li>
+            </ol>
+            <p class="pbi-note"><i class="bi bi-info-circle"></i> {{ 'Un lien copié depuis la barre d’adresse s’ouvre seulement dans Power BI Service : Power BI refuse de l’afficher dans une autre application.' | t }}</p>
+          </dc-factbox>
+        </aside>
+      </div>
     </div>
 
     <!-- ================= Formulaire ================= -->
@@ -195,6 +218,15 @@ function typeLien(lien: string): TypeLien {
     </dc-modal>
   `,
   styles: `
+    .pbi-alerte { display: flex; align-items: center; gap: 10px; margin: 10px 14px 0; }
+    .pbi-alerte span { flex: 1; }
+    .lien-cellule { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--bc-muted); }
+    .badge i { margin-inline-end: 3px; }
+    .fb-lien { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+    .fb-lien .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; font-size: 12px; }
+    .pbi-etapes { margin: 4px 0 8px; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.5; color: var(--bc-text-2); }
+    .pbi-note { display: flex; gap: 6px; margin: 0; font-size: 12px; color: var(--bc-muted); }
+    .empty .pbi-boutons { margin-top: 10px; }
     :host { display: block; }
     .pbi { max-width: 1280px; margin: 0 auto; padding: 24px 28px 44px; display: flex; flex-direction: column; gap: 18px; }
 
@@ -215,6 +247,7 @@ function typeLien(lien: string): TypeLien {
       background: #f2c811; color: #252423; font-size: 19px; box-shadow: 0 4px 12px rgb(242 200 17 / 35%);
     }
     .pbi-ajouter { height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; }
+    .pbi-boutons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .pbi-ajouter i, .btn i { margin-inline-end: 4px; }
 
     /* Statistiques (servent aussi de filtres) */
@@ -373,6 +406,7 @@ export class PowerBiGestionComponent {
   private readonly service = inject(PowerBiService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
   readonly rapports = signal<RapportPowerBi[]>([]);
   readonly chargement = signal(true);
@@ -382,6 +416,9 @@ export class PowerBiGestionComponent {
   /** Tableau dont l'activation est en cours (interrupteur bloqué). */
   readonly bascule = signal<number | null>(null);
   readonly nbActifs = computed(() => this.rapports().filter((r) => r.actif).length);
+  /** Ligne sélectionnée (par identifiant : reste à jour après activation ou rechargement). */
+  readonly selectionId = signal<number | null>(null);
+  readonly selection = computed(() => this.rapports().find((r) => r.id === this.selectionId()) ?? null);
 
   readonly filtres = computed(() => {
     const q = this.recherche().trim().toLowerCase();
@@ -404,11 +441,13 @@ export class PowerBiGestionComponent {
   readonly enregistrement = signal(false);
 
   readonly type = typeLien;
+  /** Le tableau d'exemple est déjà dans la liste. */
+  readonly aExemple = computed(() => this.rapports().some((r) => r.lien === LIEN_EXEMPLE));
 
   readonly erreurLien = computed(() => {
     const l = this.lien().trim();
     if (!l) return t('Le lien est obligatoire');
-    if (!/^https:\/\/\S+$/.test(l)) return t('Le lien doit commencer par https://');
+    if (l !== LIEN_EXEMPLE && !/^https:\/\/\S+$/.test(l)) return t('Le lien doit commencer par https://');
     return null;
   });
 
@@ -493,5 +532,25 @@ export class PowerBiGestionComponent {
       this.toast.success(t('Tableau « {nom} » supprimé', { nom: r.nom }));
       this.charger();
     });
+  }
+
+  /** Ajoute le tableau d'exemple (données de l'application, sans compte Power BI) puis l'ouvre. */
+  ajouterExemple(): void {
+    this.enregistrement.set(true);
+    this.service
+      .creer({
+        nom: t('Exemple – Analyse des ventes'),
+        description: t('Rapport de démonstration avec les données de l’application'),
+        lien: LIEN_EXEMPLE,
+        actif: true,
+      })
+      .subscribe({
+        next: (r) => {
+          this.enregistrement.set(false);
+          this.toast.success(t('Tableau « {nom} » ajouté au menu Power BI', { nom: r.nom }));
+          this.router.navigate(['/reporting', r.id]);
+        },
+        error: () => this.enregistrement.set(false),
+      });
   }
 }

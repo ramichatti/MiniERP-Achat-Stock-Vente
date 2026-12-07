@@ -43,6 +43,11 @@ export class AuthService {
       .pipe(tap((r) => this.enregistrer({ token: r.token, expiresAt: r.expiresAt, utilisateur: r.utilisateur })));
   }
 
+  /** Session ouverte par une autre méthode de connexion (Face ID). */
+  ouvrirSession(r: LoginResponse): void {
+    this.enregistrer({ token: r.token, expiresAt: r.expiresAt, utilisateur: r.utilisateur });
+  }
+
   logout(): void {
     try {
       localStorage.removeItem(CLE_SESSION);

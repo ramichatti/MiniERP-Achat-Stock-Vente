@@ -41,7 +41,9 @@ export class AccueilComponent {
   readonly chargement = signal(true);
 
   constructor() {
-    this.stockService.alertes().subscribe({
+    if (!this.app.moduleActif('STOCK')) {
+      this.chargement.set(false);
+    } else this.stockService.alertes().subscribe({
       next: (l) => {
         this.alertes.set([...l].sort((a, b) => a.quantiteStock - b.quantiteStock));
         this.chargement.set(false);
@@ -73,8 +75,10 @@ export class AccueilComponent {
       : t('Prêt pour une nouvelle vente ? Vos raccourcis sont juste en dessous.'),
   );
 
-  /** Huit raccourcis, selon les droits du rôle. */
-  readonly actions = computed<ActionRapide[]>(() => {
+  /** Raccourcis selon les droits du rôle, sans ceux des modules désactivés. */
+  readonly actions = computed(() => this.toutesActions().filter((x) => this.app.lienActif(x.lien)));
+
+  private readonly toutesActions = computed<ActionRapide[]>(() => {
     const a = (libelle: string, description: string, icone: string, lien: string, domaine: Domaine): ActionRapide => ({
       libelle: t(libelle),
       description: t(description),
@@ -100,6 +104,7 @@ export class AccueilComponent {
         articles,
         ...stock,
         a('Charges', 'Salaires et charges du mois', 'bi-cash-coin', '/charges', 'gestion'),
+        a('Réclamations', 'Traiter les réclamations des employés', 'bi-chat-square-text', '/reclamations', 'gestion'),
       ];
     }
     return [
@@ -109,6 +114,7 @@ export class AccueilComponent {
       a('Catégories', 'Familles d’articles', 'bi-tags', '/categories', 'catalogue'),
       articles,
       ...stock,
+      a('Réclamations', 'Signaler un problème à l’administrateur', 'bi-chat-square-text', '/reclamations', 'gestion'),
     ];
   });
 }

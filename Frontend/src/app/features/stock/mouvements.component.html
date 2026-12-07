@@ -76,6 +76,9 @@
                 @if (m.referenceDocument) {
                   @if (m.type === 'SORTIE_CASSE') {
                     {{ m.referenceDocument }}
+                  } @else if (!app.lienActif(m.type === 'ENTREE_ACHAT' ? '/achats' : '/ventes')) {
+                    <!-- Module de la facture désactivé : numéro sans lien -->
+                    {{ m.referenceDocument }}
                   } @else {
                     <a [routerLink]="m.type === 'ENTREE_ACHAT' ? '/achats' : '/ventes'" [queryParams]="{ q: m.referenceDocument }" (click)="$event.stopPropagation()">{{ m.referenceDocument }}</a>
                   }

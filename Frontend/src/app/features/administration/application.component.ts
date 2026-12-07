@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { CodeModule, DefinitionModule, MODULES } from '../../core/modules';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,7 +17,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { DEVISE_PAR_DEFAUT, DEVISES, Devise, trouverDevise } from '../../core/devise';
 import { AlertesAdmin, EmailEnvoi, Navigation, Salaire } from '../../core/models';
 import { CONTRASTE_MINIMUM, COULEURS, COULEUR_PAR_DEFAUT, contrasteAvecBlanc, normaliserCouleur, palette } from '../../core/couleur';
-import { ICONES_PAR_DEFAUT, POLICES, POLICE_PAR_DEFAUT, chargerPolice, famillePolice, preparerIcones } from '../../core/apparence';
+import { DESIGNS, DESIGN_PAR_DEFAUT, ICONES_PAR_DEFAUT, POLICES, POLICE_PAR_DEFAUT, chargerPolice, famillePolice, preparerIcones } from '../../core/apparence';
 
 const TYPES_ACCEPTES = ['image/png', 'image/jpeg', 'image/gif'];
 const TAILLE_MAX = 5 * 1024 * 1024;
@@ -24,12 +25,13 @@ const MATRICULE = /^$|^[0-9]{7}[A-Za-z]?(\/[A-Za-z0-9]{1,3}){0,4}$/;
 const TELEPHONE = /^$|^[+0-9 ()-]{8,20}$/;
 const COULEUR = /^#[0-9a-fA-F]{6}$/;
 
-type Onglet = 'general' | 'apparence' | 'factures' | 'emails' | 'employes';
+type Onglet = 'general' | 'apparence' | 'modules' | 'factures' | 'emails' | 'employes';
 
 /** Sections de la page (menu de gauche) ; l'aperçu en direct accompagne les trois premières. */
 const SECTIONS: { id: Onglet; libelle: string; description: string; icone: string; apercu: boolean }[] = [
   { id: 'general', libelle: 'Général', description: 'Logo, nom et description', icone: 'bi-shop', apercu: true },
-  { id: 'apparence', libelle: 'Apparence', description: 'Couleur, police, icônes et devise', icone: 'bi-palette', apercu: true },
+  { id: 'apparence', libelle: 'Apparence', description: 'Style, couleur, police, icônes et devise', icone: 'bi-palette', apercu: true },
+  { id: 'modules', libelle: 'Modules', description: 'Activer ou désactiver', icone: 'bi-grid-1x2', apercu: false },
   { id: 'factures', libelle: 'Factures', description: 'Coordonnées imprimées', icone: 'bi-receipt', apercu: true },
   { id: 'emails', libelle: 'Emails et alertes', description: 'Envoi et alertes admin', icone: 'bi-envelope-at', apercu: false },
   { id: 'employes', libelle: 'Employés', description: 'Commission affichée', icone: 'bi-people', apercu: false },
@@ -42,6 +44,7 @@ const CHAMPS: Record<string, Onglet> = {
   couleur: 'apparence',
   police: 'apparence',
   icones: 'apparence',
+  design: 'apparence',
   devise: 'apparence',
   matriculeFiscal: 'factures',
   email: 'factures',
@@ -70,8 +73,12 @@ export class ApplicationComponent {
 
   /** Section affichée (?section=… dans l'adresse, pour y revenir directement). */
   readonly section = input<string>();
-  readonly sections = SECTIONS;
-  readonly onglet = computed<Onglet>(() => SECTIONS.find((x) => x.id === this.section())?.id ?? 'general');
+  /** Sections visibles : « Employés » (commissions) suit le module Charges. */
+  readonly sections = computed(() => SECTIONS.filter((x) => x.id !== 'employes' || this.app.moduleActif('CHARGES')));
+  readonly modules = MODULES;
+  readonly modulesActifs = computed(() => MODULES.filter((m) => this.app.moduleActif(m.code)).length);
+  readonly enregistrementModules = signal<CodeModule | null>(null);
+  readonly onglet = computed<Onglet>(() => this.sections().find((x) => x.id === this.section())?.id ?? 'general');
   readonly avecApercu = computed(() => SECTIONS.find((x) => x.id === this.onglet())!.apercu);
 
   choisir(id: Onglet): void {
@@ -128,6 +135,8 @@ export class ApplicationComponent {
   readonly couleurs = COULEURS;
   readonly couleurParDefaut = COULEUR_PAR_DEFAUT;
   readonly polices = POLICES;
+  readonly designs = DESIGNS;
+  readonly designParDefaut = DESIGN_PAR_DEFAUT;
   readonly policeParDefaut = POLICE_PAR_DEFAUT;
   /** Icônes montrées dans le choix du style (contour / plein) et dans l'aperçu. */
   readonly iconesExemple = ['bi-house', 'bi-cart3', 'bi-bag', 'bi-box-seam', 'bi-people', 'bi-bell', 'bi-gear', 'bi-star'];
@@ -141,6 +150,7 @@ export class ApplicationComponent {
     couleur: [this.app.couleur(), [Validators.pattern(COULEUR), couleurLisible]],
     police: [this.app.config().police || POLICE_PAR_DEFAUT],
     icones: [this.app.config().icones || ICONES_PAR_DEFAUT],
+    design: [this.app.config().design || DESIGN_PAR_DEFAUT],
   });
 
   /** Valeurs du formulaire en signal : aperçu en direct. */
@@ -319,6 +329,11 @@ export class ApplicationComponent {
   private chargerEmployes(): void {
     const d = new Date();
     const mois = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    // Commissions : module Charges
+    if (!this.app.moduleActif('CHARGES')) {
+      this.employes.set([]);
+      return;
+    }
     this.chargeService.mois(mois).subscribe({
       next: (m) => this.employes.set(m.salaires.filter((s) => s.role === 'EMPLOYE')),
       error: () => this.employes.set([]),
@@ -407,6 +422,7 @@ export class ApplicationComponent {
       couleur: normaliserCouleur(v.couleur),
       police: v.police || POLICE_PAR_DEFAUT,
       icones: v.icones || ICONES_PAR_DEFAUT,
+      design: v.design || DESIGN_PAR_DEFAUT,
     };
     const deviseChangee = propre.devise !== this.app.config().devise;
     this.enregistrement.set(true);
@@ -421,6 +437,7 @@ export class ApplicationComponent {
         couleur: propre.couleur,
         police: propre.police,
         icones: propre.icones,
+        design: propre.design,
         // La position des menus se choisit dans le menu du profil de chaque utilisateur : valeur par défaut inchangée
         navigation: this.app.config().navigation || ('GAUCHE' as Navigation),
       })
@@ -492,6 +509,38 @@ export class ApplicationComponent {
         this.envoi.set(false);
       },
       error: () => this.envoi.set(false),
+    });
+  }
+
+  /** Active ou désactive un module (confirmation avant de le désactiver). */
+  async basculerModule(m: DefinitionModule, champ: HTMLInputElement): Promise<void> {
+    const actif = this.app.moduleActif(m.code);
+    if (actif) {
+      const ok = await this.confirm.confirmer({
+        titre: t('Désactiver le module {nom} ?', { nom: t(m.libelle) }),
+        message: t('{pages} disparaîtront des menus et des pages pour tous les utilisateurs. Les données sont conservées : vous pourrez réactiver le module à tout moment.', {
+          pages: m.pages.map((p) => t(p)).join(', '),
+        }),
+        libelleConfirmer: t('Désactiver'),
+        danger: true,
+      });
+      if (!ok) {
+        champ.checked = true;
+        return;
+      }
+    }
+    const inactifs = actif ? [...this.app.modulesInactifs(), m.code] : this.app.modulesInactifs().filter((x) => x !== m.code);
+    this.enregistrementModules.set(m.code);
+    this.app.changerModules(inactifs).subscribe({
+      next: () => {
+        this.enregistrementModules.set(null);
+        this.toast.success(t(actif ? 'Module {nom} désactivé' : 'Module {nom} activé', { nom: t(m.libelle) }));
+        if (!this.app.moduleActif('CHARGES') && this.onglet() === 'employes') this.choisir('modules');
+      },
+      error: () => {
+        this.enregistrementModules.set(null);
+        champ.checked = actif;
+      },
     });
   }
 }

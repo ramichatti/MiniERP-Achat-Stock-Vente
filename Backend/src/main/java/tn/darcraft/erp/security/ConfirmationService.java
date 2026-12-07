@@ -100,7 +100,18 @@ public class ConfirmationService {
                     ESSAIS_MAX - nouveaux.nombre());
         }
         echecs.remove(cle);
+        return emettre(moi);
+    }
 
+    /**
+     * Jeton de confirmation pour l'administrateur, après une vérification réussie
+     * (mot de passe, ou visage avec Face ID : VisageService).
+     */
+    public ConfirmationResponse emettre(Utilisateur moi) {
+        if (moi.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Réservé à l'administrateur");
+        }
+        Instant maintenant = Instant.now();
         Instant expiration = maintenant.plus(duree);
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("darcraft-erp")

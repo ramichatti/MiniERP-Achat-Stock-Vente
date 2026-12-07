@@ -55,6 +55,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/mot-de-passe-oublie", "/api/auth/verifier-code",
                                 "/api/auth/reinitialiser-mot-de-passe", "/error").permitAll()
+                        // Connexion par Face ID (passkeys) : défi puis signature de l'appareil
+                        .requestMatchers(HttpMethod.POST, "/api/auth/passkeys/connexion/options",
+                                "/api/auth/passkeys/connexion", "/api/auth/visage/connexion").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/application", "/api/application/logo").permitAll()
                         // Employé : ventes, factures d'achat (consultation), fournisseurs, articles, catégories,
                         // état du stock, écritures de stock, déclaration et annulation de casse

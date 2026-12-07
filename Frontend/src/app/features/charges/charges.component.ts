@@ -1,4 +1,6 @@
 import { DatePipe } from '@angular/common';
+import { ApplicationService } from '../../core/services/application.service';
+import { VisageService } from '../../core/services/visage.service';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -94,7 +96,12 @@ export class ChargesComponent {
     }));
   });
 
+  private readonly modulesFaceId = inject(ApplicationService);
+  private readonly visagesVerifies = inject(VisageService);
+
   constructor() {
+    // Sceau « Face ID vérifié » sur les photos (module Face ID actif)
+    if (this.modulesFaceId.moduleActif('FACEID')) this.visagesVerifies.chargerVerifies();
     this.charger();
   }
 

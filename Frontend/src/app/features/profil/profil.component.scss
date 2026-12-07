@@ -617,3 +617,259 @@ $bord: var(--bc-border);
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------- Connexion par Face ID */
+.appareils {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.appareil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid $bord;
+  border-radius: 10px;
+  background: var(--bc-bg-2);
+}
+
+.appareil-icone {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--bc-accent-light);
+  color: var(--bc-accent);
+}
+
+.appareil-texte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  strong { font-size: 14px; color: var(--bc-text); }
+  small { font-size: 12px; color: var(--bc-muted); }
+}
+
+.faceid-vide {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--bc-muted);
+}
+
+.faceid-ajout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .input { flex: 1; min-width: 180px; }
+}
+
+.faceid-info {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--bc-muted);
+}
+
+.faceid .spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: tour-faceid 0.7s linear infinite;
+}
+
+@keyframes tour-faceid {
+  to { transform: rotate(360deg); }
+}
+
+.faceid-camera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid $bord;
+  border-radius: 14px;
+  background: var(--bc-bg-2);
+
+  &.configure { border-color: color-mix(in srgb, #34c759 55%, transparent); background: color-mix(in srgb, #34c759 7%, var(--bc-surface)); }
+}
+
+.faceid-visuel {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: #111;
+  color: #34c759;
+  font-size: 26px;
+}
+
+.faceid-camera-texte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 160px;
+
+  strong { font-size: 14.5px; color: var(--bc-text); }
+  strong i { color: #34c759; }
+  small { font-size: 12.5px; color: var(--bc-muted); }
+}
+
+.faceid-camera-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.faceid-sous-titre {
+  margin: 20px 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bc-text-2);
+}
+
+/* ==================================================================
+   Nouveau design : couverture, photo qui chevauche, tuiles et cartes
+   ================================================================== */
+.identite-carte {
+  position: relative;
+  border-color: color-mix(in srgb, var(--bc-border) 70%, transparent);
+  border-radius: 20px;
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--bc-accent-deep) 10%, transparent);
+}
+
+.couverture {
+  position: relative;
+  height: 136px;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--bc-accent-deep), var(--bc-accent) 55%, var(--bc-accent-bright));
+}
+
+// Motif de points discret
+.couverture-motif {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1.4px);
+  background-size: 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%, #000);
+  mask-image: linear-gradient(90deg, transparent, #000 45%, #000);
+}
+
+.couverture-bulle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+
+  &.b1 { width: 260px; height: 260px; top: -120px; right: -40px; }
+  &.b2 { width: 140px; height: 140px; bottom: -70px; right: 220px; background: rgba(255, 255, 255, 0.08); }
+}
+
+.identite {
+  position: relative;
+  align-items: flex-end;
+  gap: 22px;
+  margin-top: -56px;
+  padding: 0 28px;
+}
+
+.photo-avatar {
+  border-width: 5px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+}
+
+.photo-bouton {
+  right: 2px;
+  bottom: 6px;
+  background: var(--bc-accent);
+  color: #fff;
+
+  &:hover { background: var(--bc-accent-hover); }
+}
+
+.identite-texte {
+  padding-bottom: 8px;
+}
+
+.identite h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.identite-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pastille.faceid-ok {
+  background: color-mix(in srgb, #1d9bf0 14%, var(--bc-surface));
+  color: #1d9bf0;
+
+  i { font-size: 13px; }
+}
+
+// Repères en tuiles
+.reperes {
+  gap: 12px;
+  margin: 22px 0 0;
+  padding: 0 28px 24px;
+  border-top: none;
+}
+
+.reperes > div {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--bc-border) 70%, transparent);
+  border-radius: 14px;
+  background: var(--bc-bg-2);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+
+  &:hover { border-color: color-mix(in srgb, var(--bc-accent) 40%, transparent); transform: translateY(-1px); }
+}
+
+.reperes > div + div {
+  border-inline-start: 1px solid color-mix(in srgb, var(--bc-border) 70%, transparent);
+}
+
+.reperes > div > .bi {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--bc-accent), var(--bc-accent-bright));
+  color: #fff;
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--bc-accent) 30%, transparent);
+}
+
+// Cartes plus douces
+.carte {
+  border-color: color-mix(in srgb, var(--bc-border) 70%, transparent);
+  border-radius: 18px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+  transition: box-shadow 0.2s ease;
+
+  &:hover { box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08); }
+}
+
+.carte-icone {
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--bc-accent-light), var(--bc-accent-soft));
+  color: var(--bc-accent);
+}
+
+@media (max-width: 700px) {
+  .couverture { height: 104px; }
+  .identite { flex-direction: column; align-items: flex-start; margin-top: -48px; padding: 0 18px; }
+  .reperes { padding: 0 18px 18px; }
+}

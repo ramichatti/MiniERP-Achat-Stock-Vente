@@ -2441,3 +2441,55 @@
     animation: none;
   }
 }
+
+/* Badge « vérifié » : l'utilisateur a configuré Face ID */
+// Anneau dégradé autour de la photo
+.ab-avatar.verifie::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, #1d9bf0, #34c3ff, #7b61ff, #1d9bf0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  pointer-events: none;
+}
+
+// Sceau certifié bleu à coche blanche, en bas à droite (remplace le point « en ligne »)
+.ab-avatar-verifie {
+  position: absolute;
+  inset-inline-end: -5px;
+  bottom: -4px;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+  animation: verifie-apparition 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .sceau { fill: #1d9bf0; stroke: var(--bc-surface); stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
+  .coche { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+}
+
+// Menu du profil : pastille sous le nom, à côté du rôle
+.profil-faceid {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  margin-inline-start: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f7ad1;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 22px;
+
+  i { font-size: 12px; }
+}
+
+@keyframes verifie-apparition {
+  from { transform: scale(0) rotate(-60deg); }
+  to { transform: scale(1) rotate(0); }
+}

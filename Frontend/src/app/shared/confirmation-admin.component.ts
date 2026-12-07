@@ -7,6 +7,8 @@ import { ConfirmationAdminService } from '../core/services/confirmation-admin.se
 import { AvatarComponent } from './avatar.component';
 import { LogoComponent } from './logo.component';
 import { ApplicationService } from '../core/services/application.service';
+import { VisageService } from '../core/services/visage.service';
+import { FaceIdCameraComponent } from './faceid-camera.component';
 
 /**
  * Fenêtre « Confirmer votre identité » : l'administrateur saisit à nouveau son mot de passe
@@ -15,10 +17,10 @@ import { ApplicationService } from '../core/services/application.service';
  */
 @Component({
   selector: 'dc-confirmation-admin',
-  imports: [LogoComponent, TPipe, AvatarComponent],
+  imports: [LogoComponent, TPipe, AvatarComponent, FaceIdCameraComponent],
   template: `
     @if (confirmation.ouverte()) {
-      <div class="voile" (mousedown)="annuler()">
+      <div class="voile" [class.camera]="camera()" (mousedown)="annuler()">
         <div class="carte" role="dialog" aria-modal="true" aria-labelledby="conf-titre" (mousedown)="$event.stopPropagation()"
           (keydown.escape)="annuler()">
           <!-- Logo et nom de l'application, comme la page de connexion -->
@@ -96,11 +98,25 @@ import { ApplicationService } from '../core/services/application.service';
               </button>
             </div>
           </form>
+
+          <!-- Ou Face ID : le visage de l'administrateur remplace le mot de passe -->
+          @if (faceIdPossible()) {
+            <div class="ou"><span>{{ 'ou' | t }}</span></div>
+            <button class="faceid" type="button" (click)="erreur.set(null); camera.set(true)" [disabled]="envoi()">
+              <i class="bi bi-person-bounding-box" aria-hidden="true"></i> {{ 'Confirmer avec Face ID' | t }}
+            </button>
+          }
         </div>
       </div>
+      <!-- Caméra hors de la fenêtre : le flou du voile enfermerait sinon la caméra dans le cadre de la fenêtre -->
+      @if (faceIdPossible()) {
+        <dc-faceid-camera [ouvert]="camera()" mode="connexion" (reconnu)="validerVisage($event)" (annule)="camera.set(false)" />
+      }
     }
   `,
   styles: `
+    /* Caméra Face ID ouverte : seule la caméra reste visible */
+    .voile.camera .carte { visibility: hidden; }
     .voile {
       position: fixed;
       inset: 0;
@@ -391,6 +407,40 @@ import { ApplicationService } from '../core/services/application.service';
         animation: none;
       }
     }
+    .ou {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0 10px;
+      color: var(--bc-muted);
+      font-size: 12.5px;
+    }
+    .ou::before,
+    .ou::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--bc-border);
+    }
+    .faceid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--bc-input-border, var(--bc-border));
+      border-radius: 2px;
+      background: var(--bc-surface);
+      color: var(--bc-text);
+      font: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .faceid i { color: var(--bc-accent); font-size: 18px; }
+    .faceid:hover:not(:disabled) { border-color: var(--bc-accent); background: var(--bc-accent-soft); }
+    .faceid:disabled { opacity: 0.7; cursor: progress; }
   `,
 })
 export class ConfirmationAdminComponent {
@@ -405,6 +455,10 @@ export class ConfirmationAdminComponent {
   readonly visible = signal(false);
   readonly erreur = signal<string | null>(null);
   readonly envoi = signal(false);
+  /** Face ID : module actif et visage enregistré pour cet administrateur. */
+  private readonly visages = inject(VisageService);
+  readonly camera = signal(false);
+  readonly faceIdPossible = computed(() => this.app.moduleActif('FACEID') && this.visages.configure() === true);
   private readonly champ = viewChild<ElementRef<HTMLInputElement>>('champ');
 
   constructor() {
@@ -412,6 +466,11 @@ export class ConfirmationAdminComponent {
     effect(() => {
       if (!this.confirmation.ouverte()) return;
       untracked(() => {
+        this.camera.set(false);
+        // État Face ID pas encore connu (fenêtre ouverte avant la barre du haut) : on le demande
+        if (this.app.moduleActif('FACEID') && this.visages.configure() === null) {
+          this.visages.etat().subscribe({ error: () => this.visages.configure.set(false) });
+        }
         this.motDePasse.set('');
         this.visible.set(false);
         this.erreur.set(null);
@@ -446,7 +505,32 @@ export class ConfirmationAdminComponent {
     });
   }
 
+  /** Signatures du visage reçues de la caméra : le serveur les compare au visage de l'administrateur. */
+  validerVisage(signatures: number[][]): void {
+    this.envoi.set(true);
+    this.confirmation.confirmerParVisage(signatures).subscribe({
+      next: () => {
+        this.envoi.set(false);
+        this.camera.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.envoi.set(false);
+        this.camera.set(false);
+        if (err.status === 401) {
+          this.annuler();
+          return;
+        }
+        this.erreur.set(
+          err.status === 0
+            ? t('Serveur injoignable : vérifiez que le backend DarCraft est démarré (port 8080).')
+            : (err.error?.message ?? t('Une erreur est survenue. Veuillez réessayer.')),
+        );
+      },
+    });
+  }
+
   annuler(): void {
+    this.camera.set(false);
     if (this.confirmation.ouverte()) this.confirmation.annuler();
   }
 }

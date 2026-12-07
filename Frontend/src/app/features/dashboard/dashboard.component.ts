@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { VisageService } from '../../core/services/visage.service';
 import { ApplicationService } from '../../core/services/application.service';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
@@ -132,7 +133,12 @@ export class DashboardComponent implements OnDestroy {
 
   private readonly appCouleur = inject(ApplicationService);
 
+  private readonly modulesFaceId = inject(ApplicationService);
+  private readonly visagesVerifies = inject(VisageService);
+
   constructor() {
+    // Sceau « Face ID vérifié » sur les photos (module Face ID actif)
+    if (this.modulesFaceId.moduleActif('FACEID')) this.visagesVerifies.chargerVerifies();
     this.charger();
     effect(() => {
       const d = this.data();
@@ -147,10 +153,15 @@ export class DashboardComponent implements OnDestroy {
     this.chargement.set(true);
     const maintenant = new Date();
     const mois = `${maintenant.getFullYear()}-${String(maintenant.getMonth() + 1).padStart(2, '0')}`;
-    this.chargeService.mois(mois).subscribe({ next: (c) => this.chargesMois.set(c), error: () => this.chargesMois.set(null) });
-    this.stockService
-      .mouvements({ type: 'SORTIE_CASSE', du: `${mois}-01`, size: 200 })
-      .subscribe({ next: (p) => this.casses.set(p.content), error: () => this.casses.set([]) });
+    // Charges et casses : seulement si leurs modules sont actifs
+    if (this.appCouleur.moduleActif('CHARGES')) {
+      this.chargeService.mois(mois).subscribe({ next: (c) => this.chargesMois.set(c), error: () => this.chargesMois.set(null) });
+    } else this.chargesMois.set(null);
+    if (this.appCouleur.moduleActif('STOCK')) {
+      this.stockService
+        .mouvements({ type: 'SORTIE_CASSE', du: `${mois}-01`, size: 200 })
+        .subscribe({ next: (p) => this.casses.set(p.content), error: () => this.casses.set([]) });
+    } else this.casses.set([]);
     this.service.indicateurs().subscribe({
       next: (d) => {
         this.data.set(d);

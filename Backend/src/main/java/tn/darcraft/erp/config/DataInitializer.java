@@ -80,6 +80,11 @@ public class DataInitializer implements CommandLineRunner {
     private final StockService stockService;
     private final SequenceService sequenceService;
     private final ChargeRepository chargeRepository;
+    private final tn.darcraft.erp.reclamation.ReclamationRepository reclamationRepository;
+    private final tn.darcraft.erp.powerbi.RapportPowerBiRepository rapportPowerBiRepository;
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     @Value("${darcraft.demo-data:true}")
     private boolean demoData;
@@ -97,7 +102,7 @@ public class DataInitializer implements CommandLineRunner {
         if (utilisateurRepository.count() > 0) {
             return;
         }
-        Utilisateur admin = utilisateur("Trabelsi", "Mohamed", "admin", "mohamed.trabelsi@darcraft.tn", "98 100 200",
+        Utilisateur admin = utilisateur("Chatti", "Rami", "admin", "rami.chatti@darcraft.tn", "98 100 200",
                 Role.ADMIN, "admin123");
         log.info("Compte administrateur créé : admin / admin123 (à changer après la première connexion)");
         if (!demoData) {
@@ -124,9 +129,11 @@ public class DataInitializer implements CommandLineRunner {
         int nbCasses = creerCasses(admin, employe, maintenant);
         int nbCharges = creerCharges(admin, LocalDate.now());
         stockService.recalculerTout();
+        int nbReclamations = creerReclamations(admin, employe, yassine, maintenant);
+        creerExemplePowerBi();
 
-        log.info("Données de démonstration créées : {} articles, {} ventes, {} casses, {} charges.", produits.size(),
-                nbVentes, nbCasses, nbCharges);
+        log.info("Données de démonstration créées : {} articles, {} ventes, {} casses, {} charges, {} réclamations.",
+                produits.size(), nbVentes, nbCasses, nbCharges, nbReclamations);
     }
 
     // ------------------------------------------------------------------ utilisateurs
@@ -445,5 +452,63 @@ public class DataInitializer implements CommandLineRunner {
         c.setCreePar(admin);
         chargeRepository.save(c);
         return 1;
+    }
+
+    // ------------------------------------------------------------------ réclamations et Power BI
+
+    /** Réclamations d'exemple : une ouverte, une en cours, une résolue et une rejetée. */
+    private int creerReclamations(Utilisateur admin, Utilisateur employe, Utilisateur yassine, LocalDateTime maintenant) {
+        reclamation(employe, "Imprimante de tickets bloquée", "L'imprimante de la caisse 2 ne sort plus de tickets depuis ce matin.",
+                tn.darcraft.erp.reclamation.CategorieReclamation.MATERIEL, tn.darcraft.erp.reclamation.PrioriteReclamation.HAUTE,
+                tn.darcraft.erp.reclamation.StatutReclamation.OUVERTE, null, null, maintenant.minusHours(3));
+        reclamation(yassine, "Article introuvable en réserve", "Le plateau en cuivre ciselé affiche 4 en stock mais la réserve est vide.",
+                tn.darcraft.erp.reclamation.CategorieReclamation.STOCK, tn.darcraft.erp.reclamation.PrioriteReclamation.NORMALE,
+                tn.darcraft.erp.reclamation.StatutReclamation.EN_COURS, admin, null, maintenant.minusDays(1));
+        reclamation(employe, "Commission du mois incomplète", "Deux ventes du 12 n'apparaissent pas dans mon montant du mois.",
+                tn.darcraft.erp.reclamation.CategorieReclamation.PAIE, tn.darcraft.erp.reclamation.PrioriteReclamation.HAUTE,
+                tn.darcraft.erp.reclamation.StatutReclamation.RESOLUE, admin,
+                "Les deux ventes étaient au prix vendeur : elles ne donnent pas de commission. Montant vérifié.", maintenant.minusDays(4));
+        reclamation(yassine, "Changer mes horaires du samedi", "Je souhaite commencer à 10 h le samedi.",
+                tn.darcraft.erp.reclamation.CategorieReclamation.HORAIRES, tn.darcraft.erp.reclamation.PrioriteReclamation.BASSE,
+                tn.darcraft.erp.reclamation.StatutReclamation.REJETEE, admin,
+                "Le samedi est le jour le plus chargé : ouverture à 9 h maintenue.", maintenant.minusDays(6));
+        return 4;
+    }
+
+    private void reclamation(Utilisateur auteur, String objet, String description,
+                             tn.darcraft.erp.reclamation.CategorieReclamation categorie,
+                             tn.darcraft.erp.reclamation.PrioriteReclamation priorite,
+                             tn.darcraft.erp.reclamation.StatutReclamation statut, Utilisateur traitePar, String reponse,
+                             LocalDateTime date) {
+        tn.darcraft.erp.reclamation.Reclamation r = new tn.darcraft.erp.reclamation.Reclamation();
+        r.setNumero(sequenceService.prochainNumeroAnnuel("REC", date.getYear()));
+        r.setObjet(objet);
+        r.setDescription(description);
+        r.setCategorie(categorie);
+        r.setPriorite(priorite);
+        r.setStatut(statut);
+        r.setAuteur(auteur);
+        r.setTraitePar(traitePar);
+        r.setReponse(reponse);
+        if (statut != tn.darcraft.erp.reclamation.StatutReclamation.OUVERTE) {
+            r.setDatePriseEnCharge(date.plusHours(2));
+        }
+        if (statut.estCloturee()) {
+            r.setDateCloture(date.plusDays(1));
+        }
+        reclamationRepository.saveAndFlush(r);
+        // Date de création dans le passé (la base la fixe à l'insertion) : suivi cohérent
+        entityManager.createNativeQuery("update reclamations set created_at = ?1 where id = ?2")
+                .setParameter(1, date).setParameter(2, r.getId()).executeUpdate();
+    }
+
+    /** Tableau Power BI d'exemple (rapport intégré avec les données de l'application). */
+    private void creerExemplePowerBi() {
+        tn.darcraft.erp.powerbi.RapportPowerBi r = new tn.darcraft.erp.powerbi.RapportPowerBi();
+        r.setNom("Exemple – Analyse des ventes");
+        r.setDescription("Rapport de démonstration avec les données de l'application");
+        r.setLien("exemple:ventes");
+        r.setActif(true);
+        rapportPowerBiRepository.save(r);
     }
 }

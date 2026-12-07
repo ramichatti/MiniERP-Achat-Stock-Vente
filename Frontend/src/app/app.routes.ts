@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { moduleGuard } from './core/module.guard';
 import { accueilRedirect, adminGuard, authGuard, confirmationAdminGuard, guestGuard } from './core/guards';
 import { ShellComponent } from './layout/shell.component';
 
@@ -19,6 +20,8 @@ export const routes: Routes = [
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],
+    // Pages d'un module désactivé (Paramètres de l'application > Modules) : retour à l'accueil
+    canActivateChild: [moduleGuard],
     children: [
       // Page d'accueil commune à l'administrateur et à l'employé
       { path: '', pathMatch: 'full', redirectTo: accueilRedirect },
@@ -92,6 +95,12 @@ export const routes: Routes = [
         path: 'a-commander',
         title: 'À commander · DarCraft',
         loadComponent: () => import('./features/stock/a-commander.component').then((m) => m.ACommanderComponent),
+      },
+      // ---------- Réclamations : l'employé réclame, l'administrateur traite (module activable)
+      {
+        path: 'reclamations',
+        title: 'Réclamations · DarCraft',
+        loadComponent: () => import('./features/reclamations/reclamations.component').then((m) => m.ReclamationsComponent),
       },
       {
         path: 'charges',

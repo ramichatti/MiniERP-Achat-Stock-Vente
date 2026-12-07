@@ -2,9 +2,15 @@
   <div class="profil">
     <!-- ================= Carte d'identité ================= -->
     <section class="identite-carte">
+      <!-- Bannière de couverture à la couleur de l'application -->
+      <div class="couverture" aria-hidden="true">
+        <span class="couverture-motif"></span>
+        <span class="couverture-bulle b1"></span>
+        <span class="couverture-bulle b2"></span>
+      </div>
       <div class="identite">
         <div class="photo">
-          <dc-avatar class="photo-avatar" [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.prenom || u.nomComplet" [taille]="96" />
+          <dc-avatar class="photo-avatar" [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.prenom || u.nomComplet" [taille]="112" />
           <input #champPhoto type="file" accept="image/*" hidden (change)="choisirPhoto(champPhoto)" />
           <button type="button" class="photo-bouton" (click)="boutonPhoto($event, champPhoto)"
             [title]="(u.photoVersion ? 'Modifier la photo' : 'Ajouter une photo') | t" [attr.aria-label]="(u.photoVersion ? 'Modifier la photo' : 'Ajouter une photo') | t">
@@ -25,6 +31,9 @@
               {{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}
             </span>
             <span class="pastille etat" [class.inactif]="!u.actif"><span class="point"></span>{{ (u.actif ? 'Actif' : 'Inactif') | t }}</span>
+            @if (visageEtat()?.configure && app.moduleActif('FACEID')) {
+              <span class="pastille faceid-ok"><i class="bi bi-patch-check-fill"></i> {{ 'Face ID vérifié' | t }}</span>
+            }
             <span class="identifiant">&#64;{{ u.username }}</span>
           </div>
         </div>
@@ -133,6 +142,41 @@
               <button class="btn" type="button" (click)="form.reset()">{{ 'Annuler' | t }}</button>
             </div>
           </form>
+        </section>
+
+        <!-- ================= Connexion par Face ID (caméra) ================= -->
+        <section class="carte faceid" data-module="FACEID">
+          <header class="carte-tete">
+            <span class="carte-icone"><i class="bi bi-person-bounding-box"></i></span>
+            <div>
+              <h2>{{ 'Connexion par Face ID' | t }}</h2>
+              <p>{{ 'Connectez-vous sans mot de passe : regardez simplement la caméra' | t }}</p>
+            </div>
+          </header>
+
+          <!-- Face ID par caméra : enregistrement du visage (cercle façon iPhone) -->
+          <div class="faceid-camera" [class.configure]="visageEtat()?.configure">
+            <span class="faceid-visuel" aria-hidden="true"><i class="bi bi-person-bounding-box"></i></span>
+            <div class="faceid-camera-texte">
+              @if (visageEtat()?.configure) {
+                <strong><i class="bi bi-check-circle-fill"></i> {{ 'Face ID est activé' | t }}</strong>
+                <small>{{ 'Configuré le {date}' | t: { date: (visageEtat()!.date | date: 'dd/MM/yyyy HH:mm') } }}</small>
+              } @else {
+                <strong>{{ 'Face ID n’est pas configuré' | t }}</strong>
+                <small>{{ 'La caméra enregistre votre visage en quelques secondes' | t }}</small>
+              }
+            </div>
+            <div class="faceid-camera-actions">
+              <button type="button" class="btn btn-primary" (click)="cameraOuverte.set(true)" [disabled]="enregistrementVisage()">
+                <i class="bi bi-camera-video"></i> {{ (visageEtat()?.configure ? 'Reconfigurer' : 'Configurer Face ID') | t }}
+              </button>
+              @if (visageEtat()?.configure) {
+                <button type="button" class="btn" (click)="supprimerVisage()">{{ 'Désactiver' | t }}</button>
+              }
+            </div>
+          </div>
+          <dc-faceid-camera [ouvert]="cameraOuverte()" mode="inscription" (inscrit)="enregistrerVisage($event)" (annule)="cameraOuverte.set(false)" />
+
         </section>
       </div>
 

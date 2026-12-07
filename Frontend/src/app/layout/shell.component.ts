@@ -1,4 +1,6 @@
 import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ReclamationService } from '../core/services/reclamation.service';
+import { VisageService } from '../core/services/visage.service';
 import { AvatarComponent } from '../shared/avatar.component';
 import { DatePipe } from '@angular/common';
 import { IsActiveMatchOptions, NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -100,6 +102,15 @@ export class ShellComponent {
   /** Mode clair / sombre (icône de la ligne « Mode » du menu du profil). */
   readonly theme = THEME;
   readonly app = inject(ApplicationService);
+  /** Face ID configuré : badge « vérifié » sur la photo de la barre du haut. */
+  readonly visages = inject(VisageService);
+  /** Réclamations : badge du menu (administrateur : à traiter ; employé : en attente de réponse). */
+  readonly reclamations = inject(ReclamationService);
+  readonly badgeReclamations = computed(() => {
+    const c = this.reclamations.compteurs();
+    return c ? c.ouvertes + (this.auth.estAdmin() ? 0 : c.enCours) : 0;
+  });
+  readonly faceIdVerifie = computed(() => this.app.moduleActif('FACEID') && this.visages.configure() === true);
   private readonly router = inject(Router);
   private readonly stockService = inject(StockService);
   private readonly produitService = inject(ProduitService);
@@ -199,6 +210,22 @@ export class ShellComponent {
       ],
     },
     {
+      id: 'reclamations',
+      libelle: t('Réclamations'),
+      icone: 'bi-chat-square-text',
+      prefixes: ['/reclamations'],
+      groupes: [
+        {
+          titre: t('Réclamations'),
+          domaine: 'gestion',
+          liens: [
+            { libelle: t('Nouvelle réclamation'), description: t('Signaler un problème à l’administrateur'), icone: 'bi-plus-square', lien: '/reclamations', params: { nouvelle: 'oui' } },
+            { libelle: t('Réclamations'), description: t('Suivi et traitement des réclamations'), icone: 'bi-chat-square-text', lien: '/reclamations' },
+          ],
+        },
+      ],
+    },
+    {
       id: 'reporting',
       libelle: t('Power BI'),
       icone: 'bi-bar-chart-line',
@@ -219,11 +246,14 @@ export class ShellComponent {
   readonly lienExact: IsActiveMatchOptions = { paths: 'exact', queryParams: 'exact', fragment: 'ignored', matrixParams: 'ignored' };
 
   /** Administration (administrateur seulement) : dans le menu du profil, pas dans la barre. */
-  readonly liensAdmin: LienMenu[] = [
+  private readonly tousLiensAdmin: LienMenu[] = [
     { libelle: t('Utilisateurs'), description: t('Comptes et rôles'), icone: 'bi-people', lien: '/utilisateurs' },
     { libelle: t('Power BI'), description: t('Tableaux de bord du menu Power BI'), icone: 'bi-bar-chart-line', lien: '/administration/powerbi' },
     { libelle: t('Paramètres de l’application'), description: t('Nom, logo, couleur et devise'), icone: 'bi-sliders', lien: '/administration/application' },
   ];
+
+  /** Liens d'administration des modules actifs (Power BI masqué si le module est désactivé). */
+  readonly liensAdmin = computed(() => this.tousLiensAdmin.filter((l) => this.app.lienActif(l.lien)));
 
   /** Avatar entouré quand la page ouverte vient du menu du profil (profil, utilisateurs, paramètres). */
   readonly profilActif = computed(() => ['/profil', '/utilisateurs', '/administration'].some((p) => this.urlCourante().startsWith(p)));
@@ -244,9 +274,11 @@ export class ShellComponent {
       .map((m) => ({
         ...m,
         groupes: m.groupes
-          .map((g) => ({ ...g, liens: (m.id === 'reporting' ? liensPowerBi : g.liens).filter((l) => admin || !l.admin) }))
+          // Liens des modules désactivés retirés (Paramètres de l'application > Modules)
+          .map((g) => ({ ...g, liens: (m.id === 'reporting' ? liensPowerBi : g.liens).filter((l) => (admin || !l.admin) && this.app.lienActif(l.lien)) }))
           .filter((g) => g.liens.length),
-      }));
+      }))
+      .filter((m) => m.groupes.length);
   });
 
   /** Pages et tâches proposées par la recherche. */
@@ -265,7 +297,7 @@ export class ShellComponent {
       }
     }
     if (this.auth.estAdmin()) {
-      for (const l of this.liensAdmin) {
+      for (const l of this.liensAdmin()) {
         liste.push({ libelle: l.libelle, detail: `${t('Administration')} · ${l.description}`, icone: l.icone, lien: l.lien });
       }
     }
@@ -353,10 +385,20 @@ export class ShellComponent {
   }
 
   constructor() {
+    // Badge Face ID : état du visage de l'utilisateur connecté (module Face ID actif seulement)
+    this.visages.configure.set(null);
+    if (this.app.moduleActif('FACEID')) {
+      this.visages.etat().subscribe({ error: () => this.visages.configure.set(false) });
+    }
+    // Module Stock ou Charges désactivé dans les paramètres : alertes et commission retirées tout de suite
+    effect(() => {
+      if (!this.app.moduleActif('STOCK')) this.alertes.set([]);
+      if (!this.app.moduleActif('CHARGES') || !this.app.moduleActif('VENTES')) this.monSalaire.set(null);
+    });
     this.chargerAlertes();
     // Tableaux Power BI du menu (administrateur seulement)
     effect(() => {
-      if (this.auth.estAdmin()) this.powerBi.rafraichirMenu();
+      if (this.auth.estAdmin() && this.app.moduleActif('POWERBI')) this.powerBi.rafraichirMenu();
     });
     // Factures : recherche au serveur 250 ms après la dernière frappe
     effect(() => {
@@ -471,9 +513,18 @@ export class ShellComponent {
 
   private chargerAlertes(): void {
     if (!this.auth.estConnecte()) return;
-    this.stockService.alertes().subscribe({ next: (l) => this.alertes.set(l), error: () => undefined });
+    // Réclamations : compteur du badge
+    if (this.app.moduleActif('RECLAMATIONS')) this.reclamations.rafraichirCompteurs();
+    // Alertes de stock et commission : seulement si leurs modules sont actifs
+    if (this.app.moduleActif('STOCK')) {
+      this.stockService.alertes().subscribe({ next: (l) => this.alertes.set(l), error: () => undefined });
+    } else {
+      this.alertes.set([]);
+    }
     // Recalculé à chaque page : une vente enregistrée met le montant à jour
-    if (!this.auth.estAdmin()) {
+    if (!this.app.moduleActif('CHARGES') || !this.app.moduleActif('VENTES')) {
+      this.monSalaire.set(null);
+    } else if (!this.auth.estAdmin()) {
       this.chargeService.monSalaire().subscribe({ next: (s) => this.monSalaire.set(s), error: () => undefined });
     }
   }
@@ -502,14 +553,19 @@ export class ShellComponent {
       this.documents.set({ q, ventes, nbVentes, achats, nbAchats });
       this.chargementDocuments.set(false);
     };
-    this.venteService.rechercher({ q, size: 3 }).subscribe({
-      next: (p) => { ventes = p.content; nbVentes = p.totalElements; fin(); },
-      error: () => fin(),
-    });
-    this.achatService.rechercher({ q, size: 3 }).subscribe({
-      next: (p) => { achats = p.content; nbAchats = p.totalElements; fin(); },
-      error: () => fin(),
-    });
+    // Factures des modules désactivés : pas de recherche
+    if (this.app.moduleActif('VENTES')) {
+      this.venteService.rechercher({ q, size: 3 }).subscribe({
+        next: (p) => { ventes = p.content; nbVentes = p.totalElements; fin(); },
+        error: () => fin(),
+      });
+    } else fin();
+    if (this.app.moduleActif('ACHATS')) {
+      this.achatService.rechercher({ q, size: 3 }).subscribe({
+        next: (p) => { achats = p.content; nbAchats = p.totalElements; fin(); },
+        error: () => fin(),
+      });
+    } else fin();
   }
 
   clavierRecherche(e: KeyboardEvent): void {

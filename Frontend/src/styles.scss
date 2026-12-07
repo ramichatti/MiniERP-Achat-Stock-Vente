@@ -1558,3 +1558,200 @@ textarea,
 progress {
   accent-color: var(--bc-accent);
 }
+
+/* ==================================================================
+   Style de l'interface (Paramètres de l'application > Apparence)
+   <html data-design="moderne | epure"> ; sans attribut = Classique.
+   Les composants communs suivent --bc-radius et les ombres ; les cartes
+   propres aux pages (.carte, .tuile, .action…) sont reprises ici.
+   ================================================================== */
+
+/* ---------- Moderne : coins très arrondis, cartes flottantes, boutons en pilule ---------- */
+html[data-design='moderne'] {
+  --bc-radius: 10px;
+  --bc-shadow-4: 0 2px 6px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --bc-shadow-16: 0 10px 30px rgba(15, 23, 42, 0.12);
+  --bc-shadow-64: 0 30px 70px rgba(15, 23, 42, 0.25);
+}
+
+html[data-design='moderne'] body {
+  background:
+    radial-gradient(1100px 520px at 100% -10%, var(--bc-accent-light), transparent 60%),
+    radial-gradient(900px 480px at -10% 110%, var(--bc-accent-soft), transparent 60%),
+    var(--bc-bg);
+  background-attachment: fixed;
+}
+
+html[data-design='moderne'] .bc-page > :where(:not(.bc-head, .print-only)) {
+  border-color: color-mix(in srgb, var(--bc-border) 55%, transparent);
+}
+
+html[data-design='moderne'] .bc-page > :where(.bc-head + *, :not(.bc-head):first-child) {
+  border-start-start-radius: 20px;
+  border-start-end-radius: 20px;
+}
+
+html[data-design='moderne'] .bc-page > :where(:not(.bc-head):last-child) {
+  border-end-end-radius: 20px;
+  border-end-start-radius: 20px;
+  box-shadow: var(--bc-shadow-4);
+}
+
+html[data-design='moderne'] :is(.carte, .tuile, .action, .identite-carte, .part, .kpi) {
+  border-color: transparent !important;
+  border-radius: 20px !important;
+  box-shadow: var(--bc-shadow-4);
+}
+
+html[data-design='moderne'] :is(.tuile, .action):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--bc-shadow-16);
+}
+
+html[data-design='moderne'] .hero {
+  border-radius: 26px !important;
+}
+
+html[data-design='moderne'] :is(.btn, .badge, .stock-pill, .hero-btn) {
+  border-radius: 999px;
+}
+
+html[data-design='moderne'] .btn {
+  padding: 0 20px;
+}
+
+html[data-design='moderne'] :is(.carte-icone, .tuile-icone, .action-icone) {
+  border-radius: 14px !important;
+}
+
+html[data-design='moderne'] .modal {
+  border-radius: 22px;
+}
+
+html[data-design='moderne'] .cmd-search input {
+  border-radius: 999px;
+}
+
+html[data-design='moderne'] .table tbody tr:hover td {
+  background: var(--bc-accent-soft);
+}
+
+/* ---------- Épuré : angles nets, aucun relief, lignes fines, contenu plus dense ---------- */
+html[data-design='epure'] {
+  --bc-radius: 2px;
+  --bc-shadow-4: none;
+  --bc-shadow-16: 0 0 0 1px var(--bc-border);
+  --bc-shadow-64: 0 0 0 1px var(--bc-border-strong), 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+html[data-design='epure'] body {
+  background: var(--bc-surface);
+}
+
+html[data-design='epure'] .bc-page > :where(.bc-head + *, :not(.bc-head):first-child) {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+html[data-design='epure'] .bc-page > :where(:not(.bc-head):last-child) {
+  border-end-end-radius: 0;
+  border-end-start-radius: 0;
+}
+
+html[data-design='epure'] :is(.carte, .tuile, .action, .identite-carte, .part, .kpi, .hero) {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+html[data-design='epure'] :is(.carte-icone, .tuile-icone, .action-icone, .hero-btn) {
+  border-radius: 2px !important;
+}
+
+html[data-design='epure'] :is(.carte, .tuile, .action, .identite-carte, .kpi) {
+  border: 1px solid var(--bc-border) !important;
+}
+
+html[data-design='epure'] :is(.tuile, .action):hover {
+  border-color: var(--bc-text) !important;
+}
+
+html[data-design='epure'] .modal {
+  border-radius: 2px;
+}
+
+html[data-design='epure'] .bc-title h1,
+html[data-design='epure'] .bc-head h1 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[data-design='epure'] .table th {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bc-muted);
+}
+
+html[data-design='epure'] .table td {
+  padding-block: 5px;
+}
+
+html[data-design='epure'] .btn-primary {
+  box-shadow: none;
+}
+
+
+/* ==================================================================
+   Modules désactivés (Paramètres de l'application > Modules) :
+   <html data-sans-ventes …> masque tout élément marqué data-module="VENTES".
+   ================================================================== */
+html[data-sans-ventes] [data-module~='VENTES'],
+html[data-sans-achats] [data-module~='ACHATS'],
+html[data-sans-stock] [data-module~='STOCK'],
+html[data-sans-charges] [data-module~='CHARGES'],
+html[data-sans-powerbi] [data-module~='POWERBI'],
+html[data-sans-faceid] [data-module~='FACEID'],
+html[data-sans-reclamations] [data-module~='RECLAMATIONS'] {
+  display: none !important;
+}
+
+
+/* ==================================================================
+   Style de l'interface appliqué à TOUTE l'application (barre du haut,
+   menu latéral, panneaux, recherche, pastilles, boutons, pages…)
+   ================================================================== */
+
+/* Formes qui restent rondes quel que soit le style : photos, caméra Face ID,
+   chargements, points de statut, compteurs, interrupteurs, logos animés. */
+$ronds: 'dc-avatar, dc-avatar *, .avatar, .ab-avatar, .profil-avatar, .avatar-xl, .photo-bouton, .sb-user-avatar, .employe-avatar, .expediteur-avatar, .compte-avatar, .cercle, .cercle *, .masque, .coche i, .fleche i, .sceau, .ab-avatar-verifie, [class*="spinner"], .roue, .rond-chargement, .tm-chargement, [class*="point"], [class*="statut"], .pouls, .section-etat, .teinte-rond, .hero-logo, .hero-badge, .hero-onde, .hero-orbite, .marque-logo, .marque-onde, .marque-orbite, [class*="bulle"], .apercu-hero-logo, .interrupteur-piste, .piste, .pouce, .etapes li span, .rang, .marge i, .ab-badge, .nb-badge, .tm-effacer, .anneau, .anneau *';
+
+/* Épuré : angles nets partout */
+html[data-design='epure'] *:not(:is(#{$ronds})) {
+  border-radius: 2px !important;
+}
+
+/* Épuré : pas de relief sur les panneaux et menus déroulants */
+html[data-design='epure'] :is(.ab-panel, .nb-dropdown, .ab-search, .sb-item.actif, .sb-item.actif .sb-icone, .sb-section.active .sb-icone, .toast, .cmd-dropdown) {
+  box-shadow: none !important;
+}
+
+html[data-design='epure'] :is(.ab-panel, .nb-dropdown, .cmd-dropdown) {
+  border: 1px solid var(--bc-border-strong) !important;
+}
+
+/* Moderne : formes douces partout (barre du haut, menu latéral, panneaux, champs) */
+html[data-design='moderne'] :is(.sb-item, .sb-lien, .sb-icone, .nb-item, .ab-btn, .cmd, .views button, .segment-choix button) {
+  border-radius: 12px !important;
+}
+
+html[data-design='moderne'] :is(.ab-panel, .nb-dropdown, .cmd-dropdown, .toast) {
+  border-radius: 18px !important;
+}
+
+html[data-design='moderne'] :is(.input, input.input, select.input, textarea.input, .cell-input) {
+  border-radius: 10px !important;
+}
+
+html[data-design='moderne'] :is(.ab-search, .cmd-search input, .ab-gain, .sb-gain, .pastille, kbd) {
+  border-radius: 999px !important;
+}

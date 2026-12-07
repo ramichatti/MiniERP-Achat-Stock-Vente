@@ -9,7 +9,7 @@
     </header>
 
     <section class="tuiles">
-      <a class="tuile vente" routerLink="/ventes" [queryParams]="{ periode: '30j' }">
+      <a class="tuile vente" data-module="VENTES" routerLink="/ventes" [queryParams]="{ periode: '30j' }">
         <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-graph-up-arrow"></i></span>{{ 'Ventes du mois' | t }}</span>
         <span class="tuile-valeur">{{ dt(d.chiffreAffairesMois) }} <small>{{ symbole }}</small></span>
         <span class="tuile-detail">
@@ -24,27 +24,27 @@
         <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile achat" routerLink="/achats" [queryParams]="{ periode: 'mois' }">
+      <a class="tuile achat" data-module="ACHATS" routerLink="/achats" [queryParams]="{ periode: 'mois' }">
         <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-bag"></i></span>{{ 'Achats du mois' | t }}</span>
         <span class="tuile-valeur">{{ dt(d.achatsMois) }} <small>{{ symbole }}</small></span>
         <span class="tuile-detail">{{ '{n} facture(s)' | t: { n: d.nombreAchatsMois } }} · {{ '+{n} pièces' | t: { n: d.entreesMois } }}</span>
         <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <div class="tuile" [class.catalogue]="gainMois() >= 0" [class.alerte]="gainMois() < 0" [title]="'Gain net = ventes − achats' | t">
+      <div class="tuile" data-module="VENTES ACHATS" [class.catalogue]="gainMois() >= 0" [class.alerte]="gainMois() < 0" [title]="'Gain net = ventes − achats' | t">
         <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-wallet2"></i></span>{{ 'Gain net du mois' | t }}</span>
         <span class="tuile-valeur" [class.baisse]="gainMois() < 0" [class.hausse]="gainMois() > 0">{{ signe(gainMois()) }} <small>{{ symbole }}</small></span>
         <span class="tuile-detail">{{ 'Ventes − Achats' | t }}</span>
       </div>
 
-      <a class="tuile vente" routerLink="/ventes" [queryParams]="{ periode: 'jour' }">
+      <a class="tuile vente" data-module="VENTES" routerLink="/ventes" [queryParams]="{ periode: 'jour' }">
         <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-calendar-check"></i></span>{{ 'Ventes du jour' | t }}</span>
         <span class="tuile-valeur">{{ d.ventesJour }} <small>{{ 'vente(s)' | t }}</small></span>
         <span class="tuile-detail">{{ d.chiffreAffairesJour | tnd }}</span>
         <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile gestion" routerLink="/charges">
+      <a class="tuile gestion" data-module="CHARGES" routerLink="/charges">
         <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-cash-coin"></i></span>{{ 'Charges du mois' | t }}</span>
         @if (chargesMois(); as c) {
           <span class="tuile-valeur">{{ dt(c.total) }} <small>{{ symbole }}</small></span>
@@ -56,21 +56,21 @@
         <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile stock" routerLink="/stock/mouvements" [queryParams]="{ type: 'SORTIE_CASSE' }">
+      <a class="tuile stock" data-module="STOCK" routerLink="/stock/mouvements" [queryParams]="{ type: 'SORTIE_CASSE' }">
         <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-exclamation-triangle"></i></span>{{ 'Casses du mois' | t }}</span>
         <span class="tuile-valeur">{{ piecesCassees() }} <small>{{ 'pièce(s)' | t }}</small></span>
         <span class="tuile-detail">{{ '{n} déclaration(s)' | t: { n: casses().length } }}</span>
         <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile catalogue" routerLink="/stock">
+      <a class="tuile catalogue" data-module="STOCK" routerLink="/stock">
         <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-box-seam"></i></span>{{ 'Valeur du stock' | t }}</span>
         <span class="tuile-valeur">{{ dt(d.valeurStock) }} <small>{{ symbole }}</small></span>
         <span class="tuile-detail">{{ '{n} articles' | t: { n: d.produitsActifs } }}</span>
         <i class="bi bi-arrow-right tuile-fleche"></i>
       </a>
 
-      <a class="tuile" [class.alerte]="d.produitsEnRupture > 0" [class.catalogue]="!d.produitsEnRupture" routerLink="/stock" [queryParams]="{ vue: 'rupture' }">
+      <a class="tuile" data-module="STOCK" [class.alerte]="d.produitsEnRupture > 0" [class.catalogue]="!d.produitsEnRupture" routerLink="/stock" [queryParams]="{ vue: 'rupture' }">
         <span class="tuile-tete"><span class="tuile-icone"><i class="bi bi-cart-x"></i></span>{{ 'Articles en rupture' | t }}</span>
         <span class="tuile-valeur" [class.baisse]="d.produitsEnRupture > 0">{{ d.produitsEnRupture }}</span>
         <span class="tuile-detail">{{ (d.produitsEnRupture ? 'Stock à 0 : à racheter' : 'aucune rupture') | t }}</span>
@@ -85,7 +85,7 @@
     </header>
 
     <div class="grille g-2-1">
-      <section class="carte vente">
+      <section class="carte vente" data-module="VENTES">
         <header class="carte-tete">
           <div class="carte-titre">
             <span class="carte-icone"><i class="bi bi-bar-chart-line"></i></span>
@@ -99,7 +99,7 @@
         <div class="chart"><canvas #chartCa></canvas></div>
       </section>
 
-      <section class="carte gestion">
+      <section class="carte gestion" data-module="VENTES">
         <header class="carte-tete">
           <div class="carte-titre">
             <span class="carte-icone"><i class="bi bi-calculator"></i></span>
@@ -140,7 +140,7 @@
 
     <!-- ================= Ventes par employé ================= -->
     @let ve = ventesEmployes();
-    <section class="carte vente employes">
+    <section class="carte vente employes" data-module="VENTES">
       <header class="carte-tete">
         <div class="carte-titre">
           <span class="carte-icone"><i class="bi bi-people"></i></span>
@@ -169,7 +169,7 @@
             <tr>
               <td class="ellipsis">
                 <span class="employe">
-                  <dc-avatar class="avatar" [class.premier]="i === 0" [utilisateurId]="e.utilisateurId" [photoVersion]="e.photoVersion" [nom]="e.nom ?? ''" [taille]="32" />
+                  <dc-avatar [badgeFaceId]="true" class="avatar" [class.premier]="i === 0" [utilisateurId]="e.utilisateurId" [photoVersion]="e.photoVersion" [nom]="e.nom ?? ''" [taille]="32" />
                   <span class="employe-nom">
                     <strong>{{ e.nom }}</strong>
                   </span>
@@ -200,7 +200,7 @@
     </header>
 
     <div class="grille g-2">
-      <section class="carte vente">
+      <section class="carte vente" data-module="VENTES">
         <header class="carte-tete">
           <div class="carte-titre">
             <span class="carte-icone"><i class="bi bi-receipt"></i></span>
@@ -224,7 +224,7 @@
         </table>
       </section>
 
-      <section class="carte achat">
+      <section class="carte achat" data-module="ACHATS">
         <header class="carte-tete">
           <div class="carte-titre">
             <span class="carte-icone"><i class="bi bi-receipt-cutoff"></i></span>
@@ -248,7 +248,7 @@
         </table>
       </section>
 
-      <section class="carte catalogue">
+      <section class="carte catalogue" data-module="VENTES">
         <header class="carte-tete">
           <div class="carte-titre">
             <span class="carte-icone"><i class="bi bi-trophy"></i></span>
@@ -271,7 +271,7 @@
         </table>
       </section>
 
-      <section class="carte" [class.alerte]="d.alertesStock.length" [class.catalogue]="!d.alertesStock.length">
+      <section class="carte" data-module="STOCK" [class.alerte]="d.alertesStock.length" [class.catalogue]="!d.alertesStock.length">
         <header class="carte-tete">
           <div class="carte-titre">
             <span class="carte-icone"><i class="bi bi-cart-x"></i></span>
@@ -286,7 +286,7 @@
                 <td class="ellipsis"><a routerLink="/produits" [queryParams]="{ q: p.sku }">{{ p.designation }}</a></td>
                 <td class="muted ellipsis secondaire">{{ p.fournisseurNom ?? '—' }}</td>
                 <td class="num">
-                  <a class="acheter" routerLink="/achats/nouveau" [queryParams]="p.fournisseurId ? { fournisseur: p.fournisseurId } : {}"><i class="bi bi-bag-plus"></i> {{ 'Acheter' | t }}</a>
+                  <a class="acheter" data-module="ACHATS" routerLink="/achats/nouveau" [queryParams]="p.fournisseurId ? { fournisseur: p.fournisseurId } : {}"><i class="bi bi-bag-plus"></i> {{ 'Acheter' | t }}</a>
                 </td>
               </tr>
             } @empty {
@@ -296,7 +296,7 @@
         </table>
       </section>
 
-      <section class="carte gestion">
+      <section class="carte gestion" data-module="CHARGES">
         <header class="carte-tete">
           <div class="carte-titre">
             <span class="carte-icone"><i class="bi bi-cash-coin"></i></span>
@@ -331,7 +331,7 @@
         </table>
       </section>
 
-      <section class="carte stock">
+      <section class="carte stock" data-module="STOCK">
         <header class="carte-tete">
           <div class="carte-titre">
             <span class="carte-icone"><i class="bi bi-exclamation-triangle"></i></span>

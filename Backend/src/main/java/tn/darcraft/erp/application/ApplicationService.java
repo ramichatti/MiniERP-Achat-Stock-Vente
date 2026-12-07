@@ -40,9 +40,34 @@ public class ApplicationService {
     public static final String NAVIGATION_PAR_DEFAUT = "GAUCHE";
     public static final String POLICE_PAR_DEFAUT = "SEGOE";
     public static final String ICONES_PAR_DEFAUT = "CONTOUR";
+    public static final String DESIGN_PAR_DEFAUT = "CLASSIQUE";
 
     private final ParametreApplicationRepository repository;
     private final SocieteProperties societe;
+
+    /** Modules désactivés, gardés en mémoire : lus à chaque requête par ModuleInterceptor. */
+    private volatile java.util.Set<String> modulesInactifs;
+
+    // Appelé à chaque requête : pas de transaction quand la liste est déjà en mémoire
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS)
+    public boolean moduleActif(String module) {
+        java.util.Set<String> inactifs = modulesInactifs;
+        if (inactifs == null) {
+            inactifs = java.util.Set.copyOf(Modules.lire(parametres().getModulesInactifs()));
+            modulesInactifs = inactifs;
+        }
+        return !inactifs.contains(module);
+    }
+
+    /** Active ou désactive les modules (Paramètres de l'application > Modules). */
+    public ApplicationResponse changerModules(java.util.List<String> inactifs) {
+        ParametreApplication p = parametres();
+        java.util.List<String> propres = Modules.valider(inactifs);
+        p.setModulesInactifs(propres.isEmpty() ? null : String.join(",", propres));
+        ApplicationResponse r = versReponse(repository.saveAndFlush(p));
+        modulesInactifs = java.util.Set.copyOf(propres);
+        return r;
+    }
 
     public ApplicationResponse lire() {
         return versReponse(parametres());
@@ -65,6 +90,8 @@ public class ApplicationService {
         p.setPolice(police == null ? POLICE_PAR_DEFAUT : police);
         String icones = Textes.normaliser(request.icones());
         p.setIcones(icones == null ? ICONES_PAR_DEFAUT : icones);
+        String design = Textes.normaliser(request.design());
+        p.setDesign(design == null ? DESIGN_PAR_DEFAUT : design);
         return versReponse(repository.saveAndFlush(p));
     }
 
@@ -136,8 +163,9 @@ public class ApplicationService {
         String navigation = p.getNavigation() == null ? NAVIGATION_PAR_DEFAUT : p.getNavigation();
         String police = p.getPolice() == null ? POLICE_PAR_DEFAUT : p.getPolice();
         String icones = p.getIcones() == null ? ICONES_PAR_DEFAUT : p.getIcones();
+        String design = p.getDesign() == null ? DESIGN_PAR_DEFAUT : p.getDesign();
         return new ApplicationResponse(p.getNom(), p.getSlogan(), p.getLogo() != null, version, devise, couleur,
-                navigation, police, icones);
+                navigation, police, icones, design, Modules.lire(p.getModulesInactifs()));
     }
 
     private static String majuscules(String texte) {

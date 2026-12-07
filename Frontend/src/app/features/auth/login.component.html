@@ -85,6 +85,19 @@
           }
         </button>
       </div>
+
+      <!-- Connexion sans mot de passe par la caméra (module Face ID des paramètres de l'application) -->
+      @if (app.moduleActif('FACEID')) {
+        <div class="separateur"><span>{{ 'ou' | t }}</span></div>
+        <button class="faceid" type="button" (click)="erreur.set(null); cameraOuverte.set(true)" [disabled]="chargement()">
+          <i class="bi bi-person-bounding-box" aria-hidden="true"></i>
+          {{ 'Se connecter avec Face ID' | t }}
+        </button>
+        <p class="faceid-aide">
+          {{ 'À activer d’abord dans Mon profil.' | t }}
+        </p>
+        <dc-faceid-camera [ouvert]="cameraOuverte()" mode="connexion" (reconnu)="connecterVisage($event)" (annule)="cameraOuverte.set(false)" />
+      }
     </form>
   </main>
 

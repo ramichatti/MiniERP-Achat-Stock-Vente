@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { MouvementStock, Page, TypeMouvement } from '../../core/models';
 import { TYPES_MOUVEMENT } from '../../core/referentiels';
 import { StockService } from '../../core/services/api.services';
+import { ApplicationService } from '../../core/services/application.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { debounce } from '../../core/utils';
@@ -21,6 +22,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 })
 export class MouvementsComponent implements OnInit {
   private readonly service = inject(StockService);
+  readonly app = inject(ApplicationService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
 

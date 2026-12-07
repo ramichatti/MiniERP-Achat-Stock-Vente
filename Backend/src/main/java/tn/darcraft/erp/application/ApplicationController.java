@@ -64,6 +64,17 @@ public class ApplicationController {
         return service.modifier(request);
     }
 
+    /** Modules désactivés : { "modulesInactifs": ["ACHATS", "CHARGES"] }. */
+    @PutMapping("/modules")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ConfirmationAdmin
+    public ApplicationResponse changerModules(@RequestBody ModulesRequest request) {
+        return service.changerModules(request.modulesInactifs());
+    }
+
+    public record ModulesRequest(java.util.List<String> modulesInactifs) {
+    }
+
     @PostMapping(path = "/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN')")
     @ConfirmationAdmin

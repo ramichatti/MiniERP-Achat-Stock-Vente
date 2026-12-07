@@ -295,6 +295,10 @@ export interface ApplicationConfig {
   police: string;
   /** Style des icônes : CONTOUR (par défaut) ou PLEIN. */
   icones: string;
+  /** Style de l'interface : CLASSIQUE (par défaut), MODERNE ou EPURE. */
+  design: string;
+  /** Modules désactivés (ACHATS, VENTES, STOCK, POWERBI, CHARGES). */
+  modulesInactifs: string[];
 }
 
 /** Compte d'envoi des emails (code « mot de passe oublié ») : le mot de passe n'est jamais renvoyé. */
@@ -324,6 +328,7 @@ export interface ApplicationRequest {
   navigation: Navigation;
   police: string;
   icones: string;
+  design: string;
 }
 
 // ---------- Tableau de bord & paramètres ----------
@@ -470,4 +475,41 @@ export interface RapportPowerBiRequest {
   description: string | null;
   lien: string;
   actif?: boolean;
+}
+
+// ---------------------------------------------------------------- Réclamations
+export type StatutReclamation = 'OUVERTE' | 'EN_COURS' | 'RESOLUE' | 'REJETEE';
+export type CategorieReclamation = 'STOCK' | 'VENTE' | 'MATERIEL' | 'PAIE' | 'HORAIRES' | 'AUTRE';
+export type PrioriteReclamation = 'BASSE' | 'NORMALE' | 'HAUTE' | 'URGENTE';
+
+export interface Reclamation {
+  id: number;
+  numero: string;
+  objet: string;
+  description: string;
+  categorie: CategorieReclamation;
+  priorite: PrioriteReclamation;
+  statut: StatutReclamation;
+  auteurId: number;
+  auteur: string;
+  auteurPhotoVersion: number | null;
+  traitePar: string | null;
+  reponse: string | null;
+  createdAt: string;
+  datePriseEnCharge: string | null;
+  dateCloture: string | null;
+}
+
+export interface ReclamationRequest {
+  objet: string;
+  description: string;
+  categorie: CategorieReclamation;
+  priorite: PrioriteReclamation;
+}
+
+export interface CompteursReclamations {
+  ouvertes: number;
+  enCours: number;
+  resolues: number;
+  rejetees: number;
 }

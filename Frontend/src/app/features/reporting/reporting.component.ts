@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { RapportPowerBi } from '../../core/models';
 import { PowerBiService } from '../../core/services/powerbi.service';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { PowerBiExempleComponent } from './powerbi-exemple.component';
 
 /**
  * Power BI > un tableau de bord ajouté dans Administration > Gestion Power BI.
@@ -12,7 +13,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
  */
 @Component({
   selector: 'dc-reporting',
-  imports: [TPipe, RouterLink],
+  imports: [TPipe, RouterLink, PowerBiExempleComponent],
   template: `
     <div class="bc-page">
       <div class="bc-head">
@@ -26,7 +27,9 @@ import { TPipe } from '../../core/i18n/t.pipe';
       @if (rapport(); as r) {
         <div class="cmdbar">
           <div class="cmd-groupe">
-            <a class="cmd" [href]="r.lien" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> {{ 'Ouvrir dans Power BI Service' | t }}</a>
+            @if (!exemple()) {
+              <a class="cmd" [href]="r.lien" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> {{ 'Ouvrir dans Power BI Service' | t }}</a>
+            }
             <button class="cmd" type="button" (click)="pleinEcran()"><i class="bi bi-arrows-fullscreen"></i> {{ 'Plein écran' | t }}</button>
             <button class="cmd" type="button" (click)="recharger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
             <span class="cmd-sep"></span>
@@ -38,7 +41,10 @@ import { TPipe } from '../../core/i18n/t.pipe';
       @if (chargement()) { <div class="loading-bar"></div> }
 
       <div class="powerbi">
-        @if (url(); as u) {
+        @if (exemple()) {
+          <!-- Tableau d'exemple intégré (lien exemple:ventes) -->
+          @if (afficheExemple()) { <dc-powerbi-exemple /> }
+        } @else if (url(); as u) {
           <iframe #cadre [src]="u" [title]="rapport()?.nom ?? 'Power BI'" allowfullscreen></iframe>
         } @else if (!chargement()) {
           <div class="vide">
@@ -51,12 +57,10 @@ import { TPipe } from '../../core/i18n/t.pipe';
     </div>
   `,
   styles: `
+    /* Le rapport fait partie de la carte de la page (bordures et coins donnés par .bc-page) */
     .powerbi {
-      margin: 0 var(--bc-page-x, 24px) 24px;
-      height: calc(100vh - 230px);
-      min-height: 420px;
-      border: 1px solid var(--bc-border);
-      border-radius: 10px;
+      height: calc(100vh - 210px);
+      min-height: 440px;
       overflow: hidden;
       background: var(--bc-surface);
     }
@@ -78,6 +82,9 @@ export class ReportingComponent {
   readonly rapport = signal<RapportPowerBi | null>(null);
   readonly url = signal<SafeResourceUrl | null>(null);
   readonly chargement = signal(true);
+  /** Tableau d'exemple intégré : rapport dessiné avec les données de l'application. */
+  readonly exemple = signal(false);
+  readonly afficheExemple = signal(true);
 
   constructor() {
     effect(() => this.charger(Number(this.id())));
@@ -90,8 +97,9 @@ export class ReportingComponent {
     this.service.lire(id).subscribe({
       next: (r) => {
         this.rapport.set(r);
+        this.exemple.set(r.lien === 'exemple:ventes');
         // Lien saisi par l'administrateur, toujours en https (contrôlé par le serveur)
-        this.url.set(this.sanitizer.bypassSecurityTrustResourceUrl(r.lien));
+        if (!this.exemple()) this.url.set(this.sanitizer.bypassSecurityTrustResourceUrl(r.lien));
         this.chargement.set(false);
       },
       error: () => this.chargement.set(false),
@@ -101,12 +109,18 @@ export class ReportingComponent {
   recharger(): void {
     const r = this.rapport();
     if (!r) return;
+    if (this.exemple()) {
+      // Recrée le rapport d'exemple : données relues
+      this.afficheExemple.set(false);
+      setTimeout(() => this.afficheExemple.set(true));
+      return;
+    }
     // Nouvelle URL (même lien) : le cadre recharge le rapport
     this.url.set(null);
     setTimeout(() => this.url.set(this.sanitizer.bypassSecurityTrustResourceUrl(r.lien)));
   }
 
   pleinEcran(): void {
-    document.querySelector<HTMLIFrameElement>('.powerbi iframe')?.requestFullscreen?.();
+    document.querySelector<HTMLElement>('.powerbi iframe, .powerbi dc-powerbi-exemple')?.requestFullscreen?.();
   }
 }

@@ -5,6 +5,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApplicationService } from '../../core/services/application.service';
 import { AuthService } from '../../core/services/auth.service';
+import { VisageService } from '../../core/services/visage.service';
+import { FaceIdCameraComponent } from '../../shared/faceid-camera.component';
 import { ToastService } from '../../core/services/toast.service';
 import { t } from '../../core/i18n/i18n';
 import { LangueComponent } from '../../shared/langue.component';
@@ -14,7 +16,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-login',
-  imports: [TPipe, ReactiveFormsModule, RouterLink, LogoComponent, LangueComponent, ThemeComponent],
+  imports: [TPipe, ReactiveFormsModule, RouterLink, LogoComponent, LangueComponent, ThemeComponent, FaceIdCameraComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -25,6 +27,9 @@ export class LoginComponent {
   readonly app = inject(ApplicationService);
 
   readonly chargement = signal(false);
+  /** Face ID par caméra : visage reconnu par le serveur après un clignement d'yeux. */
+  private readonly visages = inject(VisageService);
+  readonly cameraOuverte = signal(false);
   readonly erreur = signal<string | null>(null);
   readonly afficherMotDePasse = signal(false);
   readonly majuscules = signal(false);
@@ -39,6 +44,12 @@ export class LoginComponent {
   constructor() {
     // Le message d'erreur disparaît dès que l'utilisateur corrige sa saisie
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.erreur.set(null));
+    // Face ID : modèles chargés et préparés en arrière-plan, pour une connexion immédiate au clic
+    if (this.app.moduleActif('FACEID') && typeof navigator !== 'undefined' && !!navigator.mediaDevices) {
+      const lancer = () => void this.visages.prechauffer();
+      if ('requestIdleCallback' in window) requestIdleCallback(lancer, { timeout: 1500 });
+      else setTimeout(lancer, 500);
+    }
   }
 
   /**
@@ -85,4 +96,25 @@ export class LoginComponent {
       },
     });
   }
+
+  /** Signature du visage reçue de la caméra : le serveur cherche le compte correspondant. */
+  connecterVisage(signatures: number[][]): void {
+    this.erreur.set(null);
+    this.visages.connecter(signatures).subscribe({
+      next: (r) => {
+        this.cameraOuverte.set(false);
+        this.toast.success(t('Bienvenue, {prenom} !', { prenom: r.utilisateur.prenom }));
+        this.router.navigate([this.auth.accueil()]);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.cameraOuverte.set(false);
+        this.erreur.set(
+          e.status === 0
+            ? t('Serveur injoignable : démarrez le backend Spring Boot (port 8080).')
+            : (e.error?.message ?? t('Connexion impossible')),
+        );
+      },
+    });
+  }
+
 }

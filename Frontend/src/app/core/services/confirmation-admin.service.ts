@@ -78,6 +78,24 @@ export class ConfirmationAdminService {
       );
   }
 
+  /** Même confirmation, par Face ID : le serveur compare avec le visage enregistré de l'administrateur. */
+  confirmerParVisage(signatures: number[][]): Observable<void> {
+    return this.http
+      .post<{ jeton: string; expiration: string }>(
+        `${environment.apiUrl}/auth/visage/confirmation`,
+        { signatures },
+        { context: new HttpContext().set(SANS_NOTIFICATION, true) },
+      )
+      .pipe(
+        tap((r) => {
+          const moi = this.auth.utilisateur();
+          if (moi) ecrire({ jeton: r.jeton, expiration: r.expiration, uid: moi.id });
+          this.terminer(true);
+        }),
+        map(() => undefined),
+      );
+  }
+
   annuler(): void {
     this.terminer(false);
   }

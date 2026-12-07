@@ -108,3 +108,26 @@ export function appliquerIcones(style: string | null | undefined): void {
   if (plein) preparerIcones();
   document.documentElement.classList.toggle('icones-pleines', plein);
 }
+
+/** Style de l'interface, pour toutes les pages (règles dans styles.scss). */
+export type StyleDesign = 'CLASSIQUE' | 'MODERNE' | 'EPURE';
+export const DESIGN_PAR_DEFAUT: StyleDesign = 'CLASSIQUE';
+
+export interface ChoixDesign {
+  code: StyleDesign;
+  libelle: string;
+  description: string;
+}
+
+export const DESIGNS: ChoixDesign[] = [
+  { code: 'CLASSIQUE', libelle: 'Classique', description: 'Sobre et professionnel, style logiciel de gestion' },
+  { code: 'MODERNE', libelle: 'Moderne', description: 'Coins arrondis, cartes flottantes, boutons en pilule' },
+  { code: 'EPURE', libelle: 'Épuré', description: 'Angles nets, sans ombres, lignes fines et dense' },
+];
+
+/** Pose <html data-design="moderne | epure"> (rien pour Classique). */
+export function appliquerDesign(design: string | null | undefined): void {
+  const racine = document.documentElement;
+  if (design === 'MODERNE' || design === 'EPURE') racine.setAttribute('data-design', design.toLowerCase());
+  else racine.removeAttribute('data-design');
+}

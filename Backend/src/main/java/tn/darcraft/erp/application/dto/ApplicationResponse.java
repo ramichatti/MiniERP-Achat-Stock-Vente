@@ -9,5 +9,8 @@ package tn.darcraft.erp.application.dto;
  * police : police du texte (SEGOE par défaut) ; icones : style des icônes, CONTOUR (par défaut) ou PLEIN.
  */
 public record ApplicationResponse(String nom, String slogan, boolean logoPersonnalise, long version, String devise,
-        String couleur, String navigation, String police, String icones) {
+        String couleur, String navigation, String police, String icones,
+        String design,
+        /* Modules désactivés par l'administrateur (menus, pages et API masqués). */
+        java.util.List<String> modulesInactifs) {
 }

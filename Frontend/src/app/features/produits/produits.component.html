@@ -19,9 +19,9 @@
         </button>
         <span class="cmd-sep"></span>
       }
-      <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
+      <button class="cmd" data-module="STOCK" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
       @if (auth.estAdmin()) {
-        <a class="cmd" routerLink="/achats/nouveau"><i class="bi bi-cart-plus"></i> {{ 'Réapprovisionner' | t }}</a>
+        <a class="cmd" data-module="ACHATS" routerLink="/achats/nouveau"><i class="bi bi-cart-plus"></i> {{ 'Réapprovisionner' | t }}</a>
       }
       <a class="cmd" routerLink="/categories"><i class="bi bi-tags"></i> {{ 'Catégories' | t }}</a>
       <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
@@ -76,8 +76,11 @@
                 <td class="text-muted desc-courte" [title]="p.description ?? ''">{{ p.description ?? '' }}</td>
                 <td class="text-muted">{{ p.categorieNom }}@if (p.sousCategorieNom) { <span class="sous-cat"> › {{ p.sousCategorieNom }}</span> }</td>
                 <td>
-                  @if (p.fournisseurId) {
+                  @if (p.fournisseurId && appModules.moduleActif('ACHATS')) {
                     <a routerLink="/fournisseurs" [queryParams]="{ q: p.fournisseurNom }" (click)="$event.stopPropagation()">{{ p.fournisseurNom }}</a>
+                  } @else if (p.fournisseurId) {
+                    <!-- Module Achats désactivé : nom sans lien -->
+                    {{ p.fournisseurNom }}
                   } @else { <span class="text-muted">—</span> }
                 </td>
                 <td class="text-muted">{{ p.couleur ?? '' }}</td>

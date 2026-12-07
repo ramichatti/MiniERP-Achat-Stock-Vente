@@ -12,6 +12,9 @@ import { LangueComponent } from '../../shared/langue.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { PhotoEditeurComponent } from '../../shared/photo-editeur.component';
 import { PhotoService } from '../../core/services/photo.service';
+import { EtatVisage, VisageService } from '../../core/services/visage.service';
+import { FaceIdCameraComponent } from '../../shared/faceid-camera.component';
+import { ConfirmService } from '../../core/services/confirm.service';
 
 function identiques(groupe: AbstractControl): ValidationErrors | null {
   const a = groupe.get('nouveau')?.value;
@@ -49,7 +52,7 @@ const ACCES: Record<'ADMIN' | 'EMPLOYE', { libelle: string; icone: string }[]> =
  */
 @Component({
   selector: 'dc-profil',
-  imports: [TPipe, ReactiveFormsModule, DatePipe, NgTemplateOutlet, RouterLink, LangueComponent, AvatarComponent, PhotoEditeurComponent],
+  imports: [TPipe, ReactiveFormsModule, DatePipe, NgTemplateOutlet, RouterLink, LangueComponent, AvatarComponent, PhotoEditeurComponent, FaceIdCameraComponent],
   host: { '(document:click)': 'menuPhoto.set(false)' },
   templateUrl: './profil.component.html',
   styleUrl: './profil.component.scss',
@@ -65,6 +68,52 @@ export class ProfilComponent {
   readonly fichierPhoto = signal<File | null>(null);
   readonly envoiPhoto = signal(false);
   readonly menuPhoto = signal(false);
+
+  private readonly confirm = inject(ConfirmService);
+
+  // Face ID par caméra
+  private readonly visages = inject(VisageService);
+  readonly visageEtat = signal<EtatVisage | null>(null);
+  readonly cameraOuverte = signal(false);
+  readonly enregistrementVisage = signal(false);
+
+  constructor() {
+    // Module Face ID désactivé dans les paramètres : carte masquée, rien à charger
+    if (this.app.moduleActif('FACEID')) {
+      this.visages.etat().subscribe({ next: (e) => this.visageEtat.set(e), error: () => undefined });
+    }
+  }
+
+  enregistrerVisage(signatures: number[][]): void {
+    this.enregistrementVisage.set(true);
+    this.visages.enregistrer(signatures).subscribe({
+      next: (e) => {
+        this.visageEtat.set(e);
+        this.enregistrementVisage.set(false);
+        this.toast.success(t('Face ID est activé : vous pouvez vous connecter en regardant la caméra'));
+        // Laisse voir la coche verte un instant
+        setTimeout(() => this.cameraOuverte.set(false), 1200);
+      },
+      error: () => {
+        this.enregistrementVisage.set(false);
+        this.cameraOuverte.set(false);
+      },
+    });
+  }
+
+  async supprimerVisage(): Promise<void> {
+    const ok = await this.confirm.confirmer({
+      titre: t('Désactiver Face ID'),
+      message: t('Votre visage enregistré sera supprimé. Vous vous connecterez avec votre mot de passe.'),
+      libelleConfirmer: t('Désactiver'),
+      danger: true,
+    });
+    if (!ok) return;
+    this.visages.supprimer().subscribe(() => {
+      this.visageEtat.set({ configure: false, prises: 0, date: null });
+      this.toast.success(t('Face ID désactivé'));
+    });
+  }
   /** Champs mot de passe affichés en clair (œil de chaque champ). */
   private readonly visibles = signal<ReadonlySet<ChampMdp>>(new Set());
 
@@ -168,4 +217,7 @@ export class ProfilComponent {
     this.menuPhoto.set(false);
     this.photos.supprimer().subscribe(() => this.toast.success(t('Photo de profil retirée')));
   }
+
+
+
 }

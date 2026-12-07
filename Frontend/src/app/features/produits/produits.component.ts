@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { ApplicationService } from '../../core/services/application.service';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -38,6 +39,7 @@ export class ProduitsComponent {
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
+  readonly appModules = inject(ApplicationService);
 
   /** Paramètres d'URL : ?q=REF, ?categorie=ID, ?nouveau=1 */
   readonly qParam = input<string | undefined>(undefined, { alias: 'q' });
@@ -89,7 +91,8 @@ export class ProduitsComponent {
       const sous = this.form.controls.sousCategorieId;
       if (sous.value !== null && !this.sousCategoriesDe(id).some((x) => x.id === sous.value)) sous.setValue(null);
     });
-    this.fournisseurService.lister(true).subscribe((l) => this.fournisseurs.set(l));
+    // Fournisseurs : module Achats
+    if (this.appModules.moduleActif('ACHATS')) this.fournisseurService.lister(true).subscribe((l) => this.fournisseurs.set(l));
     // Réagit aux paramètres d'URL (liens du Role Center, de la recherche, des catégories…)
     effect(() => {
       const q = this.qParam() ?? '';

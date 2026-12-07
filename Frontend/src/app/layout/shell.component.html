@@ -25,6 +25,7 @@
             <i class="bi nb-ico" [class]="'bi nb-ico ' + m.icone"></i>
             {{ m.libelle }}
             @if (m.id === 'stock' && alertes().length) { <span class="nb-badge" [title]="'À commander' | t">{{ alertes().length }}</span> }
+            @if (m.id === 'reclamations' && badgeReclamations()) { <span class="nb-badge" [title]="'Réclamations' | t">{{ badgeReclamations() }}</span> }
             <i class="bi bi-chevron-down nb-chevron"></i>
           </button>
           @if (menuOuvert() === m.id) {
@@ -40,7 +41,7 @@
                         <span class="nb-lien">{{ l.libelle }}</span>
                         <small>{{ l.description }}</small>
                       </span>
-                      @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
+                      @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> } @if (l.lien === '/reclamations' && !l.params && badgeReclamations()) { <span class="nb-badge">{{ badgeReclamations() }}</span> }
                     </a>
                   }
                 </div>
@@ -49,7 +50,7 @@
           }
         </div>
         @if (m.id === 'stock') {
-          @if (auth.estAdmin()) {
+          @if (auth.estAdmin() && app.moduleActif('CHARGES')) {
             <!-- Salaires des employés (commission) et charges : électricité, internet, eau -->
             <a class="nb-item" routerLink="/charges" routerLinkActive="actif"><i class="bi bi-cash-coin nb-ico"></i>{{ 'Charges' | t }}</a>
           }
@@ -128,8 +129,8 @@
     @if (auth.utilisateur(); as u) {
       <!-- Souris : le menu du profil s'ouvre au survol de l'avatar et se ferme quand on s'en éloigne -->
       <div class="ab-item" (mouseenter)="survolPanneau('profil', true)" (mouseleave)="survolPanneau('profil', false)">
-        <button class="ab-avatar" [class.actif]="profilActif()" (click)="basculerPanneau('profil')" [title]="u.nomComplet"
-          aria-haspopup="menu" [attr.aria-expanded]="panneau() === 'profil'"><dc-avatar [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.prenom || u.nomComplet" [taille]="34" /><span class="ab-avatar-statut" aria-hidden="true"></span></button>
+        <button class="ab-avatar" [class.verifie]="faceIdVerifie()" [class.actif]="profilActif()" (click)="basculerPanneau('profil')" [title]="u.nomComplet"
+          aria-haspopup="menu" [attr.aria-expanded]="panneau() === 'profil'"><dc-avatar [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.prenom || u.nomComplet" [taille]="34" />@if (faceIdVerifie()) {<span class="ab-avatar-verifie" [title]="'Face ID vérifié' | t"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sceau" d="M12 1.6l2.55 1.86 3.15-.05.97 3 2.55 1.86-.97 3 .97 3-2.55 1.86-.97 3-3.15-.05L12 22.4l-2.55-1.86-3.15.05-.97-3L2.78 15.7l.97-3-.97-3 2.55-1.86.97-3 3.15.05z"/><path class="coche" d="M7.6 12.3l3 3 5.8-6.1" /></svg></span>} @else {<span class="ab-avatar-statut" aria-hidden="true"></span>}</button>
         @if (panneau() === 'profil') {
           <div class="ab-panel profil" role="menu">
             <!-- En-tête : avatar avec statut, nom, rôle, e-mail ; crayon vers « Mon profil » -->
@@ -140,6 +141,9 @@
                 <div class="profil-nom" [title]="u.nomComplet">{{ u.nomComplet }}</div>
                 <div class="profil-mail" [title]="u.email">{{ u.email }}</div>
                 <span class="profil-role">{{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}</span>
+                @if (faceIdVerifie()) {
+                  <span class="profil-faceid"><i class="bi bi-person-bounding-box"></i> {{ 'Face ID vérifié' | t }}</span>
+                }
               </div>
             </div>
 
@@ -155,7 +159,7 @@
               @if (auth.estAdmin()) {
                 <div class="profil-section-titre"><i class="bi bi-shield-lock"></i> {{ 'Administration' | t }}</div>
                 <div class="profil-tuiles">
-                  @for (l of liensAdmin; track l.lien; let i = $index) {
+                  @for (l of liensAdmin(); track l.lien; let i = $index) {
                     <a class="profil-tuile" [attr.data-c]="i % 3" [routerLink]="l.lien" routerLinkActive="actif" role="menuitem" [title]="l.description">
                       <span class="tuile-ico"><i class="bi" [class]="'bi ' + l.icone"></i></span>
                       <span class="tuile-txt">{{ l.libelle }}</span>
@@ -224,6 +228,9 @@
               @if (m.id === 'stock' && alertes().length && sectionFermee(m.id)) {
                 <span class="nb-badge" [title]="'À commander' | t">{{ alertes().length }}</span>
               }
+              @if (m.id === 'reclamations' && badgeReclamations() && sectionFermee(m.id)) {
+                <span class="nb-badge" [title]="'Réclamations' | t">{{ badgeReclamations() }}</span>
+              }
               <i class="bi bi-chevron-down sb-chevron"></i>
             </button>
             <!-- Liens de la section : repli animé ; hors d'atteinte du clavier quand la section est fermée -->
@@ -236,7 +243,7 @@
                         [routerLinkActiveOptions]="lienExact" [title]="l.description">
                         <i class="bi" [class]="'bi ' + l.icone"></i>
                         <span class="sb-texte">{{ l.libelle }}</span>
-                        @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> }
+                        @if (l.lien === '/a-commander' && alertes().length) { <span class="nb-badge">{{ alertes().length }}</span> } @if (l.lien === '/reclamations' && !l.params && badgeReclamations()) { <span class="nb-badge">{{ badgeReclamations() }}</span> }
                       </a>
                     }
                   }
@@ -244,7 +251,7 @@
               </div>
             </div>
           </div>
-          @if (m.id === 'stock' && auth.estAdmin()) {
+          @if (m.id === 'stock' && auth.estAdmin() && app.moduleActif('CHARGES')) {
             <a class="sb-item" routerLink="/charges" routerLinkActive="actif">
               <span class="sb-icone"><i class="bi bi-cash-coin"></i></span>
               <span class="sb-texte">{{ 'Charges' | t }}</span>

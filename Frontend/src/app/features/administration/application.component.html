@@ -21,7 +21,7 @@
   <div class="mise-en-page">
   <!-- ================= Sections ================= -->
   <nav class="sections" role="tablist" [attr.aria-label]="'Sections des paramètres' | t">
-    @for (sec of sections; track sec.id) {
+    @for (sec of sections(); track sec.id) {
       <button type="button" class="section" role="tab" [class.active]="onglet() === sec.id" [attr.aria-selected]="onglet() === sec.id"
         (click)="choisir(sec.id)">
         <span class="section-icone"><i [class]="'bi ' + sec.icone"></i></span>
@@ -33,6 +33,8 @@
           <span class="section-modif" [title]="'Modifications non enregistrées' | t"></span>
         } @else if (sec.id === 'emails' && emailEnvoi()) {
           <span class="section-etat" [class.ok]="emailEnvoi()?.configure" [title]="(emailEnvoi()?.configure ? 'Configuré' : 'Non configuré') | t"></span>
+        } @else if (sec.id === 'modules') {
+          <span class="section-compte">{{ modulesActifs() }}/{{ modules.length }}</span>
         } @else if (sec.id === 'employes' && employes()) {
           <span class="section-compte">{{ employes()?.length }}</span>
         }
@@ -151,6 +153,43 @@
             <p class="note"><i class="bi bi-info-circle"></i> {{ 'La couleur s’applique à toute l’application, pour tous les utilisateurs, dès l’enregistrement.' | t }}</p>
           </section>
 
+          <!-- ================= Style de l'interface (toutes les pages) ================= -->
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-layout-wtf"></i></span>
+              <div>
+                <h2>{{ 'Style de l’interface' | t }}</h2>
+                <p>{{ 'Forme des cartes, boutons, tableaux et fenêtres sur toutes les pages' | t }}</p>
+              </div>
+            </header>
+            <div class="designs" role="radiogroup" [attr.aria-label]="'Style de l’interface' | t">
+              @for (d of designs; track d.code) {
+                <label class="design" [class.choisie]="v.design === d.code">
+                  <input type="radio" formControlName="design" [value]="d.code" />
+                  <!-- Mini maquette dessinée dans le style -->
+                  <span class="maquette" [attr.data-style]="d.code" aria-hidden="true">
+                    <span class="mq-barre"><span class="mq-logo"></span><span class="mq-recherche"></span><span class="mq-avatar"></span></span>
+                    <span class="mq-corps">
+                      <span class="mq-menu"><i></i><i class="actif"></i><i></i><i></i></span>
+                      <span class="mq-page">
+                        <span class="mq-cartes"><span class="mq-carte"><b></b><em></em></span><span class="mq-carte"><b></b><em></em></span><span class="mq-carte"><b></b><em></em></span></span>
+                        <span class="mq-tableau"><i></i><i></i><i></i></span>
+                        <span class="mq-boutons"><span class="mq-btn principal"></span><span class="mq-btn"></span></span>
+                      </span>
+                    </span>
+                  </span>
+                  <span class="design-texte">
+                    <strong>{{ d.libelle | t }}</strong>
+                    <small>{{ d.description | t }}</small>
+                  </span>
+                  @if (d.code === designParDefaut) { <span class="defaut">{{ 'par défaut' | t }}</span> }
+                  <i class="bi bi-check-circle-fill devise-coche" aria-hidden="true"></i>
+                </label>
+              }
+            </div>
+            <p class="note"><i class="bi bi-info-circle"></i> {{ 'Le style s’applique à toutes les pages, pour tous les utilisateurs, dès l’enregistrement.' | t }}</p>
+          </section>
+
           <!-- ================= Police du texte ================= -->
           <section class="carte">
             <header class="carte-tete">
@@ -231,6 +270,54 @@
             <p class="note"><i class="bi bi-info-circle"></i> {{ 'Les montants enregistrés ne sont pas convertis ; l’application se recharge après un changement de devise.' | t }}</p>
           </section>
 
+          }
+          @case ('modules') {
+          <!-- ================= Modules de l'ERP : activés ou désactivés pour toute l'entreprise ================= -->
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-grid-1x2"></i></span>
+              <div>
+                <h2>{{ 'Modules de l’application' | t }}</h2>
+                <p>{{ 'N’activez que ce dont votre entreprise a besoin : un module désactivé disparaît des menus, de l’accueil, du tableau de bord et de toutes les pages.' | t }}</p>
+              </div>
+            </header>
+            <div class="modules">
+              @for (m of modules; track m.code) {
+                @let actif = app.moduleActif(m.code);
+                <div class="module" [class.inactif]="!actif">
+                  <div class="module-tete">
+                    <span class="module-icone"><i [class]="'bi ' + m.icone"></i></span>
+                    <span class="module-nom">
+                      <strong>{{ m.libelle | t }}</strong>
+                      <span class="module-etat" [class.on]="actif"><span class="point"></span>{{ (actif ? 'Activé' : 'Désactivé') | t }}</span>
+                    </span>
+                    <label class="interrupteur">
+                      <input #champ type="checkbox" role="switch" [checked]="actif" [disabled]="enregistrementModules() !== null"
+                        (change)="basculerModule(m, champ)" [attr.aria-label]="m.libelle | t" />
+                      <span class="interrupteur-piste" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                  <p class="module-desc">{{ m.description | t }}</p>
+                  <div class="module-pages">
+                    @for (p of m.pages; track p) { <span class="module-page">{{ p | t }}</span> }
+                  </div>
+                </div>
+              }
+              <!-- Toujours actif : le catalogue -->
+              <div class="module toujours">
+                <div class="module-tete">
+                  <span class="module-icone"><i class="bi bi-tags"></i></span>
+                  <span class="module-nom">
+                    <strong>{{ 'Articles et catégories' | t }}</strong>
+                    <span class="module-etat on"><span class="point"></span>{{ 'Toujours actif' | t }}</span>
+                  </span>
+                  <i class="bi bi-lock-fill module-cadenas" [title]="'Indispensable aux autres modules' | t"></i>
+                </div>
+                <p class="module-desc">{{ 'Catalogue produits, utilisé par tous les autres modules' | t }}</p>
+              </div>
+            </div>
+            <p class="note"><i class="bi bi-shield-check"></i> {{ 'Les données d’un module désactivé sont conservées ; l’accès à ses pages et à ses API est bloqué pour tous les utilisateurs.' | t }}</p>
+          </section>
           }
           @case ('factures') {
           <!-- ================= Coordonnées imprimées sur les factures ================= -->
@@ -381,7 +468,7 @@
 
               <!-- Types d'alerte : cartes avec interrupteur et exemple d'objet -->
               <div class="alertes-types">
-                <label class="type-alerte" [class.actif]="al.casse">
+                <label class="type-alerte" data-module="STOCK" [class.actif]="al.casse">
                   <span class="type-tete">
                     <span class="alerte-ico casse"><i class="bi bi-heartbreak"></i></span>
                     <span class="interrupteur">
@@ -394,7 +481,7 @@
                   <small>{{ 'À chaque casse déclarée : article, quantité, motif, perte estimée et déclarant.' | t }}</small>
                   <span class="objet-exemple"><i class="bi bi-envelope"></i> {{ 'Casse CAS-2026-00012 – 2 × Plateau en cuivre' | t }}</span>
                 </label>
-                <label class="type-alerte" [class.actif]="al.aCommander">
+                <label class="type-alerte" data-module="STOCK" [class.actif]="al.aCommander">
                   <span class="type-tete">
                     <span class="alerte-ico commande"><i class="bi bi-cart-plus"></i></span>
                     <span class="interrupteur">

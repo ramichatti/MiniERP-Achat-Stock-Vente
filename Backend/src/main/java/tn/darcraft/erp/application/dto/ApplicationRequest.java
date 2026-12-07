@@ -30,5 +30,8 @@ public record ApplicationRequest(
         String police,
         /* Style des icônes : CONTOUR ou PLEIN ; vide = CONTOUR. */
         @Pattern(regexp = "^$|^(CONTOUR|PLEIN)$", message = "Style d'icônes non pris en charge (CONTOUR ou PLEIN)")
-        String icones) {
+        String icones,
+        /* Style de l'interface : CLASSIQUE, MODERNE ou EPURE ; vide = CLASSIQUE. */
+        @Pattern(regexp = "^$|^(CLASSIQUE|MODERNE|EPURE)$", message = "Style d'interface non pris en charge")
+        String design) {
 }

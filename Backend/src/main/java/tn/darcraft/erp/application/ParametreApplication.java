@@ -57,6 +57,14 @@ public class ParametreApplication extends BaseEntity {
     @Column(length = 10)
     private String icones;
 
+    /** Style de l'interface (toutes les pages) : CLASSIQUE (par défaut), MODERNE ou EPURE. */
+    @Column(length = 12)
+    private String design;
+
+    /** Modules désactivés, séparés par des virgules (ACHATS, VENTES, STOCK, POWERBI, CHARGES) ; vide = tous actifs. */
+    @Column(length = 100)
+    private String modulesInactifs;
+
     /** Logo personnalisé (PNG redimensionné), null = logo par défaut. */
     @Lob
     @Column(columnDefinition = "LONGBLOB")

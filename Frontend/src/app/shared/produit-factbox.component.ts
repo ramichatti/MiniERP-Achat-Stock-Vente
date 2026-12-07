@@ -40,7 +40,7 @@ import { AuthService } from '../core/services/auth.service';
         @if (auth.estAdmin()) {
           <div class="fb-row">
             <span></span>
-            <a routerLink="/stock/mouvements" [queryParams]="{ produit: p.id, ref: p.sku }">{{ 'Écritures de stock' | t }}</a>
+            <a data-module="STOCK" routerLink="/stock/mouvements" [queryParams]="{ produit: p.id, ref: p.sku }">{{ 'Écritures de stock' | t }}</a>
           </div>
         }
       </dc-factbox>

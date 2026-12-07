@@ -9,9 +9,9 @@
       <p class="hero-message">{{ message() }}</p>
       <!-- Deux boutons pour les gestes les plus fréquents -->
       <div class="hero-cta">
-        <a class="hero-btn principal" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
+        <a class="hero-btn principal" data-module="VENTES" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
         @if (auth.estAdmin()) {
-          <a class="hero-btn" routerLink="/achats/nouveau"><i class="bi bi-bag-plus"></i> {{ 'Nouvel achat' | t }}</a>
+          <a class="hero-btn" data-module="ACHATS" routerLink="/achats/nouveau"><i class="bi bi-bag-plus"></i> {{ 'Nouvel achat' | t }}</a>
         }
         <button type="button" class="hero-btn" (click)="rechercher()"><i class="bi bi-search"></i> {{ 'Rechercher' | t }} <kbd>Alt+Q</kbd></button>
       </div>
@@ -50,7 +50,7 @@
 
   <!-- ================= Stock à surveiller et astuces ================= -->
   <div class="bas">
-    <section class="carte surveiller">
+    <section class="carte surveiller" data-module="STOCK">
       <header class="carte-tete">
         <span class="carte-icone stock"><i class="bi bi-exclamation-triangle"></i></span>
         <div>

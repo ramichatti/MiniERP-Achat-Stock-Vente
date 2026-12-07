@@ -46,8 +46,10 @@ Les données de démonstration décrivent une boutique d'artisanat tunisien (pot
 | **Stock** | Le stock ne bouge que par trois écritures tracées : **Entrée achat (+)**, **Sortie vente (−)** et **Sortie casse (−)**. Un **seuil** signale chaque article avant la rupture ; la page **À commander** prépare les bons de commande. |
 | **Ventes** | Vente au comptoir validée immédiatement : articles saisis par SKU, nom ou **scan du code-barres**, prix TTC saisi par le vendeur, facture A4 avec le **montant en toutes lettres**. |
 | **Charges et salaires** | **Salaire des vendeurs** calculé sur leurs ventes (commission), charges d'électricité, d'internet et d'eau, **résultat du mois**. |
-| **Pilotage** | Page d'accueil pour chaque rôle, tableau de bord avec graphiques, notifications de stock, **alertes email** à l'administrateur, pages Power BI. |
-| **Administration** | Comptes et rôles, paramètres de l'entreprise, email d'envoi, **confirmation du mot de passe administrateur** pour les actions sensibles. |
+| **Pilotage** | Page d'accueil pour chaque rôle, tableau de bord avec graphiques, notifications de stock, **alertes email** à l'administrateur, tableaux **Power BI** (dont un exemple intégré). |
+| **Réclamations** | L'employé signale un problème (stock, vente, matériel, paie…) ; l'administrateur le **prend en charge**, puis le **résout ou le rejette** avec une réponse. |
+| **Administration** | Comptes et rôles, paramètres de l'entreprise, **modules activables** (comme un vrai ERP), **3 styles d'interface**, email d'envoi, **confirmation par mot de passe ou Face ID** pour les actions sensibles. |
+| **Profil** | **Photo de profil** (recadrage) et **connexion par Face ID** avec la caméra ; badge « vérifié » sur les photos des comptes qui l'utilisent. |
 
 L'interface s'inspire de **Microsoft Dynamics 365 Business Central** et existe en **français**, en **anglais** et en **arabe**.
 
@@ -55,9 +57,11 @@ L'interface s'inspire de **Microsoft Dynamics 365 Business Central** et existe e
 
 ## Captures d'écran
 
+> Captures prises avec les **données de démonstration** (administrateur **Rami Chatti**).
+
 ![Tableau de bord](docs/captures/03-tableau-de-bord.png)
 
-| Connexion | Accueil |
+| Connexion (mot de passe ou Face ID) | Accueil |
 |---|---|
 | ![Connexion](docs/captures/01-connexion.png) | ![Accueil](docs/captures/02-accueil.png) |
 | **Nouvelle vente** (scan du code-barres) | **Factures de vente** |
@@ -66,10 +70,18 @@ L'interface s'inspire de **Microsoft Dynamics 365 Business Central** et existe e
 | ![Nouvel achat](docs/captures/06-nouvel-achat.png) | ![Articles](docs/captures/07-articles.png) |
 | **État du stock** | **À commander** |
 | ![État du stock](docs/captures/08-etat-stock.png) | ![À commander](docs/captures/09-a-commander.png) |
-| **Salaires et charges** | **Confirmation administrateur** |
+| **Salaires et charges** | **Confirmation administrateur** (mot de passe ou Face ID) |
 | ![Salaires et charges](docs/captures/10-charges.png) | ![Confirmation administrateur](docs/captures/11-confirmation-admin.png) |
-| **Thème sombre** | **Interface en arabe** |
-| ![Thème sombre](docs/captures/13-theme-sombre.png) | ![Interface en arabe](docs/captures/14-arabe.png) |
+| **Utilisateurs** (photo, badge Face ID vérifié) | **Réclamations** (suivi et réponse) |
+| ![Utilisateurs](docs/captures/12-utilisateurs.png) | ![Réclamations](docs/captures/13-reclamations.png) |
+| **Power BI** (rapport d'exemple intégré) | **Modules activables** |
+| ![Power BI](docs/captures/14-power-bi.png) | ![Modules](docs/captures/15-modules.png) |
+| **Apparence** (style, couleur, police, icônes) | **Mon profil** (photo, Face ID) |
+| ![Apparence](docs/captures/16-apparence.png) | ![Mon profil](docs/captures/17-profil.png) |
+| **Déclarer une casse** (employé) | **Thème sombre** |
+| ![Déclarer une casse](docs/captures/18-declarer-casse.png) | ![Thème sombre](docs/captures/19-theme-sombre.png) |
+| **Interface en arabe** | |
+| ![Interface en arabe](docs/captures/20-arabe.png) | |
 
 ---
 
@@ -179,11 +191,11 @@ Les variables `MAIL_USERNAME` / `MAIL_PASSWORD` fonctionnent aussi ; autre fourn
 
 ### Comptes de démonstration
 
-| Rôle | Identifiant | Mot de passe | Commission |
-|---|---|---|---|
-| Administrateur | `admin` | `admin123` | — |
-| Employé | `employe` | `employe123` | 10 % |
-| Employé | `yassine` | `employe123` | 8 % |
+| Rôle | Nom | Identifiant | Mot de passe | Commission |
+|---|---|---|---|---|
+| Administrateur (unique) | **Rami Chatti** | `admin` | `admin123` | — |
+| Employé | Amira Ben Salah | `employe` | `employe123` | 10 % |
+| Employé | Yassine Gharbi | `yassine` | `employe123` | 8 % |
 
 La connexion accepte le **nom d'utilisateur ou l'adresse e-mail**.
 
@@ -203,6 +215,8 @@ Avec `darcraft.demo-data=true` (valeur par défaut), le premier démarrage rempl
 | Casses | 4 articles cassés en magasin (`CAS-2026-00001`…) avec leur motif |
 | Charges | Internet, électricité et eau des 3 derniers mois, et une charge « Autre » |
 | Alertes | Quelques articles en rupture ou sous leur seuil (notifications, page **À commander**) |
+| Réclamations | 4 réclamations des employés (`REC-2026-00001`…) : une ouverte, une en cours, une résolue, une rejetée |
+| Power BI | Le tableau **« Exemple – Analyse des ventes »** (rapport intégré, sans compte Power BI) |
 
 Le jeu de données est reproductible (graine fixe) : voir `config/DataInitializer.java`. Pour démarrer avec une base vide (seul le compte `admin` est créé), mettez `darcraft.demo-data=false` **avant** le premier lancement.
 
@@ -232,7 +246,7 @@ C:\xampp\mysql\bin\mysql.exe -uroot -e "DROP DATABASE darcraft_erp;"
 
 | Élément | Description |
 |---|---|
-| **Navigation** | **Barre latérale** par défaut (Accueil, Tableau de bord, Ventes, Achats, Stock, Charges, Power BI), repliable ; chaque utilisateur peut choisir une **barre en haut** à menus déroulants dans son menu du profil. Sur téléphone, les menus s'ouvrent avec ☰ |
+| **Navigation** | **Barre latérale** par défaut (Accueil, Tableau de bord, Ventes, Achats, Stock, Charges, Réclamations, Power BI), repliable ; chaque utilisateur peut choisir une **barre en haut** à menus déroulants dans son menu du profil. Sur téléphone, les menus s'ouvrent avec ☰ |
 | **Recherche « Que voulez-vous faire ? »** (**Alt+Q** ou Ctrl+K) | Pages et tâches, **articles** (SKU, code-barres, nom, catégorie, avec le stock) et **factures** de vente et d'achat ; accents ignorés, navigation au clavier |
 | **Notifications** | Articles en **rupture** (rouge) ou **sous le seuil** (jaune) |
 | **Menu du profil** | Avatar, nom, rôle, dernière connexion · Mon profil · **Administration** (Utilisateurs, Paramètres de l'application) pour l'administrateur · **Langue FR / EN / AR** · mode **clair / sombre** · navigation · Se déconnecter |
@@ -242,7 +256,7 @@ C:\xampp\mysql\bin\mysql.exe -uroot -e "DROP DATABASE darcraft_erp;"
 | **Documents** | Sections repliables (**FastTabs** : Général, Lignes…), totaux en bas des lignes, impression A4 |
 | **Lignes de document** | Saisie par **SKU**, nom ou **scan du code-barres**, action **« Sélectionner des articles »** (choix multiple avec quantités) |
 
-Interface responsive (ordinateur, tablette, téléphone), couleur d'accent réglable, mode sombre.
+Interface responsive (ordinateur, tablette, téléphone), couleur d'accent réglable, mode sombre, **3 styles d'interface** (Classique, Moderne, Épuré) appliqués à toute l'application.
 
 ### Langues : français, anglais, arabe
 
@@ -260,6 +274,8 @@ Interface responsive (ordinateur, tablette, téléphone), couleur d'accent régl
 - **Mot de passe oublié** en 3 étapes : nom d'utilisateur ou e-mail → **code à 6 chiffres** reçu par email (valable 15 minutes) → nouveau mot de passe. La page indique l'adresse e-mail du compte, partiellement masquée (`ra********14@gmail.com`), ou « Aucun compte n'existe avec le nom d'utilisateur / l'e-mail … » ; seule l'empreinte SHA-256 du code est stockée ; au 5e code faux, le code est annulé.
 - Gestion des comptes (administrateur) : création, modification, activation / désactivation, réinitialisation du mot de passe, suppression, **taux de commission**, affichage de la commission dans la barre de l'employé.
 - Garde-fous : on ne peut ni se désactiver soi-même, ni supprimer le dernier administrateur actif.
+- **Photo de profil** (Mon profil) : import, recadrage façon réseaux sociaux (glisser, zoom), photo 512 × 512 ; avatar par défaut sinon. Affichée partout (barre, menus, listes, factures).
+- **Face ID par caméra** : dans Mon profil, la caméra s'ouvre dans un cercle façon iPhone (flèches pour guider la tête) et enregistre des **signatures du visage** (128 nombres par prise, jamais de photo). Sur la page de connexion, **« Se connecter avec Face ID »** reconnaît le compte en regardant la caméra ; l'administrateur peut aussi **confirmer son identité par Face ID** au lieu du mot de passe. Limité à 10 tentatives par minute. Les comptes avec Face ID portent un **badge « vérifié »** sur leur photo. Module désactivable.
 - Page **Mon profil** : identité, informations personnelles, changement du mot de passe (indicateur de force, règles cochées pendant la saisie), préférences (langue, devise) et accès selon le rôle.
 
 ### Fournisseurs
@@ -316,6 +332,12 @@ Interface responsive (ordinateur, tablette, téléphone), couleur d'accent régl
 - Destinataires au choix (vide = adresse d'envoi), chaque type activable, bouton **« Envoyer la liste « À commander » maintenant »**.
 - Envoi en arrière-plan, seulement après l'enregistrement réussi : une erreur d'envoi ne bloque jamais une vente ni une casse.
 
+### Réclamations
+
+- **Employé** : « Nouvelle réclamation » (objet, catégorie : Stock, Vente, Matériel, Paie et commission, Horaires, Autre ; priorité : Basse à Urgente ; description), suivi de ses réclamations et de la réponse ; annulation tant qu'elle n'est pas prise en charge.
+- **Administrateur** : toutes les réclamations, onglets Ouvertes / En cours / Résolues / Rejetées, **prise en charge**, **résolution** ou **rejet** avec une réponse obligatoire, réouverture.
+- Suivi en 3 étapes (créée → prise en charge → résolue ou rejetée), numéro `REC-2026-00001`, badge dans le menu (à traiter / en attente de réponse).
+
 ### Accueil et tableau de bord
 
 - **Accueil** (tous) : bandeau de bienvenue (salutation selon l'heure, prénom, logo) et **8 actions rapides** selon le rôle.
@@ -331,7 +353,8 @@ Page en sections, avec **aperçu en direct** :
 | Section | Contenu |
 |---|---|
 | **Général** | Logo (glisser-déposer, PNG / JPEG / GIF, 5 Mo max), nom (« Entreprise Name » par défaut) et description |
-| **Apparence** | 9 couleurs proposées ou couleur personnalisée (contraste vérifié), devise (TND par défaut, EUR, USD, GBP, MAD, DZD) |
+| **Apparence** | **Style de l'interface** (Classique, Moderne, Épuré) pour toutes les pages, 9 couleurs ou couleur personnalisée (contraste vérifié), **police du texte**, **style des icônes** (contour / plein), devise (TND par défaut, EUR, USD, GBP, MAD, DZD) |
+| **Modules** | Activer ou désactiver **Ventes, Achats, Stock, Charges, Power BI, Réclamations, Connexion par Face ID** : un module désactivé disparaît des menus, de l'accueil, du tableau de bord et de toutes les pages, et ses API répondent `403` (données conservées) |
 | **Factures** | Matricule fiscal, téléphone et e-mail imprimés en en-tête |
 | **Emails et alertes** | Compte Gmail d'envoi, mot de passe d'application (masqué ; l'œil l'affiche 30 s après le mot de passe administrateur), email de test, destinataires et types d'alertes |
 | **Employés** | Commission et montant du mois de chaque employé, affichage dans sa barre activable |
@@ -359,6 +382,10 @@ Barre flottante **« Modifications non enregistrées »** avec Annuler / Enregis
 | Sa propre commission du mois (barre du haut) | — | ✅ |
 | Charges et salaires | ✅ | ❌ |
 | Power BI | ✅ | ❌ |
+| Réclamations : créer, suivre les siennes, annuler une réclamation ouverte | ✅ | ✅ |
+| Réclamations : toutes, prendre en charge, résoudre, rejeter, rouvrir | ✅ | ❌ |
+| Photo de profil, Face ID (Mon profil) | ✅ | ✅ |
+| Modules, style de l'interface (Paramètres de l'application) | ✅ | ❌ |
 | Utilisateurs, paramètres de l'application, alertes email | ✅ | ❌ |
 
 Les droits sont vérifiés **côté serveur** (`@PreAuthorize` : un employé reçoit `403`) et reflétés **côté client** (menus, boutons, recherche, guards, actions rapides).
@@ -504,7 +531,7 @@ erDiagram
     }
 ```
 
-Les **13 tables** sont créées par Hibernate (`ddl-auto=update`) : `utilisateurs`, `fournisseurs`, `categories`, `sous_categories`, `produits`, `commandes_achat`, `lignes_commande_achat`, `ventes`, `lignes_vente`, `mouvements_stock`, `charges`, `parametres_application` (entreprise, email d'envoi, alertes) et `sequences_documents` (numérotation).
+Les **18 tables** sont créées par Hibernate (`ddl-auto=update`) : `utilisateurs`, `fournisseurs`, `categories`, `sous_categories`, `produits`, `commandes_achat`, `lignes_commande_achat`, `ventes`, `lignes_vente`, `mouvements_stock`, `charges`, `reclamations`, `rapports_powerbi`, `photos_utilisateurs`, `visages_utilisateurs` (signatures Face ID), `cles_acces` (passkeys, non utilisées par l'interface), `parametres_application` (entreprise, apparence, modules, email d'envoi, alertes) et `sequences_documents` (numérotation).
 
 ---
 
@@ -549,6 +576,16 @@ Toutes les routes, sauf la connexion, le mot de passe oublié et la lecture du n
 | POST | `/api/application/email/test` | Envoyer un email de test | ADMIN |
 | GET / PUT | `/api/application/alertes` | Destinataires et types d'alertes | ADMIN |
 | POST | `/api/application/alertes/a-commander` | Envoyer la liste « À commander » maintenant | ADMIN |
+| PUT | `/api/application/modules` | Modules désactivés `{ modulesInactifs: [...] }` 🔒 | ADMIN |
+| GET / POST / DELETE | `/api/photos/{id}` · `/api/photos/moi` | Photo de profil : lire / changer / retirer la sienne | tous |
+| GET / PUT / DELETE | `/api/auth/visage` | Face ID de l'utilisateur connecté : état / enregistrer / supprimer | tous |
+| POST | `/api/auth/visage/connexion` | Connexion par Face ID (signatures du visage) | public |
+| POST | `/api/auth/visage/confirmation` | Confirmer son identité administrateur par Face ID | ADMIN |
+| GET | `/api/auth/visage/utilisateurs` | Comptes avec Face ID (badge « vérifié ») | ADMIN |
+| GET / POST | `/api/reclamations?statut=&q=` · `/compteurs` · `/{id}` | Réclamations (les siennes pour un employé) / créer | tous |
+| PATCH | `/api/reclamations/{id}/prendre` · `/resoudre` · `/rejeter` · `/rouvrir` | Traiter une réclamation | ADMIN |
+| DELETE | `/api/reclamations/{id}` | Annuler (employé, si ouverte) / supprimer (ADMIN) | tous |
+| GET / POST / PUT / PATCH / DELETE | `/api/powerbi[/{id}[/actif]]` · `/menu` | Tableaux Power BI (gestion 🔒) | ADMIN |
 
 Exemple :
 
@@ -585,7 +622,8 @@ Frontend : l'URL de l'API (`http://localhost:8080/api`) est dans `Frontend/src/e
 
 ## Business Intelligence
 
-- Menu **Power BI** (administrateur) : pages **Dashboard Achat** et **Dashboard Vente**, prêtes à accueillir les rapports Power BI (`Frontend/src/app/features/reporting/`).
+- Menu **Power BI** (administrateur) : les tableaux ajoutés dans **Administration › Power BI** (lien « Publier sur le web » de Power BI Service) s'affichent dans l'application.
+- **Exemple intégré** « Analyse des ventes » (lien `exemple:ventes`) : rapport de 3 pages présenté comme dans Power BI (segments, cartes, graphiques, onglets), alimenté par les données de l'application, sans compte Power BI (`Frontend/src/app/features/reporting/`).
 - Dossier **`BI/`** : scripts **SQL Server 2016+** (structure uniquement) :
 
 | Script | Rôle |

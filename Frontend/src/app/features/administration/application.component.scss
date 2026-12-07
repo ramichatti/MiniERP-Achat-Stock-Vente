@@ -751,6 +751,156 @@ $bord: var(--bc-border);
   color: var(--bc-red);
 }
 
+/* ---------------------------------------------------------------- Style de l'interface : 3 cartes avec mini maquette */
+.designs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.design {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 10px 12px;
+  border: 1px solid $bord;
+  border-radius: 12px;
+  background: var(--bc-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+
+  input { position: absolute; opacity: 0; pointer-events: none; }
+  &:hover { border-color: var(--bc-accent); transform: translateY(-1px); }
+  &:has(input:focus-visible) { outline: 2px solid var(--bc-accent); outline-offset: 1px; }
+  &.choisie {
+    border-color: var(--bc-accent);
+    background: var(--bc-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--bc-accent);
+    .devise-coche { opacity: 1; }
+  }
+}
+
+.design-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+
+  strong { font-size: 14px; font-weight: 600; color: var(--bc-text); }
+  small { font-size: 12px; color: var(--bc-muted); line-height: 1.35; }
+}
+
+/* Maquette : barre du haut, menu, cartes, tableau et boutons, dessinés selon le style */
+.maquette {
+  --r: 3px;
+  --r-carte: 4px;
+  --r-btn: 3px;
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --bord: 1px solid #dcdcdc;
+  --fond: #f3f2f1;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 118px;
+  border: 1px solid $bord;
+  border-radius: 8px;
+  background: var(--fond);
+}
+
+.maquette[data-style='MODERNE'] {
+  --r: 8px;
+  --r-carte: 9px;
+  --r-btn: 99px;
+  --ombre: 0 3px 8px rgba(15, 23, 42, 0.12);
+  --bord: 1px solid transparent;
+  --fond: linear-gradient(160deg, var(--bc-accent-light), #f6f7fb 60%);
+}
+
+.maquette[data-style='EPURE'] {
+  --r: 0;
+  --r-carte: 0;
+  --r-btn: 0;
+  --ombre: none;
+  --bord: 1px solid #d0d0d0;
+  --fond: #fff;
+}
+
+.mq-barre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  padding: 0 7px;
+  background: #fff;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.mq-logo { width: 10px; height: 10px; border-radius: var(--r); background: var(--bc-accent); }
+.mq-recherche { flex: 1; max-width: 70px; height: 7px; margin-inline-start: auto; border-radius: var(--r-btn); background: #ececec; }
+.mq-avatar { width: 9px; height: 9px; border-radius: 50%; background: #c9ccd1; }
+
+.mq-corps { display: flex; flex: 1; min-height: 0; }
+
+.mq-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 30px;
+  padding: 6px 5px;
+  background: #fff;
+  border-inline-end: 1px solid #ececec;
+
+  i { height: 6px; border-radius: var(--r); background: #e4e4e4; }
+  i.actif { background: var(--bc-accent); }
+}
+
+.mq-page { display: flex; flex: 1; flex-direction: column; gap: 5px; padding: 6px; min-width: 0; }
+
+.mq-cartes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+
+.mq-carte {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  border: var(--bord);
+  border-radius: var(--r-carte);
+  background: #fff;
+  box-shadow: var(--ombre);
+
+  b { width: 60%; height: 4px; border-radius: 2px; background: #d6d6d6; }
+  em { width: 85%; height: 7px; border-radius: 2px; background: var(--bc-accent-light); }
+}
+
+.mq-tableau {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  border: var(--bord);
+  border-radius: var(--r-carte);
+  background: #fff;
+  box-shadow: var(--ombre);
+
+  i { height: 4px; background: #ececec; }
+  i:first-child { background: #d6d6d6; }
+}
+
+.mq-boutons { display: flex; gap: 4px; }
+
+.mq-btn {
+  width: 26px;
+  height: 9px;
+  border: 1px solid #cfcfcf;
+  border-radius: var(--r-btn);
+  background: #fff;
+
+  &.principal { border-color: var(--bc-accent); background: var(--bc-accent); }
+}
+
 /* ---------------------------------------------------------------- Police et style des icônes */
 .polices {
   display: grid;
@@ -2135,4 +2285,90 @@ $bord: var(--bc-border);
 // Arabe : la barre latérale est à droite, la barre flottante se centre à sa gauche
 :host-context([dir='rtl']) .barre-modifs {
   left: calc(50% - var(--bc-decalage, 0px) / 2);
+}
+
+/* ---------------------------------------------------------------- Modules de l'ERP */
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--bc-accent);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--bc-accent-soft), var(--bc-surface) 70%);
+  transition: border-color 0.2s ease, background 0.2s ease;
+
+  &.inactif {
+    border-color: $bord;
+    background: var(--bc-bg-2);
+
+    .module-icone { background: var(--bc-border-2); color: var(--bc-muted); }
+    .module-nom strong, .module-desc { color: var(--bc-muted); }
+    .module-page { text-decoration: line-through; opacity: 0.7; }
+  }
+
+  &.toujours {
+    border-style: dashed;
+    border-color: $bord;
+    background: var(--bc-surface);
+  }
+}
+
+.module-tete { display: flex; align-items: center; gap: 12px; }
+
+.module-icone {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--bc-accent);
+  color: #fff;
+  font-size: 18px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.module.toujours .module-icone { background: var(--bc-bg-2); color: var(--bc-text-2); }
+
+.module-nom {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  strong { font-size: 15px; font-weight: 600; color: var(--bc-text); }
+}
+
+.module-etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--bc-muted);
+
+  .point { width: 7px; height: 7px; border-radius: 50%; background: var(--bc-muted-2); }
+  &.on { color: var(--bc-green); }
+  &.on .point { background: var(--bc-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-green) 20%, transparent); }
+}
+
+.module-cadenas { color: var(--bc-muted); }
+
+.module-desc { margin: 0; font-size: 13px; color: var(--bc-text-2); }
+
+.module-pages { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.module-page {
+  padding: 2px 8px;
+  border: 1px solid $bord;
+  border-radius: 999px;
+  background: var(--bc-surface);
+  font-size: 11.5px;
+  color: var(--bc-text-2);
 }

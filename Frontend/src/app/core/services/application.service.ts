@@ -1,4 +1,5 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
+import { CodeModule, appliquerModules, moduleDuLien } from '../modules';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { catchError, firstValueFrom, Observable, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -6,7 +7,7 @@ import { AlertesAdmin, ApplicationConfig, ApplicationRequest, EmailEnvoi } from 
 import { DEVISE_PAR_DEFAUT, definirDevise, trouverDevise } from '../devise';
 import { NAVIGATION } from '../navigation';
 import { COULEUR_PAR_DEFAUT, appliquerCouleur, normaliserCouleur } from '../couleur';
-import { ICONES_PAR_DEFAUT, POLICE_PAR_DEFAUT, appliquerIcones, appliquerPolice } from '../apparence';
+import { DESIGN_PAR_DEFAUT, ICONES_PAR_DEFAUT, POLICE_PAR_DEFAUT, appliquerDesign, appliquerIcones, appliquerPolice } from '../apparence';
 
 const DEFAUT: ApplicationConfig = {
   nom: 'Entreprise Name',
@@ -18,6 +19,8 @@ const DEFAUT: ApplicationConfig = {
   navigation: 'GAUCHE',
   police: POLICE_PAR_DEFAUT,
   icones: ICONES_PAR_DEFAUT,
+  design: DESIGN_PAR_DEFAUT,
+  modulesInactifs: [],
 };
 
 /**
@@ -39,6 +42,24 @@ export class ApplicationService {
   /** Position des menus de l'utilisateur (menu du profil) ; à défaut, celle de l'application. */
   readonly navigation = computed(() => NAVIGATION() ?? this.config().navigation ?? 'GAUCHE');
   readonly navigationLaterale = computed(() => this.navigation() === 'GAUCHE');
+
+  /** Modules désactivés par l'administrateur. */
+  readonly modulesInactifs = computed(() => this.config().modulesInactifs ?? []);
+
+  moduleActif(module: CodeModule): boolean {
+    return !this.modulesInactifs().includes(module);
+  }
+
+  /** Page disponible (son module, s'il en a un, est actif). */
+  lienActif(lien: string): boolean {
+    const m = moduleDuLien(lien);
+    return !m || this.moduleActif(m);
+  }
+
+  /** Active ou désactive les modules (l'API exige la confirmation du mot de passe administrateur). */
+  changerModules(modulesInactifs: string[]): Observable<ApplicationConfig> {
+    return this.http.put<ApplicationConfig>(`${this.url}/modules`, { modulesInactifs }).pipe(tap((c) => this.appliquer(c)));
+  }
 
   /** Logo grand format (page de connexion, impression). */
   readonly logo = computed(() => this.urlLogo('logo.png'));
@@ -112,6 +133,8 @@ export class ApplicationService {
     // Police du texte et style des icônes (contour / plein)
     appliquerPolice(c.police);
     appliquerIcones(c.icones);
+    appliquerDesign(c.design);
+    appliquerModules(c.modulesInactifs);
     // Favicon de l'onglet = logo de l'application
     const icone = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (icone) {
