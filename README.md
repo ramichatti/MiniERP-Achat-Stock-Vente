@@ -288,7 +288,7 @@ Interface responsive (ordinateur, tablette, téléphone), couleur d'accent régl
 - **État du stock** : valeur au coût (CMUP) et au prix de vente, alertes, ruptures, seuils.
 - **Écritures de stock** (journal) : date, type, document d'origine, article, quantité ±, stock avant → après, motif, utilisateur.
 - **Trois types d'écriture seulement** : Entrée achat (+), Sortie vente (−), Sortie casse (−).
-- **Déclarer une casse** (administrateur **et employé**) : article, quantité (au plus le stock), **motif obligatoire**, perte estimée (quantité × CMUP). N° `CAS-2026-00001`. L'administrateur peut **annuler** une casse : l'article revient en stock.
+- **Déclarer une casse** (administrateur **et employé**) : article, quantité (au plus le stock), **motif obligatoire**, perte estimée (quantité × CMUP). N° `CAS-2026-00001`. L'administrateur et l'employé peuvent **annuler** une casse : l'article revient en stock.
 - **À commander** : articles en rupture ou au seuil, **regroupés par fournisseur**, **quantité suggérée** modifiable, coût estimé, **bon de commande** par fournisseur à imprimer ou enregistrer en PDF.
 - Verrou optimiste (`@Version`) sur les articles contre les accès simultanés.
 
@@ -330,7 +330,7 @@ Page en sections, avec **aperçu en direct** :
 
 | Section | Contenu |
 |---|---|
-| **Général** | Logo (glisser-déposer, PNG / JPEG / GIF, 5 Mo max), nom (« Boutique Name » par défaut) et description |
+| **Général** | Logo (glisser-déposer, PNG / JPEG / GIF, 5 Mo max), nom (« Entreprise Name » par défaut) et description |
 | **Apparence** | 9 couleurs proposées ou couleur personnalisée (contraste vérifié), devise (TND par défaut, EUR, USD, GBP, MAD, DZD) |
 | **Factures** | Matricule fiscal, téléphone et e-mail imprimés en en-tête |
 | **Emails et alertes** | Compte Gmail d'envoi, mot de passe d'application (masqué ; l'œil l'affiche 30 s après le mot de passe administrateur), email de test, destinataires et types d'alertes |
@@ -355,7 +355,7 @@ Barre flottante **« Modifications non enregistrées »** avec Annuler / Enregis
 | Stock : état, alertes, page À commander (sans coûts) | ✅ | ✅ |
 | Stock : quantités à commander, coût estimé, bon de commande | ✅ | ❌ |
 | Stock : déclarer une casse | ✅ | ✅ |
-| Stock : écritures de stock, annuler une casse | ✅ | ❌ |
+| Stock : écritures de stock, annuler une casse | ✅ | ✅ |
 | Sa propre commission du mois (barre du haut) | — | ✅ |
 | Charges et salaires | ✅ | ❌ |
 | Power BI | ✅ | ❌ |
@@ -531,9 +531,9 @@ Toutes les routes, sauf la connexion, le mot de passe oublié et la lecture du n
 | GET | `/api/produits?q=&categorieId=&actif=&enRupture=&page=&size=` · `/selection` · `/{id}` | Recherche paginée / sélection / détail | tous |
 | POST / PUT / DELETE / PATCH | `/api/produits[/{id}[/actif]]` | Gérer | ADMIN |
 | GET | `/api/stock/resume` · `/api/stock/alertes` | Valorisation, ruptures et seuils | tous |
-| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=` | Écritures de stock | ADMIN |
+| GET | `/api/stock/mouvements?q=&produitId=&type=&du=&au=` | Écritures de stock | tous |
 | POST | `/api/stock/casses` | Déclarer une casse `{ produitId, quantite, motif }` | tous |
-| DELETE | `/api/stock/casses/{mouvementId}` | Annuler une casse | ADMIN |
+| DELETE | `/api/stock/casses/{mouvementId}` | Annuler une casse | tous |
 | GET | `/api/achats?q=&fournisseurId=&du=&au=` · `/{id}` | Factures d'achat | tous |
 | POST / DELETE | `/api/achats[/{id}]` | Enregistrer (entrée en stock + CMUP) / supprimer | ADMIN |
 | GET / POST | `/api/ventes` · `/api/ventes/{id}` | Ventes / enregistrer une vente | tous |
@@ -577,7 +577,7 @@ Backend : `Backend/src/main/resources/application.properties` (valeurs locales p
 | `darcraft.demo-data` | `true` | Données de démonstration au premier démarrage |
 | `darcraft.vente.timbre-fiscal` | `0.000` | Droit de timbre par vente, 0 = désactivé |
 | `spring.servlet.multipart.max-file-size` | `5MB` | Taille maximale du logo |
-| `darcraft.societe.*` | « Boutique Name », slogan, téléphone, e-mail, MF de démonstration | Valeurs initiales des paramètres de l'application |
+| `darcraft.societe.*` | « Entreprise Name », slogan, téléphone, e-mail, MF de démonstration | Valeurs initiales des paramètres de l'application |
 
 Frontend : l'URL de l'API (`http://localhost:8080/api`) est dans `Frontend/src/environments/environment*.ts`.
 

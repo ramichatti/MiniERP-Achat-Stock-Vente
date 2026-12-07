@@ -57,11 +57,10 @@ public class SecurityConfig {
                                 "/api/auth/reinitialiser-mot-de-passe", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/application", "/api/application/logo").permitAll()
                         // Employé : ventes, factures d'achat (consultation), fournisseurs, articles, catégories,
-                        // état du stock et déclaration de casse (seul l'administrateur annule une casse)
-                        .requestMatchers("/api/utilisateurs/**", "/api/dashboard/**", "/api/stock/mouvements/**",
-                                "/api/charges/**")
+                        // état du stock, écritures de stock, déclaration et annulation de casse
+                        .requestMatchers("/api/utilisateurs/**", "/api/dashboard/**",
+                                "/api/charges/**", "/api/powerbi/**")
                                 .hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/stock/casses/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/achats/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())

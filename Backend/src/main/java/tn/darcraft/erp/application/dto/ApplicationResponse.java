@@ -6,7 +6,8 @@ package tn.darcraft.erp.application.dto;
  * devise : code ISO de la devise d'affichage des montants (TND par défaut).
  * couleur : couleur principale de l'interface (#RRGGBB, bleu #0f6cbd par défaut).
  * navigation : position des menus, HAUT (barre en haut) ou GAUCHE (barre latérale, par défaut).
+ * police : police du texte (SEGOE par défaut) ; icones : style des icônes, CONTOUR (par défaut) ou PLEIN.
  */
 public record ApplicationResponse(String nom, String slogan, boolean logoPersonnalise, long version, String devise,
-        String couleur, String navigation) {
+        String couleur, String navigation, String police, String icones) {
 }

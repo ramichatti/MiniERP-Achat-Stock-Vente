@@ -10,10 +10,10 @@ import {
 import { ToastService } from './services/toast.service';
 
 /** API des pages protégées par la confirmation du mot de passe. */
-const PROTEGEES = /\/api\/(utilisateurs|application)(\/|\?|$)/;
+const PROTEGEES = /\/api\/(utilisateurs|application|powerbi)(\/|\?|$)/;
 
 /**
- * Pages Utilisateurs et Paramètres de l'application : joint le jeton de confirmation aux
+ * Pages Utilisateurs, Power BI et Paramètres de l'application : joint le jeton de confirmation aux
  * requêtes. Si l'API le refuse (confirmation expirée), redemande le mot de passe puis renvoie
  * la requête une fois, avec le nouveau jeton.
  */

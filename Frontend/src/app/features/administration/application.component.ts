@@ -1,10 +1,10 @@
 import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { AvatarComponent } from '../../shared/avatar.component';
 import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ChargeService, ParametresService, UtilisateurService } from '../../core/services/api.services';
 import { montant } from '../../core/devise';
-import { initiales } from '../../core/utils';
 import { ApplicationService } from '../../core/services/application.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -16,6 +16,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { DEVISE_PAR_DEFAUT, DEVISES, Devise, trouverDevise } from '../../core/devise';
 import { AlertesAdmin, EmailEnvoi, Navigation, Salaire } from '../../core/models';
 import { CONTRASTE_MINIMUM, COULEURS, COULEUR_PAR_DEFAUT, contrasteAvecBlanc, normaliserCouleur, palette } from '../../core/couleur';
+import { ICONES_PAR_DEFAUT, POLICES, POLICE_PAR_DEFAUT, chargerPolice, famillePolice, preparerIcones } from '../../core/apparence';
 
 const TYPES_ACCEPTES = ['image/png', 'image/jpeg', 'image/gif'];
 const TAILLE_MAX = 5 * 1024 * 1024;
@@ -28,7 +29,7 @@ type Onglet = 'general' | 'apparence' | 'factures' | 'emails' | 'employes';
 /** Sections de la page (menu de gauche) ; l'aperçu en direct accompagne les trois premières. */
 const SECTIONS: { id: Onglet; libelle: string; description: string; icone: string; apercu: boolean }[] = [
   { id: 'general', libelle: 'Général', description: 'Logo, nom et description', icone: 'bi-shop', apercu: true },
-  { id: 'apparence', libelle: 'Apparence', description: 'Couleur et devise', icone: 'bi-palette', apercu: true },
+  { id: 'apparence', libelle: 'Apparence', description: 'Couleur, police, icônes et devise', icone: 'bi-palette', apercu: true },
   { id: 'factures', libelle: 'Factures', description: 'Coordonnées imprimées', icone: 'bi-receipt', apercu: true },
   { id: 'emails', libelle: 'Emails et alertes', description: 'Envoi et alertes admin', icone: 'bi-envelope-at', apercu: false },
   { id: 'employes', libelle: 'Employés', description: 'Commission affichée', icone: 'bi-people', apercu: false },
@@ -39,6 +40,8 @@ const CHAMPS: Record<string, Onglet> = {
   nom: 'general',
   slogan: 'general',
   couleur: 'apparence',
+  police: 'apparence',
+  icones: 'apparence',
   devise: 'apparence',
   matriculeFiscal: 'factures',
   email: 'factures',
@@ -57,7 +60,7 @@ function couleurLisible(c: AbstractControl<string>): ValidationErrors | null {
  */
 @Component({
   selector: 'dc-parametres-application',
-  imports: [TPipe, ReactiveFormsModule, LogoComponent],
+  imports: [TPipe, ReactiveFormsModule, LogoComponent, AvatarComponent],
   templateUrl: './application.component.html',
   styleUrl: './application.component.scss',
 })
@@ -115,7 +118,6 @@ export class ApplicationComponent {
   /** Employé dont l'affichage est en cours d'enregistrement. */
   readonly enCours = signal<number | null>(null);
   readonly montant = montant;
-  readonly initiales = initiales;
 
   readonly enregistrement = signal(false);
   readonly envoi = signal(false);
@@ -125,6 +127,10 @@ export class ApplicationComponent {
   readonly deviseParDefaut = DEVISE_PAR_DEFAUT;
   readonly couleurs = COULEURS;
   readonly couleurParDefaut = COULEUR_PAR_DEFAUT;
+  readonly polices = POLICES;
+  readonly policeParDefaut = POLICE_PAR_DEFAUT;
+  /** Icônes montrées dans le choix du style (contour / plein) et dans l'aperçu. */
+  readonly iconesExemple = ['bi-house', 'bi-cart3', 'bi-bag', 'bi-box-seam', 'bi-people', 'bi-bell', 'bi-gear', 'bi-star'];
   readonly form = inject(FormBuilder).nonNullable.group({
     nom: [this.app.config().nom, [Validators.required, Validators.maxLength(60)]],
     slogan: [this.app.config().slogan ?? '', Validators.maxLength(150)],
@@ -133,6 +139,8 @@ export class ApplicationComponent {
     telephone: ['', Validators.pattern(TELEPHONE)],
     devise: [this.app.config().devise || DEVISE_PAR_DEFAUT],
     couleur: [this.app.couleur(), [Validators.pattern(COULEUR), couleurLisible]],
+    police: [this.app.config().police || POLICE_PAR_DEFAUT],
+    icones: [this.app.config().icones || ICONES_PAR_DEFAUT],
   });
 
   /** Valeurs du formulaire en signal : aperçu en direct. */
@@ -161,9 +169,15 @@ export class ApplicationComponent {
   /** Couleur choisie avec le sélecteur (hors couleurs proposées). */
   readonly personnalisee = computed(() => !COULEURS.some((c) => c.code === this.couleurChoisie()));
   /** Variables CSS de la couleur choisie, posées sur la colonne d'aperçu seulement (la page garde la couleur enregistrée). */
-  readonly styleApercu = computed(() => palette(this.couleurChoisie()));
+  readonly styleApercu = computed(() => ({ ...palette(this.couleurChoisie()), '--bc-font': famillePolice(this.valeurs().police), 'font-family': famillePolice(this.valeurs().police) }));
+
+  /** Pile CSS d'une police (cartes du choix : chaque nom s'affiche dans sa police). */
+  readonly famille = famillePolice;
 
   constructor() {
+    // Chaque carte de police s'affiche dans sa propre police ; règles « icônes pleines » prêtes pour l'aperçu
+    POLICES.forEach((p) => chargerPolice(p.code));
+    preparerIcones();
     // Coordonnées actuelles (lecture réservée aux utilisateurs connectés)
     this.parametresService.invalider();
     this.parametresService.parametres().subscribe((p) => {
@@ -391,6 +405,8 @@ export class ApplicationComponent {
       telephone: v.telephone.trim(),
       devise: v.devise || DEVISE_PAR_DEFAUT,
       couleur: normaliserCouleur(v.couleur),
+      police: v.police || POLICE_PAR_DEFAUT,
+      icones: v.icones || ICONES_PAR_DEFAUT,
     };
     const deviseChangee = propre.devise !== this.app.config().devise;
     this.enregistrement.set(true);
@@ -403,6 +419,8 @@ export class ApplicationComponent {
         telephone: propre.telephone || null,
         devise: propre.devise,
         couleur: propre.couleur,
+        police: propre.police,
+        icones: propre.icones,
         // La position des menus se choisit dans le menu du profil de chaque utilisateur : valeur par défaut inchangée
         navigation: this.app.config().navigation || ('GAUCHE' as Navigation),
       })

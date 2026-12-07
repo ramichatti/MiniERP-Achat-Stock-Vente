@@ -43,5 +43,8 @@ public record DashboardResponse(
         /* Articles en rupture (stock à 0), à racheter. */
         List<ProduitResponse> alertesStock,
         List<CommandeAchatResponse> derniersAchats,
-        List<MouvementStockResponse> derniersMouvements) {
+        List<MouvementStockResponse> derniersMouvements,
+        /* Ventes par employé : mois en cours et année en cours. */
+        List<VenteEmployeDto> ventesParEmployeMois,
+        List<VenteEmployeDto> ventesParEmployeAnnee) {
 }

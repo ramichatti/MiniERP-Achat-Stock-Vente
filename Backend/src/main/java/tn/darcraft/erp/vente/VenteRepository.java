@@ -50,4 +50,15 @@ public interface VenteRepository extends JpaRepository<Vente, Long> {
 
     @EntityGraph(attributePaths = {"vendeur"})
     List<Vente> findTop6ByOrderByDateVenteDesc();
+
+    /** Ventes des employés (rôle EMPLOYE) sur la période : id, prénom, nom, rôle, nombre de ventes, total TTC (du plus grand au plus petit). */
+    @Query("""
+            select u.id, u.prenom, u.nom, u.role, count(v), coalesce(sum(v.totalTTC), 0), u.photoVersion
+            from Vente v join v.vendeur u
+            where v.dateVente >= :du and v.dateVente < :au
+              and u.role = tn.darcraft.erp.utilisateur.Role.EMPLOYE
+            group by u.id, u.prenom, u.nom, u.role, u.photoVersion
+            order by coalesce(sum(v.totalTTC), 0) desc
+            """)
+    List<Object[]> ventesParVendeur(@Param("du") LocalDateTime du, @Param("au") LocalDateTime au);
 }

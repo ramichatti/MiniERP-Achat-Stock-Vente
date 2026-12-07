@@ -9,6 +9,7 @@ import tn.darcraft.erp.achat.dto.CommandeAchatResponse;
 import tn.darcraft.erp.common.Montants;
 import tn.darcraft.erp.dashboard.dto.DashboardResponse;
 import tn.darcraft.erp.dashboard.dto.SerieDto;
+import tn.darcraft.erp.dashboard.dto.VenteEmployeDto;
 import tn.darcraft.erp.fournisseur.FournisseurRepository;
 import tn.darcraft.erp.produit.ProduitRepository;
 import tn.darcraft.erp.produit.dto.ProduitResponse;
@@ -88,7 +89,22 @@ public class DashboardService {
                 commandeAchatRepository.findTop5ByOrderByDateAchatDescIdDesc().stream()
                         .map(c -> CommandeAchatResponse.from(c, false)).toList(),
                 mouvementStockRepository.findTop8ByOrderByDateMouvementDescIdDesc().stream()
-                        .map(MouvementStockResponse::from).toList());
+                        .map(MouvementStockResponse::from).toList(),
+                ventesParEmploye(debutMois, demain),
+                ventesParEmploye(premierDeLAnnee.atStartOfDay(), demain));
+    }
+
+    /** Nombre de ventes et chiffre d'affaires TTC de chaque vendeur sur la période. */
+    private List<VenteEmployeDto> ventesParEmploye(LocalDateTime du, LocalDateTime au) {
+        return venteRepository.ventesParVendeur(du, au).stream()
+                .map(l -> new VenteEmployeDto(
+                        (Long) l[0],
+                        l[0] == null ? null : (l[1] + " " + l[2]).trim(),
+                        l[3] == null ? null : l[3].toString(),
+                        ((Number) l[4]).longValue(),
+                        Montants.arrondir((BigDecimal) l[5]),
+                        (Long) l[6]))
+                .toList();
     }
 
     /** Montant des achats jour par jour sur les 30 derniers jours (jours sans achat = 0). */

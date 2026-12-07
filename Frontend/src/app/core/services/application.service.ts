@@ -6,15 +6,18 @@ import { AlertesAdmin, ApplicationConfig, ApplicationRequest, EmailEnvoi } from 
 import { DEVISE_PAR_DEFAUT, definirDevise, trouverDevise } from '../devise';
 import { NAVIGATION } from '../navigation';
 import { COULEUR_PAR_DEFAUT, appliquerCouleur, normaliserCouleur } from '../couleur';
+import { ICONES_PAR_DEFAUT, POLICE_PAR_DEFAUT, appliquerIcones, appliquerPolice } from '../apparence';
 
 const DEFAUT: ApplicationConfig = {
-  nom: 'Boutique Name',
+  nom: 'Entreprise Name',
   slogan: 'L’artisanat, au cœur de votre maison',
   logoPersonnalise: false,
   version: 0,
   devise: DEVISE_PAR_DEFAUT,
   couleur: COULEUR_PAR_DEFAUT,
   navigation: 'GAUCHE',
+  police: POLICE_PAR_DEFAUT,
+  icones: ICONES_PAR_DEFAUT,
 };
 
 /**
@@ -106,6 +109,9 @@ export class ApplicationService {
     definirDevise(c.devise);
     // Couleur principale : variables CSS de toute l'interface (sans rechargement)
     appliquerCouleur(c.couleur);
+    // Police du texte et style des icônes (contour / plein)
+    appliquerPolice(c.police);
+    appliquerIcones(c.icones);
     // Favicon de l'onglet = logo de l'application
     const icone = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (icone) {

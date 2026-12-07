@@ -49,6 +49,14 @@ public class ParametreApplication extends BaseEntity {
     @Column(length = 10)
     private String navigation;
 
+    /** Police du texte de l'interface (SEGOE, INTER, POPPINS, ROBOTO, NUNITO, CAIRO) ; null = SEGOE (par défaut). */
+    @Column(length = 20)
+    private String police;
+
+    /** Style des icônes : CONTOUR (par défaut) ou PLEIN. */
+    @Column(length = 10)
+    private String icones;
+
     /** Logo personnalisé (PNG redimensionné), null = logo par défaut. */
     @Lob
     @Column(columnDefinition = "LONGBLOB")

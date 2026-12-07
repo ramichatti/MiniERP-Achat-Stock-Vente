@@ -167,7 +167,7 @@ export class ProduitsComponent {
 
   ecritures(): void {
     const p = this.selection();
-    if (p && this.auth.estAdmin()) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.sku } });
+    if (p) this.router.navigate(['/stock/mouvements'], { queryParams: { produit: p.id, ref: p.sku } });
   }
 
   /** Sous-catégories de la catégorie choisie dans la fiche. */

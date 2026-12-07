@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Charge, ChargeRequest, ChargesMois, Salaire, TypeCharge } from '../../core/models';
@@ -31,7 +32,7 @@ function jourDe(d: Date): string {
  */
 @Component({
   selector: 'dc-charges',
-  imports: [TPipe, TndPipe, DatePipe, ReactiveFormsModule, ModalComponent, FasttabComponent, FactboxComponent],
+  imports: [TPipe, TndPipe, DatePipe, ReactiveFormsModule, ModalComponent, FasttabComponent, FactboxComponent, AvatarComponent],
   templateUrl: './charges.component.html',
   styles: `
     .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 12px 24px 4px; }

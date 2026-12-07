@@ -78,6 +78,12 @@ export class AuthService {
     return this.http.put<void>(`${environment.apiUrl}/auth/mot-de-passe`, { ancienMotDePasse, nouveauMotDePasse });
   }
 
+  /** Remplace l'utilisateur de la session (ex. après un changement de photo). */
+  mettreAJour(u: Utilisateur): void {
+    const s = this.session();
+    if (s) this.enregistrer({ ...s, utilisateur: u });
+  }
+
   rafraichirProfil(): void {
     this.http.get<Utilisateur>(`${environment.apiUrl}/auth/me`).subscribe((u) => {
       const s = this.session();

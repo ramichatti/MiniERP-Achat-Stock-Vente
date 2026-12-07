@@ -101,23 +101,14 @@ export const routes: Routes = [
       },
       {
         path: 'stock/mouvements',
-        canActivate: [adminGuard],
         title: 'Écritures de stock · DarCraft',
         loadComponent: () => import('./features/stock/mouvements.component').then((m) => m.MouvementsComponent),
       },
-      // ---------- Reporting (tableaux de bord Power BI à intégrer)
+      // ---------- Power BI : tableaux ajoutés dans Administration > Gestion Power BI
       {
-        path: 'reporting/achats',
+        path: 'reporting/:id',
         canActivate: [adminGuard],
-        title: 'Dashboard Achat · DarCraft',
-        data: { type: 'achats' },
-        loadComponent: () => import('./features/reporting/reporting.component').then((m) => m.ReportingComponent),
-      },
-      {
-        path: 'reporting/ventes',
-        canActivate: [adminGuard],
-        title: 'Dashboard Vente · DarCraft',
-        data: { type: 'ventes' },
+        title: 'Power BI · DarCraft',
         loadComponent: () => import('./features/reporting/reporting.component').then((m) => m.ReportingComponent),
       },
       // ---------- Administration
@@ -126,6 +117,12 @@ export const routes: Routes = [
         canActivate: [adminGuard, confirmationAdminGuard],
         title: 'Utilisateurs · DarCraft',
         loadComponent: () => import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
+      },
+      {
+        path: 'administration/powerbi',
+        canActivate: [adminGuard, confirmationAdminGuard],
+        title: 'Power BI · Administration · DarCraft',
+        loadComponent: () => import('./features/administration/powerbi-gestion.component').then((m) => m.PowerBiGestionComponent),
       },
       {
         path: 'administration/application',

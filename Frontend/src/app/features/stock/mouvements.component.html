@@ -87,7 +87,7 @@
               <td class="num">{{ m.stockAvant }}</td>
               <td class="num">{{ m.stockApres }}</td>
               <td class="text-muted">{{ motif(m) }}</td>
-              <td>{{ m.utilisateur }}</td>
+              <td><span class="cellule-user">@if (m.utilisateurId) { <dc-avatar [utilisateurId]="m.utilisateurId" [photoVersion]="m.utilisateurPhotoVersion" [nom]="m.utilisateur" [taille]="24" /> } @else { <span class="systeme" aria-hidden="true"><i class="bi bi-cpu"></i></span> }{{ m.utilisateur }}</span></td>
             </tr>
           } @empty {
             <tr><td colspan="10"><div class="empty"><i class="bi bi-arrow-left-right"></i>{{ 'Aucune écriture à afficher' | t }}</div></td></tr>

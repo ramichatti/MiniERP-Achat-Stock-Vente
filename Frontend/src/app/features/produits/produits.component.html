@@ -19,9 +19,7 @@
         </button>
         <span class="cmd-sep"></span>
       }
-      @if (auth.estAdmin()) {
-        <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
-      }
+      <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
       @if (auth.estAdmin()) {
         <a class="cmd" routerLink="/achats/nouveau"><i class="bi bi-cart-plus"></i> {{ 'Réapprovisionner' | t }}</a>
       }

@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { AvatarComponent } from '../shared/avatar.component';
 import { DatePipe } from '@angular/common';
 import { IsActiveMatchOptions, NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -8,6 +9,7 @@ import { CommandeAchat, Produit, Salaire, Vente } from '../core/models';
 import { AchatService, ChargeService, ProduitService, StockService, VenteService } from '../core/services/api.services';
 import { ApplicationService } from '../core/services/application.service';
 import { AuthService } from '../core/services/auth.service';
+import { PowerBiService } from '../core/services/powerbi.service';
 import { initiales } from '../core/utils';
 import { LOCALE } from '../core/i18n/i18n';
 import { montant } from '../core/devise';
@@ -84,7 +86,7 @@ function lireSections(): string[] {
  */
 @Component({
   selector: 'dc-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, LangueComponent, ThemeComponent, NavigationComponent, TPipe, DatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent, LangueComponent, ThemeComponent, NavigationComponent, TPipe, DatePipe, AvatarComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   host: {
@@ -94,6 +96,7 @@ function lireSections(): string[] {
 })
 export class ShellComponent {
   readonly auth = inject(AuthService);
+  private readonly powerBi = inject(PowerBiService);
   /** Mode clair / sombre (icône de la ligne « Mode » du menu du profil). */
   readonly theme = THEME;
   readonly app = inject(ApplicationService);
@@ -190,7 +193,7 @@ export class ShellComponent {
             { libelle: t('État du stock'), description: t('Niveaux et valorisation'), icone: 'bi-clipboard-data', lien: '/stock' },
             { libelle: t('À commander'), description: t('Articles au seuil ou en rupture'), icone: 'bi-cart-plus', lien: '/a-commander' },
             { libelle: t('Déclarer une casse'), description: t('Article cassé en magasin : sortie de stock'), icone: 'bi-heartbreak', lien: '/stock', params: { casse: 'oui' } },
-            { libelle: t('Écritures de stock'), description: t('Journal des mouvements'), icone: 'bi-arrow-left-right', lien: '/stock/mouvements', admin: true },
+            { libelle: t('Écritures de stock'), description: t('Journal des mouvements'), icone: 'bi-arrow-left-right', lien: '/stock/mouvements' },
           ],
         },
       ],
@@ -205,10 +208,8 @@ export class ShellComponent {
         {
           titre: t('Tableaux de bord'),
           domaine: 'gestion',
-          liens: [
-            { libelle: t('Dashboard Achat'), description: t('Analyse des achats (Power BI)'), icone: 'bi-bar-chart-line', lien: '/reporting/achats', admin: true },
-            { libelle: t('Dashboard Vente'), description: t('Analyse des ventes (Power BI)'), icone: 'bi-graph-up-arrow', lien: '/reporting/ventes', admin: true },
-          ],
+          // Remplis avec les tableaux actifs de Administration > Gestion Power BI (voir menusVisibles)
+          liens: [],
         },
       ],
     },
@@ -220,6 +221,7 @@ export class ShellComponent {
   /** Administration (administrateur seulement) : dans le menu du profil, pas dans la barre. */
   readonly liensAdmin: LienMenu[] = [
     { libelle: t('Utilisateurs'), description: t('Comptes et rôles'), icone: 'bi-people', lien: '/utilisateurs' },
+    { libelle: t('Power BI'), description: t('Tableaux de bord du menu Power BI'), icone: 'bi-bar-chart-line', lien: '/administration/powerbi' },
     { libelle: t('Paramètres de l’application'), description: t('Nom, logo, couleur et devise'), icone: 'bi-sliders', lien: '/administration/application' },
   ];
 
@@ -232,12 +234,17 @@ export class ShellComponent {
    */
   readonly menusVisibles = computed<Menu[]>(() => {
     const admin = this.auth.estAdmin();
+    // Power BI : un lien par tableau actif ; aucun tableau → lien vers la page de gestion pour en ajouter
+    const tableaux = this.powerBi.menu();
+    const liensPowerBi: LienMenu[] = tableaux.length
+      ? tableaux.map((r) => ({ libelle: r.nom, description: r.description ?? t('Tableau de bord Power BI'), icone: 'bi-bar-chart-line', lien: `/reporting/${r.id}`, admin: true }))
+      : [{ libelle: t('Ajouter un tableau'), description: t('Aucun tableau : ajoutez-en un dans Administration › Power BI'), icone: 'bi-plus-circle', lien: '/administration/powerbi', admin: true }];
     return this.menus
       .filter((m) => admin || !m.admin)
       .map((m) => ({
         ...m,
         groupes: m.groupes
-          .map((g) => ({ ...g, liens: g.liens.filter((l) => admin || !l.admin) }))
+          .map((g) => ({ ...g, liens: (m.id === 'reporting' ? liensPowerBi : g.liens).filter((l) => admin || !l.admin) }))
           .filter((g) => g.liens.length),
       }));
   });
@@ -347,6 +354,10 @@ export class ShellComponent {
 
   constructor() {
     this.chargerAlertes();
+    // Tableaux Power BI du menu (administrateur seulement)
+    effect(() => {
+      if (this.auth.estAdmin()) this.powerBi.rafraichirMenu();
+    });
     // Factures : recherche au serveur 250 ms après la dernière frappe
     effect(() => {
       const q = this.requete().trim();
@@ -397,8 +408,31 @@ export class ShellComponent {
     this.menuOuvert.set(this.menuOuvert() === id ? null : id);
   }
 
+  /** Écran avec souris (pas tactile) : notifications et profil suivent le survol de leur bouton. */
+  private readonly avecSouris = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  private minuterieSurvol: ReturnType<typeof setTimeout> | undefined;
+
+  /** Survol du bouton ou du panneau : ouvre tout de suite ; quitte : ferme après un court délai (passage bouton → panneau). */
+  survolPanneau(p: 'alertes' | 'profil', dedans: boolean): void {
+    if (!this.avecSouris) return;
+    clearTimeout(this.minuterieSurvol);
+    if (dedans) {
+      this.menuOuvert.set(null);
+      this.panneau.set(p);
+    } else {
+      this.minuterieSurvol = setTimeout(() => {
+        if (this.panneau() === p) this.panneau.set(null);
+      }, 180);
+    }
+  }
+
   basculerPanneau(p: 'alertes' | 'reglages' | 'profil'): void {
     this.menuOuvert.set(null);
+    // Souris : le survol a déjà ouvert le panneau, le clic ne doit pas le refermer
+    if ((p === 'profil' || p === 'alertes') && this.avecSouris) {
+      this.panneau.set('profil');
+      return;
+    }
     this.panneau.set(this.panneau() === p ? null : p);
   }
 

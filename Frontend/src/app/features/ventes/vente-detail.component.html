@@ -28,7 +28,7 @@
             <div class="bc-field"><span class="lbl">{{ 'N°' | t }}</span><span class="val ro mono">{{ v.numero }}</span></div>
             <div class="bc-field"><span class="lbl">{{ 'Date de vente' | t }}</span><span class="val ro">{{ v.dateVente | date: 'dd/MM/yyyy HH:mm' }}</span></div>
             <div class="bc-field"><span class="lbl">{{ 'Mode de paiement' | t }}</span><span class="val ro">{{ modePaiement() }}</span></div>
-            <div class="bc-field"><span class="lbl">{{ 'Vendeur' | t }}</span><span class="val ro">{{ v.vendeur }}</span></div>
+            <div class="bc-field"><span class="lbl">{{ 'Vendeur' | t }}</span><span class="val ro"><span class="cellule-user">@if (v.vendeur) { <dc-avatar [utilisateurId]="v.vendeurId" [photoVersion]="v.vendeurPhotoVersion" [nom]="v.vendeur" [taille]="24" /> }{{ v.vendeur ?? '—' }}</span></span></div>
             <div class="bc-field full">
               <span class="lbl" style="flex-basis: 21%; max-width: 21%">{{ 'Remarques' | t }}</span>
               <span class="val ro">{{ v.notes ?? '' }}</span>

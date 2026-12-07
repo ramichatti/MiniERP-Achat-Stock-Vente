@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Role, Utilisateur, UtilisateurRequest } from '../../core/models';
@@ -14,7 +15,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-utilisateurs',
-  imports: [TPipe, ReactiveFormsModule, ModalComponent, DatePipe, FactboxComponent, FasttabComponent],
+  imports: [TPipe, ReactiveFormsModule, ModalComponent, DatePipe, FactboxComponent, FasttabComponent, AvatarComponent],
   templateUrl: './utilisateurs.component.html',
 })
 export class UtilisateursComponent {

@@ -18,8 +18,11 @@
   align-items: stretch;
   gap: 4px;
   padding: 0 12px 0 16px;
-  background: var(--bc-surface);
-  border-bottom: 1px solid var(--bc-border);
+  // Liseré à la couleur de l'application en haut de la barre
+  background:
+    linear-gradient(90deg, var(--bc-accent-deep), var(--bc-accent), var(--bc-accent-bright)) top / 100% 3px no-repeat,
+    linear-gradient(180deg, var(--bc-accent-soft), var(--bc-surface) 70%);
+  border-bottom: 1px solid color-mix(in srgb, var(--bc-accent) 14%, var(--bc-border));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   color: var(--bc-text);
 }
@@ -166,12 +169,15 @@
 }
 
 .ab-avatar {
+  display: grid;
+  place-items: center;
   width: 34px;
   height: 34px;
   margin: 0 2px 0 8px;
+  padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--bc-accent);
+  background: transparent;
   color: #fff;
   font-size: 12.5px;
   font-weight: 600;
@@ -309,51 +315,33 @@
 
 /* ---------- Panneau du profil ---------- */
 .profil {
-  width: 336px;
+  width: 344px;
+  max-height: calc(100vh - 72px);
   padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-// En-tête aux couleurs de l'application (même dégradé que les bandeaux de l'Accueil)
+// En-tête simple : nom, e-mail et rôle sur le dégradé de l'application
 .profil-head {
-  position: relative;
-  overflow: hidden;
-  padding: 18px 18px 12px;
-  background: linear-gradient(135deg, var(--bc-accent-deep) 0%, var(--bc-accent-dark) 55%, var(--bc-accent-bright) 100%);
-  color: #fff;
-}
-
-.profil-head::after {
-  content: '';
-  position: absolute;
-  top: -80px;
-  inset-inline-end: -60px;
-  width: 190px;
-  height: 190px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.profil-identite {
-  position: relative;
-  z-index: 1;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 14px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, var(--bc-accent-deep) 0%, var(--bc-accent-dark) 60%, var(--bc-accent-bright) 100%);
+  color: #fff;
 }
 
 .profil-avatar {
-  display: grid;
   flex-shrink: 0;
-  place-items: center;
-  width: 54px;
-  height: 54px;
+  border: 2px solid #fff;
+  box-sizing: content-box;
   border-radius: 50%;
   background: #fff;
   color: var(--bc-accent-hover);
   font-size: 18px;
   font-weight: 700;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
 }
 
 .profil-id {
@@ -362,78 +350,57 @@
 
 .profil-nom {
   overflow: hidden;
-  font-size: 15.5px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .profil-mail {
+  margin-top: 2px;
   overflow: hidden;
   font-size: 12.5px;
-  opacity: 0.82;
+  opacity: 0.85;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-// Rôle : pastille claire sur le dégradé (sans icône)
 .profil-role {
   display: inline-block;
-  margin-top: 7px;
+  margin-top: 10px;
   padding: 0 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.18);
   font-size: 11.5px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 22px;
 }
 
-.profil-connexion {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 12px;
-  opacity: 0.85;
+// Corps défilant (petits écrans)
+.profil-corps {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px 10px;
 }
 
-// Groupes de liens séparés par un trait fin
-.profil-groupe {
-  padding: 6px;
-}
-
-.profil-groupe + .profil-groupe {
-  border-top: 1px solid var(--bc-border-2);
-}
-
-.profil-groupe-titre {
-  padding: 6px 10px 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bc-muted-2);
-}
-
-// Lien : icône dans un carré, libellé et description, flèche au survol
-.ab-panel .profil-groupe a {
+// « Mon profil » : carte cliquable
+.ab-panel .profil-lien {
   gap: 12px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--bc-border-2);
+  border-radius: 10px;
   color: var(--bc-text);
-  transition: background 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
 
-.ab-panel .profil-groupe a:hover {
+.ab-panel .profil-lien:hover {
+  border-color: var(--bc-border);
   background: var(--bc-hover);
 }
 
-.ab-panel .profil-groupe a.actif {
+.ab-panel .profil-lien.actif {
+  border-color: color-mix(in srgb, var(--bc-accent) 35%, var(--bc-surface));
   background: var(--bc-accent-soft);
 }
 
@@ -458,45 +425,154 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--bc-text);
 }
 
 .profil-texte small {
-  font-size: 12px;
+  overflow: hidden;
+  font-size: 11.5px;
   font-weight: 400;
   color: var(--bc-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .ab-panel .profil-fleche {
   color: var(--bc-muted-2);
   font-size: 12px;
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
-.ab-panel .profil-groupe a:hover .profil-fleche,
-.ab-panel .profil-groupe a:focus-visible .profil-fleche,
-.ab-panel .profil-groupe a.actif .profil-fleche {
-  opacity: 1;
-  transform: none;
+.ab-panel .profil-lien:hover .profil-fleche {
+  transform: translateX(2px);
 }
 
-// Langue FR / EN
+// Titres de section
+.profil-section-titre {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 4px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bc-muted-2);
+}
+
+.profil-section-titre::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--bc-border-2);
+}
+
+// Administration : 3 tuiles côte à côte
+.profil-tuiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ab-panel .profil-tuile {
+  --t: var(--bc-accent);
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 84px;
+  padding: 12px 6px 10px;
+  border: 1px solid var(--bc-border-2);
+  border-radius: 12px;
+  background: var(--bc-surface);
+  color: var(--bc-text);
+  text-align: center;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ab-panel .profil-tuile[data-c='1'] {
+  --t: #c79a00;
+}
+
+.ab-panel .profil-tuile[data-c='2'] {
+  --t: var(--bc-green);
+}
+
+.ab-panel .profil-tuile:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--t) 45%, var(--bc-surface));
+  background: var(--bc-surface);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+}
+
+.ab-panel .profil-tuile.actif {
+  border-color: var(--t);
+  background: color-mix(in srgb, var(--t) 8%, var(--bc-surface));
+}
+
+.tuile-ico {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--t) 14%, var(--bc-surface));
+  font-size: 17px;
+}
+
+.ab-panel .tuile-ico i {
+  color: var(--t);
+}
+
+.tuile-txt {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+// Préférences : carte avec 3 lignes
+.profil-prefs {
+  overflow: hidden;
+  border: 1px solid var(--bc-border-2);
+  border-radius: 12px;
+  background: var(--bc-bg-2, var(--bc-hover));
+}
+
 .profil-langue {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 10px;
+  gap: 10px;
+  padding: 7px 10px;
+}
+
+.profil-langue + .profil-langue {
+  border-top: 1px solid var(--bc-border-2);
+}
+
+.profil-langue .profil-texte {
+  font-weight: 500;
+}
+
+.pref-ico {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bc-surface);
+  color: var(--bc-muted);
+  font-size: 14px;
+  box-shadow: 0 0 0 1px var(--bc-border-2);
 }
 
 // Pied : bouton de déconnexion
 .profil-pied {
-  padding: 10px 12px 12px;
+  flex-shrink: 0;
+  padding: 10px;
   border-top: 1px solid var(--bc-border-2);
-  background: var(--bc-bg-2);
 }
 
 .ab-panel .profil-sortie {
@@ -504,12 +580,12 @@
   gap: 8px;
   height: 38px;
   padding: 0 12px;
-  border: 1px solid var(--bc-border);
-  border-radius: 8px;
-  background: var(--bc-surface);
+  border: 1px solid color-mix(in srgb, var(--bc-red-bar) 25%, var(--bc-surface));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bc-red-bg) 45%, var(--bc-surface));
   color: var(--bc-red);
   font-weight: 600;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .ab-panel .profil-sortie i {
@@ -517,13 +593,19 @@
 }
 
 .ab-panel .profil-sortie:hover {
-  border-color: color-mix(in srgb, var(--bc-red-bar) 40%, var(--bc-surface));
-  background: var(--bc-red-bg);
+  border-color: var(--bc-red-bar);
+  background: var(--bc-red-bar);
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ab-panel .profil-fleche {
+  .ab-panel .profil-fleche,
+  .ab-panel .profil-tuile {
     transition: none;
+  }
+
+  .ab-panel .profil-tuile:hover {
+    transform: none;
   }
 }
 
@@ -573,6 +655,23 @@
 .nb-item.ouvert {
   background: var(--bc-hover);
   color: var(--bc-text);
+}
+
+// Icône devant chaque menu (mêmes icônes que la barre latérale)
+.nb-ico {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--bc-muted);
+  transition: color 0.15s ease;
+}
+
+.nb-item:hover .nb-ico,
+.nb-item.ouvert .nb-ico {
+  color: var(--bc-text);
+}
+
+.nb-item.actif .nb-ico {
+  color: inherit;
 }
 
 .nb-item.ouvert .nb-chevron {
@@ -832,7 +931,7 @@
 // Titre d'un groupe : Activité, Analyse
 .sb-groupe {
   padding: 16px 10px 6px;
-  color: var(--bc-muted-2);
+  color: color-mix(in srgb, var(--bc-accent) 55%, var(--bc-muted-2));
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -1635,7 +1734,7 @@
 
 // Arabe (droite à gauche) : la barre latérale est à droite et glisse vers la droite
 :host-context([dir='rtl']) {
-  .ab-panel .profil-fleche { transform: translateX(4px) scaleX(-1); }
+  .ab-panel .profil-fleche { transform: scaleX(-1); }
   .sidebar { box-shadow: -16px 0 32px rgba(0, 0, 0, 0.18); }
 }
 
@@ -1645,4 +1744,700 @@
 
 @media (max-width: 960px) {
   :host-context([dir='rtl']) .sidebar:not(.ouverte) { transform: translateX(100%); }
+}
+
+/* =====================================================================
+   Finitions : barre du haut en verre dépoli, barre latérale plus moderne
+   ===================================================================== */
+
+/* ---------- Barre du haut ---------- */
+.appbar {
+  background: color-mix(in srgb, var(--bc-surface) 84%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+  border-bottom-color: color-mix(in srgb, var(--bc-border) 70%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--bc-text) 3%, transparent), 0 6px 18px -12px rgba(0, 0, 0, 0.18);
+}
+
+// Fin trait de la couleur de l'application sous la barre
+.appbar::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--bc-accent), color-mix(in srgb, var(--bc-accent) 35%, transparent) 45%, transparent 85%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+// Logo dans une tuile arrondie, nom et sous-titre
+.ab-logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--bc-accent) 18%, var(--bc-border));
+  border-radius: 11px;
+  background: linear-gradient(145deg, var(--bc-surface), color-mix(in srgb, var(--bc-accent) 8%, var(--bc-surface)));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--bc-accent) 14%, transparent);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.ab-brand:hover .ab-logo {
+  transform: rotate(-6deg) scale(1.05);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--bc-accent) 24%, transparent);
+}
+
+.ab-titres {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.ab-name {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.ab-sous-titre {
+  color: var(--bc-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+// Boutons ronds : léger relief au survol
+.ab-btn {
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.ab-btn:hover {
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent);
+}
+
+.ab-btn:active {
+  transform: scale(0.94);
+}
+
+// Cloche : petit balancement quand il y a des alertes
+.ab-btn:has(.ab-badge) .bi-bell {
+  display: inline-block;
+  transform-origin: 50% 10%;
+  animation: ab-cloche 4s ease-in-out infinite;
+}
+
+@keyframes ab-cloche {
+  0%, 88%, 100% { transform: rotate(0); }
+  90% { transform: rotate(14deg); }
+  93% { transform: rotate(-12deg); }
+  96% { transform: rotate(6deg); }
+}
+
+// Recherche : champ en pilule
+.ab-search {
+  border-color: var(--bc-border-2, var(--bc-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bc-bg) 80%, var(--bc-surface));
+}
+
+.ab-search:hover {
+  border-color: color-mix(in srgb, var(--bc-accent) 40%, var(--bc-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-accent) 12%, transparent);
+}
+
+.ab-search kbd {
+  border-radius: 999px;
+}
+
+// Commission / montant (barre du haut) : même pilule que la recherche
+.ab-gain {
+  padding: 0 12px 0 6px;
+  border-color: var(--bc-border-2, var(--bc-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bc-bg) 80%, var(--bc-surface));
+}
+
+.ab-gain:hover {
+  border-color: color-mix(in srgb, var(--bc-accent) 40%, var(--bc-border));
+  background: color-mix(in srgb, var(--bc-bg) 80%, var(--bc-surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-accent) 12%, transparent);
+}
+
+.ab-gain .ab-gain-ico {
+  border-radius: 50%;
+}
+
+// Commission / montant (barre latérale, employé) : à la place de la carte utilisateur, même pilule que la barre du haut
+.sb-gain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px 0 5px;
+  border: 1px solid var(--bc-border-2, var(--bc-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bc-bg) 80%, var(--bc-surface));
+  white-space: nowrap;
+  cursor: default;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sb-gain:hover {
+  border-color: color-mix(in srgb, var(--bc-accent) 40%, var(--bc-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-accent) 12%, transparent);
+}
+
+.sb-gain-item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+// Commission : largeur naturelle (libellé jamais coupé) ; le montant prend le reste
+.sb-gain-item:first-child {
+  flex: 0 0 auto;
+}
+
+.sb-gain .ab-gain-ico {
+  border-radius: 50%;
+}
+
+.sb-gain .ab-gain-txt {
+  min-width: 0;
+}
+
+.sb-gain .ab-gain-lib {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-gain .ab-gain-sep {
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+
+// Avatar : dégradé, anneau et point « en ligne »
+.ab-avatar {
+  position: relative;
+  background: linear-gradient(135deg, var(--bc-accent), color-mix(in srgb, var(--bc-accent) 60%, #000));
+  box-shadow: 0 0 0 2px var(--bc-surface), 0 0 0 4px color-mix(in srgb, var(--bc-accent) 28%, transparent);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.ab-avatar:hover,
+.ab-avatar[aria-expanded='true'] {
+  background: linear-gradient(135deg, var(--bc-accent), color-mix(in srgb, var(--bc-accent) 60%, #000));
+  box-shadow: 0 0 0 2px var(--bc-surface), 0 0 0 4px color-mix(in srgb, var(--bc-accent) 55%, transparent);
+  transform: translateY(-1px);
+}
+
+.ab-avatar-statut {
+  position: absolute;
+  inset-inline-end: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--bc-surface);
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+/* ---------- Barre latérale ---------- */
+.sidebar {
+  border-inline-end-color: color-mix(in srgb, var(--bc-border) 70%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bc-accent) 4%, var(--bc-surface)), var(--bc-surface) 40%);
+}
+
+.sb-defile {
+  padding-inline-end: 2px;
+  background-color: transparent;
+  background:
+    radial-gradient(farthest-side at 50% 0, var(--sb-ombre), transparent) top / 100% 10px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--sb-ombre), transparent) bottom / 100% 10px no-repeat scroll;
+}
+
+// Titres de groupe suivis d'un trait
+.sb-groupe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 10px 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+}
+
+.sb-groupe::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--bc-border), transparent);
+}
+
+.sb-item {
+  border-radius: 12px;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.sb-icone {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bc-text) 5%, transparent);
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.sb-item:hover .sb-icone {
+  transform: scale(1.06);
+}
+
+// Page ouverte : bande pleine en dégradé, texte blanc
+.sb-item.actif {
+  background: linear-gradient(135deg, var(--bc-accent), color-mix(in srgb, var(--bc-accent) 72%, #000));
+  color: #fff;
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--bc-accent) 70%, transparent);
+}
+
+.sb-item.actif .sb-icone {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  box-shadow: none;
+}
+
+.sb-item.actif::before {
+  display: none;
+}
+
+// Section ouverte (Ventes, Achats, Stock…) : pastille de couleur
+.sb-section.active .sb-icone {
+  background: var(--bc-accent);
+  color: #fff;
+}
+
+.sb-liens::before {
+  background: linear-gradient(180deg, var(--bc-border), color-mix(in srgb, var(--bc-border) 30%, transparent));
+}
+
+.sb-lien {
+  border-radius: 9px;
+  transition: background 0.15s ease, color 0.15s ease, padding 0.18s ease;
+}
+
+.sb-lien:hover {
+  padding-inline-start: 14px;
+}
+
+.sb-lien.actif {
+  background: var(--bc-accent-soft);
+}
+
+// Point lumineux sur le trait de la section, devant la page ouverte
+.sb-lien.actif::before {
+  top: 50%;
+  bottom: auto;
+  inset-inline-start: -15px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-accent) 22%, transparent);
+}
+
+// Pastille « À commander » : légère pulsation
+.sidebar .nb-badge {
+  animation: sb-badge 2.4s ease-in-out infinite;
+}
+
+@keyframes sb-badge {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bc-red-bar) 45%, transparent); }
+  50% { box-shadow: 0 0 0 5px transparent; }
+}
+
+// Pied : carte de l'utilisateur et bouton de repli
+.sb-pied {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-top-color: color-mix(in srgb, var(--bc-border) 70%, transparent);
+}
+
+.sb-user {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 12px;
+  color: var(--bc-text) !important;
+  text-decoration: none !important;
+  transition: background 0.15s ease;
+}
+
+.sb-user:hover,
+.sb-user.actif {
+  background: var(--bc-hover);
+}
+
+.sb-user-avatar {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--bc-accent), color-mix(in srgb, var(--bc-accent) 60%, #000));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sb-user-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.sb-user-nom {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sb-user-id small {
+  color: var(--bc-muted);
+  font-size: 11.5px;
+}
+
+.sb-masquer {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--bc-border);
+  border-radius: 10px;
+}
+
+.sb-masquer .bi {
+  width: auto;
+}
+
+.sb-masquer:hover {
+  border-color: color-mix(in srgb, var(--bc-accent) 40%, var(--bc-border));
+  background: var(--bc-accent-soft);
+  color: var(--bc-accent);
+}
+
+/* ---------- Mode sombre ---------- */
+:host-context(html[data-theme='sombre']) .appbar {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 22px -14px rgba(0, 0, 0, 0.7);
+}
+
+:host-context(html[data-theme='sombre']) .sidebar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bc-accent) 7%, var(--bc-surface)), var(--bc-surface) 45%);
+}
+
+:host-context(html[data-theme='sombre']) .ab-logo {
+  background: #fff;
+}
+
+/* ---------- Petits écrans et mouvement réduit ---------- */
+@media (min-width: 1367px) {
+  .ab-search {
+    width: 260px;
+  }
+}
+
+@media (max-width: 1366px) {
+  .ab-sous-titre {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ab-btn:has(.ab-badge) .bi-bell,
+  .sidebar .nb-badge {
+    animation: none;
+  }
+
+  .ab-brand:hover .ab-logo,
+  .sb-item:hover .sb-icone {
+    transform: none;
+  }
+}
+
+/* =====================================================================
+   Recherche « Tell Me » : fenêtre arrondie, champ large, résultats en tuiles
+   ===================================================================== */
+.tellme-backdrop {
+  padding: 9vh 12px 0;
+  background: color-mix(in srgb, #0b1220 42%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+  backdrop-filter: blur(6px) saturate(120%);
+  animation: tm-fond 0.18s ease both;
+}
+
+.tellme {
+  width: min(680px, 100%);
+  max-height: min(620px, 78vh);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--bc-border) 80%, transparent);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--bc-accent) 8%, transparent),
+    0 30px 70px -20px rgba(0, 0, 0, 0.45),
+    0 12px 28px -12px rgba(0, 0, 0, 0.25);
+  animation: tm-entree 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tm-fond {
+  from { opacity: 0; }
+}
+
+@keyframes tm-entree {
+  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+}
+
+// Champ : grand, sans cadre ; un fin trait de couleur souligne l'en-tête
+.tellme-input {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--bc-border-2, var(--bc-border));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bc-accent) 5%, var(--bc-surface)), var(--bc-surface));
+}
+
+.tellme-input::after {
+  content: '';
+  position: absolute;
+  inset-inline: 18px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--bc-accent), transparent);
+  opacity: 0.7;
+}
+
+.tellme-input > i {
+  inset-inline-start: 26px;
+  color: var(--bc-accent);
+  font-size: 19px;
+}
+
+.tellme-input input {
+  height: 54px;
+  padding: 0 84px 0 48px;
+  border: none;
+  box-shadow: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--bc-text);
+  font-size: 17px;
+}
+
+.tellme-input input::placeholder {
+  color: var(--bc-muted);
+}
+
+.tm-effacer {
+  inset-inline-end: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tm-effacer:hover {
+  background: var(--bc-hover);
+}
+
+// Résultats : barre de défilement fine
+.tellme-results {
+  padding: 6px 8px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--bc-text) 22%, transparent) transparent;
+}
+
+.tellme-results::-webkit-scrollbar {
+  width: 10px;
+}
+
+.tellme-results::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bc-text) 22%, transparent);
+  background-clip: padding-box;
+}
+
+.tellme-results::-webkit-scrollbar-button {
+  display: none;
+}
+
+// Titre de groupe collé en haut pendant le défilement
+.tm-groupe {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px 6px;
+  background: var(--bc-surface);
+  color: var(--bc-muted-2, var(--bc-muted));
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.tm-groupe::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--bc-border), transparent);
+}
+
+// Résultat : icône dans une tuile, coins arrondis
+.tm-item {
+  position: relative;
+  gap: 14px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 12px;
+  transition: background 0.12s ease;
+}
+
+.tm-item > i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--bc-accent-light);
+  font-size: 17px;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tm-libelle {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.tm-detail {
+  margin-top: 1px;
+  font-size: 12.5px;
+}
+
+// Résultat choisi (clavier ou souris) : fond teinté, tuile pleine, touche Entrée à droite
+.tm-item.sel {
+  background: var(--bc-accent-soft);
+}
+
+.tm-item.sel > i {
+  background: var(--bc-accent);
+  color: #fff;
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--bc-accent) 80%, transparent);
+}
+
+.tm-item.sel::after {
+  content: '↵';
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  border: 1px solid color-mix(in srgb, var(--bc-accent) 35%, var(--bc-border));
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--bc-surface);
+  color: var(--bc-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+// Lettres trouvées : surlignées
+.tm-item .m {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--bc-accent) 18%, transparent);
+  color: var(--bc-accent-hover, var(--bc-accent));
+  text-decoration: none;
+}
+
+.tm-droite {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bc-hover);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tm-item.voir-tout > i {
+  background: transparent;
+}
+
+.tm-vide {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 18px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.tm-vide i {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--bc-hover);
+  font-size: 22px;
+}
+
+// Pied : touches arrondies
+.tm-pied {
+  gap: 18px;
+  padding: 10px 18px;
+  background: color-mix(in srgb, var(--bc-bg) 60%, var(--bc-surface));
+}
+
+.tm-pied kbd {
+  min-width: 22px;
+  margin-inline-end: 4px;
+  padding: 1px 6px;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  color: var(--bc-text-2);
+  font-weight: 600;
+}
+
+.tm-raccourci {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--bc-accent-light);
+  color: var(--bc-accent);
+  font-weight: 600;
+}
+
+:host-context(html[data-theme='sombre']) .tellme-backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tellme-backdrop,
+  .tellme {
+    animation: none;
+  }
 }

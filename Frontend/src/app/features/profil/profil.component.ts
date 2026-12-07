@@ -9,6 +9,9 @@ import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { ApplicationService } from '../../core/services/application.service';
 import { LangueComponent } from '../../shared/langue.component';
+import { AvatarComponent } from '../../shared/avatar.component';
+import { PhotoEditeurComponent } from '../../shared/photo-editeur.component';
+import { PhotoService } from '../../core/services/photo.service';
 
 function identiques(groupe: AbstractControl): ValidationErrors | null {
   const a = groupe.get('nouveau')?.value;
@@ -46,7 +49,8 @@ const ACCES: Record<'ADMIN' | 'EMPLOYE', { libelle: string; icone: string }[]> =
  */
 @Component({
   selector: 'dc-profil',
-  imports: [TPipe, ReactiveFormsModule, DatePipe, NgTemplateOutlet, RouterLink, LangueComponent],
+  imports: [TPipe, ReactiveFormsModule, DatePipe, NgTemplateOutlet, RouterLink, LangueComponent, AvatarComponent, PhotoEditeurComponent],
+  host: { '(document:click)': 'menuPhoto.set(false)' },
   templateUrl: './profil.component.html',
   styleUrl: './profil.component.scss',
 })
@@ -56,6 +60,11 @@ export class ProfilComponent {
   private readonly toast = inject(ToastService);
   readonly initiales = initiales;
   readonly enregistrement = signal(false);
+  private readonly photos = inject(PhotoService);
+  /** Photo choisie, en cours de recadrage (fenêtre ouverte tant qu'elle n'est pas nulle). */
+  readonly fichierPhoto = signal<File | null>(null);
+  readonly envoiPhoto = signal(false);
+  readonly menuPhoto = signal(false);
   /** Champs mot de passe affichés en clair (œil de chaque champ). */
   private readonly visibles = signal<ReadonlySet<ChampMdp>>(new Set());
 
@@ -119,5 +128,44 @@ export class ProfilComponent {
       },
       error: () => this.enregistrement.set(false),
     });
+  }
+
+  /** Bouton appareil photo : menu (changer / retirer) s'il y a déjà une photo, sinon choix du fichier. */
+  boutonPhoto(event: MouseEvent, champ: HTMLInputElement): void {
+    event.stopPropagation();
+    if (this.auth.utilisateur()?.photoVersion) this.menuPhoto.update((o) => !o);
+    else champ.click();
+  }
+
+  choisirPhoto(champ: HTMLInputElement): void {
+    const f = champ.files?.[0];
+    champ.value = '';
+    if (!f) return;
+    if (!f.type.startsWith('image/')) {
+      this.toast.error(t('Choisissez une image (PNG, JPEG, GIF ou WebP)'));
+      return;
+    }
+    if (f.size > 15 * 1024 * 1024) {
+      this.toast.error(t('Image trop lourde : 15 Mo maximum'));
+      return;
+    }
+    this.fichierPhoto.set(f);
+  }
+
+  envoyerPhoto(image: Blob): void {
+    this.envoiPhoto.set(true);
+    this.photos.changer(image).subscribe({
+      next: () => {
+        this.envoiPhoto.set(false);
+        this.fichierPhoto.set(null);
+        this.toast.success(t('Photo de profil mise à jour'));
+      },
+      error: () => this.envoiPhoto.set(false),
+    });
+  }
+
+  retirerPhoto(): void {
+    this.menuPhoto.set(false);
+    this.photos.supprimer().subscribe(() => this.toast.success(t('Photo de profil retirée')));
   }
 }

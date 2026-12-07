@@ -1,4 +1,6 @@
 import { DatePipe } from '@angular/common';
+import { ApplicationService } from '../../core/services/application.service';
+import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, ElementRef, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Chart, registerables } from 'chart.js';
@@ -18,6 +20,7 @@ const FORMAT_DT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 const FORMAT_PCT = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 
 type Periode = 'mois' | 'annee' | 'total';
+type PeriodeEmploye = 'mois' | 'annee';
 
 /**
  * Tableau de bord du gérant : ventes, achats, gain net (ventes - achats), stock et activité.
@@ -25,7 +28,7 @@ type Periode = 'mois' | 'annee' | 'total';
  */
 @Component({
   selector: 'dc-dashboard',
-  imports: [TPipe, RouterLink, DatePipe, TndPipe],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe, AvatarComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -51,6 +54,32 @@ export class DashboardComponent implements OnDestroy {
     { id: 'annee', libelle: t('Cette année') },
     { id: 'total', libelle: t('Depuis le début') },
   ];
+
+  /** Période du classement des ventes par employé. */
+  readonly periodeEmploye = signal<PeriodeEmploye>('mois');
+  readonly periodesEmploye: { id: PeriodeEmploye; libelle: string }[] = [
+    { id: 'mois', libelle: t('Ce mois') },
+    { id: 'annee', libelle: t('Cette année') },
+  ];
+
+  /** Classement des vendeurs : part du chiffre d'affaires, panier moyen et largeur de barre (le meilleur = 100 %). */
+  readonly ventesEmployes = computed(() => {
+    const d = this.data();
+    if (!d) return { lignes: [], total: 0, ventes: 0 };
+    const liste = (this.periodeEmploye() === 'mois' ? d.ventesParEmployeMois : d.ventesParEmployeAnnee) ?? [];
+    const total = arrondi3(liste.reduce((s, e) => s + e.montant, 0));
+    const max = Math.max(0, ...liste.map((e) => e.montant));
+    return {
+      total,
+      ventes: liste.reduce((s, e) => s + e.nombreVentes, 0),
+      lignes: liste.map((e) => ({
+        ...e,
+        part: total > 0 ? (e.montant / total) * 100 : 0,
+        barre: max > 0 ? (e.montant / max) * 100 : 0,
+        panier: e.nombreVentes ? arrondi3(e.montant / e.nombreVentes) : 0,
+      })),
+    };
+  });
 
   private readonly canvasCa = viewChild<ElementRef<HTMLCanvasElement>>('chartCa');
   /** Graphique affiché : détruit avant d'être redessiné. */
@@ -101,12 +130,15 @@ export class DashboardComponent implements OnDestroy {
   readonly total30Jours = computed(() => arrondi3(this.data()?.ventes30Jours.reduce((s, p) => s + p.valeur, 0) ?? 0));
   readonly totalAchats30 = computed(() => arrondi3(this.data()?.achats30Jours?.reduce((s, p) => s + p.valeur, 0) ?? 0));
 
+  private readonly appCouleur = inject(ApplicationService);
+
   constructor() {
     this.charger();
     effect(() => {
       const d = this.data();
       const ca = this.canvasCa();
       THEME(); // redessiné quand on passe en mode clair / sombre
+      this.appCouleur.couleur(); // … et quand la couleur de l'application change
       if (d && ca) this.dessiner(d, ca.nativeElement);
     });
   }

@@ -76,6 +76,10 @@ public class Utilisateur extends BaseEntity {
     @Column(name = "reinitialisation_essais", nullable = false)
     private int reinitialisationEssais;
 
+    /** Version de la photo de profil (horodatage de l'envoi), null = pas de photo (avatar par défaut). */
+    @Column(name = "photo_version")
+    private Long photoVersion;
+
     public String getNomComplet() {
         return prenom + " " + nom;
     }

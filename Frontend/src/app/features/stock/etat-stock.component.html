@@ -14,9 +14,7 @@
       }
       <a class="cmd" routerLink="/ventes/nouvelle"><i class="bi bi-receipt"></i> {{ 'Nouvelle vente' | t }}</a>
       <button class="cmd" (click)="ouvrirCasse(selection())" [title]="'Article cassé en magasin : sortie de stock' | t"><i class="bi bi-heartbreak"></i> {{ 'Déclarer une casse' | t }}</button>
-      @if (auth.estAdmin()) {
-        <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
-      }
+      <button class="cmd" [disabled]="!selection()" (click)="ecritures()"><i class="bi bi-list-columns-reverse"></i> {{ 'Écritures de stock' | t }}</button>
       <span class="cmd-sep"></span>
       <button class="cmd" (click)="charger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
     </div>
@@ -65,7 +63,7 @@
           </thead>
           <tbody>
             @for (p of resultat()?.content ?? []; track p.id) {
-              <tr [class.selected]="selection()?.id === p.id" (click)="selection.set(p)" (dblclick)="ecritures()" [title]="auth.estAdmin() ? ('Double-cliquez pour voir les écritures de stock' | t) : ''">
+              <tr [class.selected]="selection()?.id === p.id" (click)="selection.set(p)" (dblclick)="ecritures()" [title]="'Double-cliquez pour voir les écritures de stock' | t">
                 <td class="mono small nowrap">{{ p.sku }}</td>
                 <td>{{ p.designation }}</td>
                 <td class="text-muted">{{ p.fournisseurNom ?? '' }}</td>

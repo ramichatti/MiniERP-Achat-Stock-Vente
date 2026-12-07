@@ -1,10 +1,13 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { AvatarComponent } from '../../shared/avatar.component';
 import { RouterLink } from '@angular/router';
 import { ApplicationService } from '../../core/services/application.service';
 import { AuthService } from '../../core/services/auth.service';
 import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { LogoComponent } from '../../shared/logo.component';
+import { Produit } from '../../core/models';
+import { StockService } from '../../core/services/api.services';
 
 /** Couleur d'un domaine : ventes, achats, catalogue, stock, gestion. */
 type Domaine = 'vente' | 'achat' | 'catalogue' | 'stock' | 'gestion';
@@ -18,18 +21,44 @@ interface ActionRapide {
 }
 
 /**
- * Page d'accueil commune à l'administrateur et à l'employé, sans chiffres :
- * bandeau de bienvenue (rôle, salutation selon l'heure, message) et actions rapides selon le rôle.
+ * Page d'accueil commune à l'administrateur et à l'employé, sans chiffres financiers :
+ * bandeau de bienvenue (rôle, salutation, boutons rapides), actions rapides selon le rôle,
+ * articles à surveiller (rupture ou sous le seuil) et astuces.
  */
 @Component({
   selector: 'dc-accueil',
-  imports: [TPipe, RouterLink, LogoComponent],
+  imports: [TPipe, RouterLink, LogoComponent, AvatarComponent],
   templateUrl: './accueil.component.html',
   styleUrl: './accueil.component.scss',
 })
 export class AccueilComponent {
   readonly auth = inject(AuthService);
   readonly app = inject(ApplicationService);
+  private readonly stockService = inject(StockService);
+
+  /** Articles en rupture d'abord, puis sous le seuil. */
+  readonly alertes = signal<Produit[]>([]);
+  readonly chargement = signal(true);
+
+  constructor() {
+    this.stockService.alertes().subscribe({
+      next: (l) => {
+        this.alertes.set([...l].sort((a, b) => a.quantiteStock - b.quantiteStock));
+        this.chargement.set(false);
+      },
+      error: () => this.chargement.set(false),
+    });
+  }
+
+  /** Remplissage de la jauge : stock rapporté au seuil (0 à 100 %). */
+  remplissage(p: Produit): number {
+    return p.seuilQuantite > 0 ? Math.max(0, Math.min(100, (p.quantiteStock / p.seuilQuantite) * 100)) : 0;
+  }
+
+  /** Ouvre la recherche de la barre du haut (même raccourci que Alt+Q). */
+  rechercher(): void {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', altKey: true }));
+  }
 
   /** Salutation selon le moment de la journée. */
   readonly salutation = (() => {

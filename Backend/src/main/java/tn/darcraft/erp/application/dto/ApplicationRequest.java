@@ -24,5 +24,11 @@ public record ApplicationRequest(
         String couleur,
         /* Position des menus : HAUT (barre en haut) ou GAUCHE (barre latérale) ; vide = HAUT. */
         @Pattern(regexp = "^$|^(HAUT|GAUCHE)$", message = "Navigation non prise en charge (HAUT ou GAUCHE)")
-        String navigation) {
+        String navigation,
+        /* Police du texte ; vide = SEGOE (Segoe UI). */
+        @Pattern(regexp = "^$|^(SEGOE|INTER|POPPINS|ROBOTO|NUNITO|CAIRO)$", message = "Police non prise en charge")
+        String police,
+        /* Style des icônes : CONTOUR ou PLEIN ; vide = CONTOUR. */
+        @Pattern(regexp = "^$|^(CONTOUR|PLEIN)$", message = "Style d'icônes non pris en charge (CONTOUR ou PLEIN)")
+        String icones) {
 }

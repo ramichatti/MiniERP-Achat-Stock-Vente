@@ -4,21 +4,25 @@
     <i class="bi" [class.bi-list]="!navMobile()" [class.bi-x-lg]="navMobile()"></i>
   </button>
   <a class="ab-brand" [routerLink]="auth.accueil()">
-    <dc-logo [taille]="34" />
-    <span class="ab-name">{{ app.nom() }}</span>
+    <span class="ab-logo"><dc-logo [taille]="28" /></span>
+    <span class="ab-titres">
+      <span class="ab-name">{{ app.nom() }}</span>
+      <small class="ab-sous-titre">{{ 'Gestion commerciale' | t }}</small>
+    </span>
   </a>
 
   <!-- Menus : pastilles (sur téléphone : panneau déroulant derrière le bouton ☰) ; remplacés par la barre latérale si elle est choisie -->
   @if (!app.navigationLaterale()) {
     <nav class="navbar" [class.mobile-ouvert]="navMobile()">
-      <a class="nb-item" routerLink="/accueil" routerLinkActive="actif">{{ 'Accueil' | t }}</a>
+      <a class="nb-item" routerLink="/accueil" routerLinkActive="actif"><i class="bi bi-house nb-ico"></i>{{ 'Accueil' | t }}</a>
       @if (auth.estAdmin()) {
-        <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif">{{ 'Tableau de bord' | t }}</a>
+        <a class="nb-item" routerLink="/tableau-de-bord" routerLinkActive="actif"><i class="bi bi-speedometer2 nb-ico"></i>{{ 'Tableau de bord' | t }}</a>
       }
       @for (m of menusVisibles(); track m.id) {
         <div class="nb-menu">
           <button class="nb-item" [class.actif]="estActif(m)" [class.ouvert]="menuOuvert() === m.id" (click)="basculerMenu(m.id)"
             aria-haspopup="true" [attr.aria-expanded]="menuOuvert() === m.id">
+            <i class="bi nb-ico" [class]="'bi nb-ico ' + m.icone"></i>
             {{ m.libelle }}
             @if (m.id === 'stock' && alertes().length) { <span class="nb-badge" [title]="'À commander' | t">{{ alertes().length }}</span> }
             <i class="bi bi-chevron-down nb-chevron"></i>
@@ -47,7 +51,7 @@
         @if (m.id === 'stock') {
           @if (auth.estAdmin()) {
             <!-- Salaires des employés (commission) et charges : électricité, internet, eau -->
-            <a class="nb-item" routerLink="/charges" routerLinkActive="actif">{{ 'Charges' | t }}</a>
+            <a class="nb-item" routerLink="/charges" routerLinkActive="actif"><i class="bi bi-cash-coin nb-ico"></i>{{ 'Charges' | t }}</a>
           }
         }
       }
@@ -55,7 +59,8 @@
   }
 
   <div class="ab-right">
-    @if (monSalaire(); as s) {
+    <!-- Employé : commission et montant du mois ; dans la barre latérale quand elle est utilisée -->
+    @if (!app.navigationLaterale() && monSalaire(); as s) {
       <div class="ab-gain" [title]="'Commission et montant gagné ce mois ({n} ventes)' | t: { n: s.nombreVentes }">
         <span class="ab-gain-item">
           <span class="ab-gain-ico taux"><i class="bi bi-percent"></i></span>
@@ -80,7 +85,8 @@
       <kbd>Alt+Q</kbd>
     </button>
 
-    <div class="ab-item">
+    <!-- Souris : les notifications s'ouvrent au survol de la cloche et se ferment quand on s'en éloigne -->
+    <div class="ab-item" (mouseenter)="survolPanneau('alertes', true)" (mouseleave)="survolPanneau('alertes', false)">
       <button class="ab-btn" [class.on]="panneau() === 'alertes'" (click)="basculerPanneau('alertes')" [title]="'Notifications' | t">
         <i class="bi bi-bell"></i>
         @if (alertes().length) { <span class="ab-badge">{{ alertes().length }}</span> }
@@ -120,66 +126,62 @@
     </div>
 
     @if (auth.utilisateur(); as u) {
-      <div class="ab-item">
+      <!-- Souris : le menu du profil s'ouvre au survol de l'avatar et se ferme quand on s'en éloigne -->
+      <div class="ab-item" (mouseenter)="survolPanneau('profil', true)" (mouseleave)="survolPanneau('profil', false)">
         <button class="ab-avatar" [class.actif]="profilActif()" (click)="basculerPanneau('profil')" [title]="u.nomComplet"
-          aria-haspopup="menu" [attr.aria-expanded]="panneau() === 'profil'">{{ initiales(u.nomComplet) }}</button>
+          aria-haspopup="menu" [attr.aria-expanded]="panneau() === 'profil'"><dc-avatar [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.prenom || u.nomComplet" [taille]="34" /><span class="ab-avatar-statut" aria-hidden="true"></span></button>
         @if (panneau() === 'profil') {
           <div class="ab-panel profil" role="menu">
-            <!-- En-tête aux couleurs de l'application : avatar, nom, e-mail, rôle et dernière connexion -->
+            <!-- En-tête : avatar avec statut, nom, rôle, e-mail ; crayon vers « Mon profil » -->
+            <!-- En-tête simple : avatar, nom, e-mail et rôle -->
             <div class="profil-head">
-              <div class="profil-identite">
-                <span class="profil-avatar">{{ initiales(u.nomComplet) }}</span>
-                <div class="profil-id">
-                  <div class="profil-nom">{{ u.nomComplet }}</div>
-                  <div class="profil-mail" [title]="u.email">{{ u.email }}</div>
-                  <span class="profil-role">{{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}</span>
-                </div>
+              <dc-avatar class="profil-avatar" [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.prenom || u.nomComplet" [taille]="52" />
+              <div class="profil-id">
+                <div class="profil-nom" [title]="u.nomComplet">{{ u.nomComplet }}</div>
+                <div class="profil-mail" [title]="u.email">{{ u.email }}</div>
+                <span class="profil-role">{{ (u.role === 'ADMIN' ? 'Administrateur' : 'Employé') | t }}</span>
               </div>
-              @if (u.derniereConnexion) {
-                <div class="profil-connexion"><i class="bi bi-clock-history"></i> {{ 'Dernière connexion' | t }} : {{ u.derniereConnexion | date: 'dd/MM/yyyy HH:mm' }}</div>
-              }
             </div>
 
-            <!-- Compte : pour tous -->
-            <div class="profil-groupe">
-              <a routerLink="/profil" routerLinkActive="actif" role="menuitem">
+            <div class="profil-corps">
+              <!-- Compte : pour tous -->
+              <a class="profil-lien" routerLink="/profil" routerLinkActive="actif" role="menuitem">
                 <span class="profil-icone"><i class="bi bi-person"></i></span>
                 <span class="profil-texte">{{ 'Mon profil' | t }}<small>{{ 'Informations et paramètres régionaux' | t }}</small></span>
                 <i class="bi bi-chevron-right profil-fleche"></i>
               </a>
-            </div>
 
-            <!-- Administration : administrateur seulement (n'est pas dans la barre de navigation) -->
-            @if (auth.estAdmin()) {
-              <div class="profil-groupe">
-                <div class="profil-groupe-titre">{{ 'Administration' | t }}</div>
-                @for (l of liensAdmin; track l.lien) {
-                  <a [routerLink]="l.lien" routerLinkActive="actif" role="menuitem">
-                    <span class="profil-icone"><i class="bi" [class]="'bi ' + l.icone"></i></span>
-                    <span class="profil-texte">{{ l.libelle }}<small>{{ l.description }}</small></span>
-                    <i class="bi bi-chevron-right profil-fleche"></i>
-                  </a>
-                }
-              </div>
-            }
+              <!-- Administration : tuiles compactes (administrateur seulement) -->
+              @if (auth.estAdmin()) {
+                <div class="profil-section-titre"><i class="bi bi-shield-lock"></i> {{ 'Administration' | t }}</div>
+                <div class="profil-tuiles">
+                  @for (l of liensAdmin; track l.lien; let i = $index) {
+                    <a class="profil-tuile" [attr.data-c]="i % 3" [routerLink]="l.lien" routerLinkActive="actif" role="menuitem" [title]="l.description">
+                      <span class="tuile-ico"><i class="bi" [class]="'bi ' + l.icone"></i></span>
+                      <span class="tuile-txt">{{ l.libelle }}</span>
+                    </a>
+                  }
+                </div>
+              }
 
-            <div class="profil-groupe">
-              <div class="profil-langue">
-                <span class="profil-icone"><i class="bi bi-translate"></i></span>
-                <span class="profil-texte">{{ 'Langue' | t }}</span>
-                <dc-langue />
-              </div>
-              <!-- Mode d'affichage, juste sous la langue -->
-              <div class="profil-langue">
-                <span class="profil-icone"><i class="bi" [class]="theme() === 'sombre' ? 'bi bi-moon-stars' : 'bi bi-sun'"></i></span>
-                <span class="profil-texte">{{ 'Mode' | t }}</span>
-                <dc-theme />
-              </div>
-              <!-- Position des menus, choisie par chaque utilisateur -->
-              <div class="profil-langue">
-                <span class="profil-icone"><i class="bi" [class]="app.navigationLaterale() ? 'bi bi-layout-sidebar' : 'bi bi-window'"></i></span>
-                <span class="profil-texte">{{ 'Navigation' | t }}</span>
-                <dc-navigation />
+              <!-- Préférences : langue, mode, position des menus -->
+              <div class="profil-section-titre"><i class="bi bi-sliders2"></i> {{ 'Préférences' | t }}</div>
+              <div class="profil-prefs">
+                <div class="profil-langue">
+                  <span class="pref-ico"><i class="bi bi-translate"></i></span>
+                  <span class="profil-texte">{{ 'Langue' | t }}</span>
+                  <dc-langue />
+                </div>
+                <div class="profil-langue">
+                  <span class="pref-ico"><i class="bi" [class]="theme() === 'sombre' ? 'bi bi-moon-stars' : 'bi bi-sun'"></i></span>
+                  <span class="profil-texte">{{ 'Mode' | t }}</span>
+                  <dc-theme />
+                </div>
+                <div class="profil-langue">
+                  <span class="pref-ico"><i class="bi" [class]="app.navigationLaterale() ? 'bi bi-layout-sidebar' : 'bi bi-window'"></i></span>
+                  <span class="profil-texte">{{ 'Navigation' | t }}</span>
+                  <dc-navigation />
+                </div>
               </div>
             </div>
 
@@ -252,13 +254,29 @@
       </nav>
     </div>
 
-    <!-- Pied fixe : masque la barre (grand écran) ou ferme le tiroir (téléphone) -->
-    <div class="sb-pied">
-      <button type="button" class="sb-masquer" (click)="basculerNavigation()">
-        <i class="bi bi-chevron-bar-left"></i>
-        <span>{{ 'Masquer le menu' | t }}</span>
-      </button>
-    </div>
+    <!-- Pied fixe (employé) : commission et montant du mois ; rien pour l'administrateur.
+         Le menu se masque avec ☰ dans la barre du haut. -->
+    @if (monSalaire(); as s) {
+      <div class="sb-pied">
+        <div class="sb-gain" [title]="'Commission et montant gagné ce mois ({n} ventes)' | t: { n: s.nombreVentes }">
+          <span class="sb-gain-item">
+            <span class="ab-gain-ico taux"><i class="bi bi-percent"></i></span>
+            <span class="ab-gain-txt">
+              <span class="ab-gain-lib">{{ 'Commission' | t }}</span>
+              <span class="ab-gain-val">{{ s.tauxCommission }} %</span>
+            </span>
+          </span>
+          <span class="ab-gain-sep"></span>
+          <span class="sb-gain-item">
+            <span class="ab-gain-ico gain"><i class="bi bi-wallet2"></i></span>
+            <span class="ab-gain-txt">
+              <span class="ab-gain-lib">{{ 'Montant' | t }}</span>
+              <span class="ab-gain-val ab-gain-montant">{{ montant(s.salaire) }}</span>
+            </span>
+          </span>
+        </div>
+      </div>
+    }
   </aside>
 }
 

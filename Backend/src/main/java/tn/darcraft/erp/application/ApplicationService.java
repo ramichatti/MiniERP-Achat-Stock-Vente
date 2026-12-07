@@ -38,6 +38,8 @@ public class ApplicationService {
 
     /** Position des menus par défaut : barre latérale (HAUT = barre en haut). */
     public static final String NAVIGATION_PAR_DEFAUT = "GAUCHE";
+    public static final String POLICE_PAR_DEFAUT = "SEGOE";
+    public static final String ICONES_PAR_DEFAUT = "CONTOUR";
 
     private final ParametreApplicationRepository repository;
     private final SocieteProperties societe;
@@ -59,6 +61,10 @@ public class ApplicationService {
         p.setCouleur(couleur == null ? COULEUR_PAR_DEFAUT : couleur.toLowerCase(Locale.ROOT));
         String navigation = Textes.normaliser(request.navigation());
         p.setNavigation(navigation == null ? NAVIGATION_PAR_DEFAUT : navigation);
+        String police = Textes.normaliser(request.police());
+        p.setPolice(police == null ? POLICE_PAR_DEFAUT : police);
+        String icones = Textes.normaliser(request.icones());
+        p.setIcones(icones == null ? ICONES_PAR_DEFAUT : icones);
         return versReponse(repository.saveAndFlush(p));
     }
 
@@ -103,14 +109,14 @@ public class ApplicationService {
     public ParametreApplication parametres() {
         return repository.findFirstByOrderByIdAsc().map(p -> {
             // Ancien nom par défaut : remplacé par le nouveau nom par défaut.
-            if ("Entreprise Name".equals(p.getNom())) {
-                p.setNom("Boutique Name");
+            if ("Boutique Name".equals(p.getNom())) {
+                p.setNom("Entreprise Name");
                 return repository.saveAndFlush(p);
             }
             return p;
         }).orElseGet(() -> {
             ParametreApplication p = new ParametreApplication();
-            p.setNom(societe.nom() != null ? societe.nom() : "Boutique Name");
+            p.setNom(societe.nom() != null ? societe.nom() : "Entreprise Name");
             p.setSlogan(societe.slogan());
             p.setMatriculeFiscal(societe.matriculeFiscal());
             p.setEmail(societe.email());
@@ -128,8 +134,10 @@ public class ApplicationService {
         String devise = p.getDevise() == null ? DEVISE_PAR_DEFAUT : p.getDevise();
         String couleur = p.getCouleur() == null ? COULEUR_PAR_DEFAUT : p.getCouleur();
         String navigation = p.getNavigation() == null ? NAVIGATION_PAR_DEFAUT : p.getNavigation();
+        String police = p.getPolice() == null ? POLICE_PAR_DEFAUT : p.getPolice();
+        String icones = p.getIcones() == null ? ICONES_PAR_DEFAUT : p.getIcones();
         return new ApplicationResponse(p.getNom(), p.getSlogan(), p.getLogo() != null, version, devise, couleur,
-                navigation);
+                navigation, police, icones);
     }
 
     private static String majuscules(String texte) {

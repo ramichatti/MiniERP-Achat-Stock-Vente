@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MouvementStock, Page, TypeMouvement } from '../../core/models';
@@ -15,7 +16,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'dc-mouvements',
-  imports: [TPipe, DatePipe, RouterLink, BadgeComponent, PaginatorComponent, CasseDialogComponent],
+  imports: [TPipe, DatePipe, RouterLink, BadgeComponent, PaginatorComponent, CasseDialogComponent, AvatarComponent],
   templateUrl: './mouvements.component.html',
 })
 export class MouvementsComponent implements OnInit {

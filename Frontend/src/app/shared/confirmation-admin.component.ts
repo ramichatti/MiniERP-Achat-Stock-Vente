@@ -4,7 +4,7 @@ import { t } from '../core/i18n/i18n';
 import { TPipe } from '../core/i18n/t.pipe';
 import { AuthService } from '../core/services/auth.service';
 import { ConfirmationAdminService } from '../core/services/confirmation-admin.service';
-import { initiales } from '../core/utils';
+import { AvatarComponent } from './avatar.component';
 import { LogoComponent } from './logo.component';
 import { ApplicationService } from '../core/services/application.service';
 
@@ -15,7 +15,7 @@ import { ApplicationService } from '../core/services/application.service';
  */
 @Component({
   selector: 'dc-confirmation-admin',
-  imports: [LogoComponent, TPipe],
+  imports: [LogoComponent, TPipe, AvatarComponent],
   template: `
     @if (confirmation.ouverte()) {
       <div class="voile" (mousedown)="annuler()">
@@ -30,7 +30,7 @@ import { ApplicationService } from '../core/services/application.service';
 
           @if (auth.utilisateur(); as moi) {
             <div class="compte">
-              <span class="compte-avatar" aria-hidden="true">{{ initiales(moi.nomComplet) }}</span>
+              <dc-avatar [utilisateurId]="moi.id" [photoVersion]="moi.photoVersion" [nom]="moi.nomComplet" [taille]="36" />
               <span class="compte-ident">
                 <strong>{{ moi.nomComplet }}</strong>
                 <span>{{ moi.email || moi.username }}</span>
@@ -397,7 +397,6 @@ export class ConfirmationAdminComponent {
   readonly confirmation = inject(ConfirmationAdminService);
   readonly auth = inject(AuthService);
   readonly app = inject(ApplicationService);
-  readonly initiales = initiales;
   /** Fenêtre ouverte par l'œil du mot de passe d'application (texte adapté). */
   readonly mdpApp = computed(() => this.confirmation.motif() === 'mdp-app');
   readonly majuscules = signal(false);

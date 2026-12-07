@@ -117,6 +117,8 @@ export function appliquerCouleur(code: string | null | undefined): void {
     if (hex === COULEUR_PAR_DEFAUT) racine.removeProperty(nom);
     else racine.setProperty(nom, valeur);
   }
+  // Barre d'adresse du navigateur sur mobile (et onglet sur certains navigateurs) à la couleur de l'application
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hex);
 }
 
 /** Couleur principale actuelle (graphiques Chart.js, qui ne lisent pas les variables CSS). */

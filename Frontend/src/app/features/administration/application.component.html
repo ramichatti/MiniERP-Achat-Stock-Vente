@@ -83,7 +83,7 @@
               <div class="champs">
                 <div class="champ">
                   <label for="app-nom">{{ 'Nom de l’application' | t }} <span class="req">*</span></label>
-                  <input id="app-nom" class="input" formControlName="nom" maxlength="60" [placeholder]="'ex : Boutique Name' | t" />
+                  <input id="app-nom" class="input" formControlName="nom" maxlength="60" [placeholder]="'ex : Entreprise Name' | t" />
                   <div class="sous-champ">
                     @if (form.controls.nom.touched && form.controls.nom.invalid) {
                       <span class="field-error">{{ 'Le nom est obligatoire' | t }}</span>
@@ -149,6 +149,60 @@
               <div class="field-error">{{ 'Couleur trop claire : le texte blanc des boutons serait peu lisible. Choisissez une couleur plus foncée.' | t }}</div>
             }
             <p class="note"><i class="bi bi-info-circle"></i> {{ 'La couleur s’applique à toute l’application, pour tous les utilisateurs, dès l’enregistrement.' | t }}</p>
+          </section>
+
+          <!-- ================= Police du texte ================= -->
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-fonts"></i></span>
+              <div>
+                <h2>{{ 'Police du texte' | t }}</h2>
+                <p>{{ 'Titres, menus, tableaux et formulaires de toute l’application' | t }}</p>
+              </div>
+            </header>
+            <div class="polices" role="radiogroup" [attr.aria-label]="'Police du texte' | t">
+              @for (p of polices; track p.code) {
+                <label class="police" [class.choisie]="v.police === p.code">
+                  <input type="radio" formControlName="police" [value]="p.code" />
+                  <span class="police-aa" [style.font-family]="famille(p.code)">Aa</span>
+                  <span class="police-texte">
+                    <strong [style.font-family]="famille(p.code)">{{ p.libelle }}</strong>
+                    <small>{{ p.description | t }}</small>
+                    <span class="police-phrase" [style.font-family]="famille(p.code)">{{ 'Vente n° 1024 · 3 articles' | t }}</span>
+                  </span>
+                  @if (p.code === policeParDefaut) { <span class="defaut">{{ 'par défaut' | t }}</span> }
+                  <i class="bi bi-check-circle-fill devise-coche" aria-hidden="true"></i>
+                </label>
+              }
+            </div>
+            <p class="note"><i class="bi bi-info-circle"></i> {{ 'La police s’applique à tous les utilisateurs dès l’enregistrement.' | t }}</p>
+          </section>
+
+          <!-- ================= Style des icônes ================= -->
+          <section class="carte">
+            <header class="carte-tete">
+              <span class="carte-icone"><i class="bi bi-grid-3x3-gap"></i></span>
+              <div>
+                <h2>{{ 'Style des icônes' | t }}</h2>
+                <p>{{ 'Icônes des menus, boutons et tableaux de bord' | t }}</p>
+              </div>
+            </header>
+            <div class="styles-icones" role="radiogroup" [attr.aria-label]="'Style des icônes' | t">
+              @for (s of ['CONTOUR', 'PLEIN']; track s) {
+                <label class="style-icones" [class.choisie]="v.icones === s">
+                  <input type="radio" formControlName="icones" [value]="s" />
+                  <span class="style-grille" [class.icones-pleines]="s === 'PLEIN'" [class.icones-contour]="s !== 'PLEIN'" aria-hidden="true">
+                    @for (i of iconesExemple; track i) { <i class="bi" [class]="'bi ' + i"></i> }
+                  </span>
+                  <span class="style-nom">
+                    <strong>{{ (s === 'PLEIN' ? 'Pleines' : 'Contour') | t }}</strong>
+                    <small>{{ (s === 'PLEIN' ? 'Icônes remplies, plus marquées' : 'Icônes fines et légères') | t }}</small>
+                  </span>
+                  @if (s === 'CONTOUR') { <span class="defaut">{{ 'par défaut' | t }}</span> }
+                  <i class="bi bi-check-circle-fill devise-coche" aria-hidden="true"></i>
+                </label>
+              }
+            </div>
           </section>
 
           <!-- ================= Devise (TND par défaut) ================= -->
@@ -413,7 +467,7 @@
               <ul class="employes">
                 @for (s of liste; track s.utilisateurId) {
                   <li class="employe" [class.masque]="!s.afficherCommission">
-                    <span class="employe-avatar">{{ initiales(s.nomComplet) }}</span>
+                    <dc-avatar [utilisateurId]="s.utilisateurId" [photoVersion]="s.photoVersion" [nom]="s.nomComplet" [taille]="36" />
                     <span class="employe-nom">
                       <strong>{{ s.nomComplet }}</strong>
                       <small>{{ '{n} ventes ce mois' | t: { n: s.nombreVentes } }}</small>
@@ -451,7 +505,7 @@
     <!-- ================= Aperçu en direct (identité, apparence, factures) ================= -->
     @if (avecApercu()) {
     <!-- La colonne d'aperçu reçoit la palette de la couleur choisie ; son contenu suit la section ouverte -->
-    <aside class="colonne apercus" [style]="styleApercu()">
+    <aside class="colonne apercus" [style]="styleApercu()" [class.icones-pleines]="v.icones === 'PLEIN'" [class.icones-contour]="v.icones !== 'PLEIN'">
       <section class="carte apercu">
         <header class="apercu-tete">
           <div>
@@ -489,6 +543,14 @@
                 <strong>{{ 'Bonjour' | t }}, {{ auth.utilisateur()?.prenom }}</strong>
               </div>
               <span class="apercu-hero-logo"><dc-logo [taille]="30" /></span>
+            </div>
+
+            <div class="apercu-titre"><i class="bi bi-list"></i> {{ 'Menu' | t }}</div>
+            <div class="apercu-menu" aria-hidden="true">
+              <span class="actif"><i class="bi bi-house"></i> {{ 'Accueil' | t }}</span>
+              <span><i class="bi bi-cart3"></i> {{ 'Ventes' | t }}</span>
+              <span><i class="bi bi-box-seam"></i> {{ 'Stock' | t }}</span>
+              <span><i class="bi bi-people"></i> {{ 'Clients' | t }}</span>
             </div>
 
             <div class="apercu-titre"><i class="bi bi-hand-index"></i> {{ 'Boutons et liens' | t }}</div>

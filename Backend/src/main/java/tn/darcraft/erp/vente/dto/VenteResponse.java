@@ -20,7 +20,10 @@ public record VenteResponse(
         String notes,
         int nombreArticles,
         int nombreLignes,
-        List<LigneVenteResponse> lignes) {
+        List<LigneVenteResponse> lignes,
+        /* Vendeur : identifiant et version de sa photo de profil (avatar). */
+        Long vendeurId,
+        Long vendeurPhotoVersion) {
 
     public static VenteResponse from(Vente v, boolean avecLignes) {
         int articles = v.getLignes().stream().mapToInt(l -> l.getQuantite()).sum();
@@ -28,6 +31,8 @@ public record VenteResponse(
                 v.getVendeur() != null ? v.getVendeur().getNomComplet() : null,
                 v.getTotalHT(), v.getTotalTVA(), v.getTimbreFiscal(), v.getTotalTTC(),
                 v.getNotes(), articles, v.getLignes().size(),
-                avecLignes ? v.getLignes().stream().map(LigneVenteResponse::from).toList() : List.of());
+                avecLignes ? v.getLignes().stream().map(LigneVenteResponse::from).toList() : List.of(),
+                v.getVendeur() != null ? v.getVendeur().getId() : null,
+                v.getVendeur() != null ? v.getVendeur().getPhotoVersion() : null);
     }
 }

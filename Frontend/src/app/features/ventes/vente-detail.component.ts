@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Parametres, Vente } from '../../core/models';
@@ -17,7 +18,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 /** Fiche « Facture vente » + version imprimable A4. Une vente est toujours validée. */
 @Component({
   selector: 'dc-vente-detail',
-  imports: [TPipe, RouterLink, DatePipe, TndPipe, LogoComponent, ModalComponent, FasttabComponent, FactboxComponent],
+  imports: [TPipe, RouterLink, DatePipe, TndPipe, LogoComponent, ModalComponent, FasttabComponent, FactboxComponent, AvatarComponent],
   templateUrl: './vente-detail.component.html',
   styleUrl: './document.scss',
 })

@@ -82,11 +82,12 @@ public class ChargeService {
                 .findFirst()
                 .orElseGet(() -> new SalaireResponse(moi.getId(), moi.getNomComplet(), moi.getRole(),
                         moi.getTauxCommission(), 0, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                        BigDecimal.ZERO, true));
+                        BigDecimal.ZERO, true, moi.getPhotoVersion()));
     }
 
     /**
      * Un salaire par employé (et par utilisateur ayant un taux de commission ou des ventes sur le mois),
+     * administrateurs exclus,
      * calculé ligne par ligne : max(0, prix unitaire − prix vendeur) × quantité × taux.
      */
     private List<SalaireResponse> salaires(LocalDate du, LocalDate au) {
@@ -106,6 +107,7 @@ public class ChargeService {
             c.surplus = c.surplus.add(Commissions.surplus(l.getPrixUnitaire(), l.getPrixVendeur(), l.getQuantite()));
         }
         return utilisateurRepository.findAll().stream()
+                .filter(u -> u.getRole() != Role.ADMIN) // l'administrateur n'est pas un employé salarié
                 .filter(u -> cumuls.containsKey(u.getId())
                         || (u.isActif() && (u.getRole() == Role.EMPLOYE || u.getTauxCommission().signum() > 0)))
                 .sorted(Comparator.comparing(Utilisateur::getNomComplet))
@@ -115,7 +117,8 @@ public class ChargeService {
                     return new SalaireResponse(u.getId(), u.getNomComplet(), u.getRole(), u.getTauxCommission(),
                             c.ventes.size(), c.quantite, Montants.arrondir(c.montantVentes),
                             Montants.arrondir(c.montantPrixVendeur), surplus,
-                            Commissions.salaire(surplus, u.getTauxCommission()), u.isAfficherCommission());
+                            Commissions.salaire(surplus, u.getTauxCommission()), u.isAfficherCommission(),
+                            u.getPhotoVersion());
                 })
                 .toList();
     }

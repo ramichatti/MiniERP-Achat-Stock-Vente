@@ -101,6 +101,7 @@ public final class Messages {
             Map.entry("Utilisateur introuvable", "User not found"),
             Map.entry("Utilisateur connecté introuvable", "Signed-in user not found"),
             Map.entry("Aucun logo personnalisé", "No custom logo"),
+            Map.entry("Aucune photo de profil", "No profile picture"),
 
             // ------------------------------------------------ Règles métier
             Map.entry("Le fournisseur « {0} » est bloqué", "Supplier “{0}” is blocked"),
@@ -125,6 +126,8 @@ public final class Messages {
             Map.entry("La date est obligatoire", "The date is required"),
             Map.entry("Précisez le libellé d'une charge de type « Autre »", "Enter a label for an “Other” charge"),
             Map.entry("Charge introuvable (id = {0})", "Charge not found (id = {0})"),
+            Map.entry("Tableau Power BI introuvable (id = {0})", "Power BI dashboard not found (id = {0})"),
+            Map.entry("Le lien doit commencer par https://", "The link must start with https://"),
             Map.entry("Format d'image non pris en charge : utilisez un fichier PNG, JPEG ou GIF", "Unsupported image format: use a PNG, JPEG or GIF file"),
             Map.entry("Impossible de traiter l'image", "Unable to process the image"),
             Map.entry("Ce fournisseur est lié à des commandes ou des produits. Désactivez-le plutôt que de le supprimer.",
@@ -245,6 +248,7 @@ public final class Messages {
             Map.entry("Utilisateur introuvable", "المستخدم غير موجود"),
             Map.entry("Utilisateur connecté introuvable", "المستخدم المتصل غير موجود"),
             Map.entry("Aucun logo personnalisé", "لا يوجد شعار مخصص"),
+            Map.entry("Aucune photo de profil", "لا توجد صورة شخصية"),
             Map.entry("Le fournisseur « {0} » est bloqué", "المورد « {0} » محظور"),
             Map.entry("Le produit « {0} » est désactivé", "المنتج « {0} » معطّل"),
             Map.entry("Saisissez le prix unitaire de « {0} » ({1})", "أدخل سعر الوحدة لـ « {0} » ({1})"),
@@ -264,6 +268,8 @@ public final class Messages {
             Map.entry("La date est obligatoire", "التاريخ إلزامي"),
             Map.entry("Précisez le libellé d'une charge de type « Autre »", "حدّد بيان المصروف من نوع « أخرى »"),
             Map.entry("Charge introuvable (id = {0})", "المصروف غير موجود (المعرّف = {0})"),
+            Map.entry("Tableau Power BI introuvable (id = {0})", "لوحة Power BI غير موجودة (المعرّف = {0})"),
+            Map.entry("Le lien doit commencer par https://", "يجب أن يبدأ الرابط بـ https://"),
             Map.entry("Format d'image non pris en charge : utilisez un fichier PNG, JPEG ou GIF", "صيغة صورة غير مدعومة: استخدم ملف PNG أو JPEG أو GIF"),
             Map.entry("Impossible de traiter l'image", "تعذّرت معالجة الصورة"),
             Map.entry("Ce fournisseur est lié à des commandes ou des produits. Désactivez-le plutôt que de le supprimer.", "هذا المورد مرتبط بطلبات أو منتجات. عطّله بدلًا من حذفه."),

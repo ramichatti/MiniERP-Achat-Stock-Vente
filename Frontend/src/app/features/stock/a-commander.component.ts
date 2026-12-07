@@ -100,7 +100,6 @@ interface GroupeFournisseur {
                 @for (g of groupesAffiches(); track g.fournisseurId) {
                   <tr class="grp" (click)="selectionner(g.articles[0])">
                     <td colspan="6">
-                      <i class="bi bi-building"></i>
                       <strong>{{ g.fournisseurNom ?? ('Sans fournisseur' | t) }}</strong>
                       <span class="text-muted"> · {{ '{n} articles' | t: { n: g.articles.length } }} · {{ '{n} pièce(s) à commander' | t: { n: g.totalPieces } }}</span>
                       @if (!g.fournisseurId) { <span class="text-warning"> · {{ 'Renseignez le fournisseur dans la fiche article' | t }}</span> }

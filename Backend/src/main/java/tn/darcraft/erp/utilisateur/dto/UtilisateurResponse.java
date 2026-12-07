@@ -19,11 +19,13 @@ public record UtilisateurResponse(
         LocalDateTime derniereConnexion,
         LocalDateTime createdAt,
         /* Taux de commission (%) : salaire = (prix de vente − prix vendeur) × taux. */
-        BigDecimal tauxCommission) {
+        BigDecimal tauxCommission,
+        /* Version de la photo de profil, null = avatar par défaut. */
+        Long photoVersion) {
 
     public static UtilisateurResponse from(Utilisateur u) {
         return new UtilisateurResponse(u.getId(), u.getNom(), u.getPrenom(), u.getNomComplet(), u.getUsername(),
                 u.getEmail(), u.getTelephone(), u.getRole(), u.isActif(), u.getDerniereConnexion(), u.getCreatedAt(),
-                u.getTauxCommission());
+                u.getTauxCommission(), u.getPhotoVersion());
     }
 }

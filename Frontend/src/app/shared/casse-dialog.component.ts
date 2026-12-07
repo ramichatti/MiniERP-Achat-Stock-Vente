@@ -9,6 +9,9 @@ import { ItemLookupComponent } from './item-lookup.component';
 import { ModalComponent } from './modal.component';
 import { TndPipe } from './tnd.pipe';
 
+/** Motifs proposés en un clic (le texte reste modifiable). */
+const MOTIFS_RAPIDES = ['Tombé de l’étagère', 'Fissuré au déballage', 'Abîmé en manipulation', 'Défaut de fabrication'];
+
 /**
  * « Déclarer une casse » : un article cassé en magasin sort du stock (écriture « Sortie casse »).
  * L'article peut être choisi à l'ouverture (ligne sélectionnée) ou dans la liste de recherche.
@@ -18,56 +21,193 @@ import { TndPipe } from './tnd.pipe';
   imports: [TPipe, TndPipe, ModalComponent, ItemLookupComponent],
   template: `
     <dc-modal [ouvert]="ouvert()" titre="Déclarer une casse" (fermer)="fermer.emit()">
-      <form id="form-casse" (submit)="$event.preventDefault(); valider()">
-        <p class="small text-muted" style="margin: 0 0 10px">
-          {{ 'Article cassé en magasin : la quantité sort du stock (écriture « Sortie casse »). Le coût unitaire ne change pas.' | t }}
-        </p>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Article' | t }} <span class="req">*</span></span>
-          <div class="val casse-lookup">
+      <form id="form-casse" class="casse" (submit)="$event.preventDefault(); valider()" novalidate>
+        <div class="casse-info">
+          <i class="bi bi-info-circle"></i>
+          <span>{{ 'Article cassé en magasin : la quantité sort du stock (écriture « Sortie casse »). Le coût unitaire ne change pas.' | t }}</span>
+        </div>
+
+        <!-- Article -->
+        <div class="casse-champ">
+          <label class="casse-lbl">{{ 'Article' | t }} <span class="req">*</span></label>
+          <div class="casse-lookup" [class.invalide]="tente() && !produit()">
+            <i class="bi bi-search"></i>
             <dc-item-lookup [produits]="articles()" [produit]="produit()" mode="achat" [invalide]="tente() && !produit()" (choix)="choisir($event)" />
-            @if (tente() && !produit()) { <div class="field-error">{{ 'Choisissez l’article cassé' | t }}</div> }
           </div>
+          @if (tente() && !produit()) {
+            <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ 'Choisissez l’article cassé' | t }}</div>
+          }
         </div>
+
         @if (produit(); as p) {
-          <div class="bc-field"><span class="lbl">{{ 'Nom' | t }}</span><div class="val ro">{{ p.designation }}</div></div>
-          <div class="bc-field">
-            <span class="lbl">{{ 'Stock disponible' | t }}</span>
-            <div class="val ro" [class.text-danger]="p.quantiteStock <= 0">{{ p.quantiteStock }}</div>
+          <div class="casse-fiche">
+            <div class="fiche-ico"><i class="bi bi-box-seam"></i></div>
+            <div class="fiche-nom">
+              <strong>{{ p.designation }}</strong>
+              <span class="mono">{{ p.sku }}</span>
+            </div>
+            <div class="fiche-stats">
+              <div>
+                <span>{{ 'Stock disponible' | t }}</span>
+                <strong [class.text-danger]="p.quantiteStock <= 0">{{ p.quantiteStock }}</strong>
+              </div>
+              <div>
+                <span>{{ 'Coût unitaire (CMUP)' | t }}</span>
+                <strong>{{ p.prixAchatHT | tnd }}</strong>
+              </div>
+            </div>
           </div>
-          <div class="bc-field"><span class="lbl">{{ 'Coût unitaire (CMUP)' | t }}</span><div class="val ro">{{ p.prixAchatHT | tnd }}</div></div>
         }
-        <div class="bc-field">
-          <span class="lbl">{{ 'Quantité cassée' | t }} <span class="req">*</span></span>
-          <div class="val">
-            <input class="input num" type="number" min="1" step="1" [attr.max]="produit()?.quantiteStock ?? null" [value]="quantite()"
-              [attr.aria-label]="'Quantité cassée' | t" (input)="quantite.set(+$any($event.target).value)" />
-            @if (tente() && erreurQuantite(); as e) { <div class="field-error">{{ e }}</div> }
+
+        <!-- Quantité -->
+        <div class="casse-champ">
+          <label class="casse-lbl" for="casse-qte">{{ 'Quantité cassée' | t }} <span class="req">*</span></label>
+          <div class="casse-qte">
+            <div class="stepper" [class.invalide]="tente() && erreurQuantite()">
+              <button type="button" (click)="ajuster(-1)" [disabled]="quantite() <= 1" [attr.aria-label]="'Diminuer' | t"><i class="bi bi-dash-lg"></i></button>
+              <input id="casse-qte" type="number" min="1" step="1" [attr.max]="produit()?.quantiteStock ?? null" [value]="quantite()"
+                (input)="quantite.set(+$any($event.target).value)" />
+              <button type="button" (click)="ajuster(1)" [disabled]="!!produit() && quantite() >= produit()!.quantiteStock" [attr.aria-label]="'Augmenter' | t"><i class="bi bi-plus-lg"></i></button>
+            </div>
+            @if (produit(); as p) {
+              <span class="casse-aide">{{ 'sur {n} en stock' | t: { n: p.quantiteStock } }}</span>
+            }
+          </div>
+          @if (tente() && erreurQuantite(); as e) {
+            <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ e }}</div>
+          }
+        </div>
+
+        <!-- Motif -->
+        <div class="casse-champ">
+          <label class="casse-lbl" for="casse-motif">{{ 'Motif' | t }} <span class="req">*</span></label>
+          <div class="casse-chips">
+            @for (m of motifsRapides; track m) {
+              <button type="button" class="chip" [class.actif]="motif() === (m | t)" (click)="motif.set(traduire(m))">{{ m | t }}</button>
+            }
+          </div>
+          <textarea id="casse-motif" class="input" rows="3" maxlength="200" [class.invalide]="tente() && !motif().trim()" [value]="motif()"
+            [placeholder]="'ex : Tombé de l’étagère, fissuré au déballage…' | t" (input)="motif.set($any($event.target).value)"></textarea>
+          <div class="casse-sous">
+            @if (tente() && !motif().trim()) {
+              <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ 'Le motif de la casse est obligatoire' | t }}</div>
+            } @else { <span></span> }
+            <span class="compteur">{{ motif().length }}/200</span>
           </div>
         </div>
-        <div class="bc-field">
-          <span class="lbl">{{ 'Motif' | t }} <span class="req">*</span></span>
-          <div class="val">
-            <textarea class="input" rows="2" maxlength="200" [value]="motif()" [placeholder]="'ex : Tombé de l’étagère, fissuré au déballage…' | t"
-              [attr.aria-label]="'Motif' | t" (input)="motif.set($any($event.target).value)"></textarea>
-            @if (tente() && !motif().trim()) { <div class="field-error">{{ 'Le motif de la casse est obligatoire' | t }}</div> }
-          </div>
-        </div>
+
         @if (produit()) {
-          <div class="bc-field">
-            <span class="lbl">{{ 'Perte estimée (au coût)' | t }}</span>
-            <div class="val ro fw-600 text-danger">{{ perte() | tnd }}</div>
+          <div class="casse-perte">
+            <div>
+              <i class="bi bi-graph-down-arrow"></i>
+              <span>{{ 'Perte estimée (au coût)' | t }}</span>
+            </div>
+            <strong>{{ perte() | tnd }}</strong>
           </div>
         }
       </form>
       <div modal-footer>
-        <button class="btn btn-primary" type="submit" form="form-casse" [disabled]="enregistrement()">{{ 'OK' | t }}</button>
         <button class="btn" type="button" (click)="fermer.emit()">{{ 'Annuler' | t }}</button>
+        <button class="btn btn-danger" type="submit" form="form-casse" [disabled]="enregistrement()">
+          <i class="bi" [class.bi-hammer]="!enregistrement()" [class.bi-hourglass-split]="enregistrement()"></i>
+          {{ 'Déclarer la casse' | t }}
+        </button>
       </div>
     </dc-modal>
   `,
   styles: `
-    .casse-lookup ::ng-deep .cell-input { border-color: var(--bc-border-strong); background: var(--bc-surface); height: 32px; }
+    .casse { display: flex; flex-direction: column; gap: 16px; }
+
+    .casse-info {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px 12px; border-radius: 8px;
+      background: var(--bc-amber-bg); color: var(--bc-amber-texte);
+      font-size: 13px; line-height: 1.45;
+    }
+    .casse-info i { font-size: 16px; color: var(--bc-amber); margin-top: 1px; }
+
+    .casse-champ { display: flex; flex-direction: column; gap: 6px; }
+    .casse-lbl { font-size: 13px; font-weight: 600; color: var(--bc-text); }
+    .casse-lbl .req { color: var(--bc-red-bar); }
+
+    .casse-lookup { position: relative; }
+    .casse-lookup > i {
+      position: absolute; inset-inline-start: 12px; top: 50%; transform: translateY(-50%);
+      color: var(--bc-muted); pointer-events: none; z-index: 1;
+    }
+    .casse-lookup ::ng-deep .cell-input {
+      width: 100%; height: 38px; padding-inline-start: 36px;
+      border: 1px solid var(--bc-border-strong); border-radius: 8px;
+      background: var(--bc-surface); font-size: 14px;
+    }
+    .casse-lookup ::ng-deep .cell-input:focus { border-color: var(--bc-accent); box-shadow: 0 0 0 3px var(--bc-accent-light); outline: none; }
+    .casse-lookup.invalide ::ng-deep .cell-input { border-color: var(--bc-red-bar); }
+
+    .casse-fiche {
+      display: grid; grid-template-columns: auto 1fr; gap: 12px;
+      padding: 12px; border: 1px solid var(--bc-border); border-radius: 10px;
+      background: var(--bc-accent-soft);
+    }
+    .fiche-ico {
+      width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center;
+      background: var(--bc-accent-light); color: var(--bc-accent); font-size: 18px;
+    }
+    .fiche-nom { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .fiche-nom strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fiche-nom .mono { font-size: 12px; color: var(--bc-muted); }
+    .fiche-stats {
+      grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      padding-top: 10px; border-top: 1px dashed var(--bc-border-strong);
+    }
+    .fiche-stats div { display: flex; flex-direction: column; gap: 2px; }
+    .fiche-stats span { font-size: 12px; color: var(--bc-muted); }
+    .fiche-stats strong { font-size: 15px; }
+
+    .casse-qte { display: flex; align-items: center; gap: 12px; }
+    .stepper {
+      display: inline-flex; align-items: stretch; height: 38px;
+      border: 1px solid var(--bc-border-strong); border-radius: 8px; overflow: hidden; background: var(--bc-surface);
+    }
+    .stepper:focus-within { border-color: var(--bc-accent); box-shadow: 0 0 0 3px var(--bc-accent-light); }
+    .stepper.invalide { border-color: var(--bc-red-bar); }
+    .stepper button {
+      width: 38px; border: 0; background: var(--bc-hover); color: var(--bc-text); cursor: pointer;
+    }
+    .stepper button:hover:not(:disabled) { background: var(--bc-accent-light); color: var(--bc-accent); }
+    .stepper button:disabled { color: var(--bc-disabled); cursor: not-allowed; }
+    .stepper input {
+      width: 64px; border: 0; text-align: center; font-size: 15px; font-weight: 600;
+      background: transparent; color: var(--bc-text); outline: none; -moz-appearance: textfield;
+    }
+    .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .casse-aide { font-size: 13px; color: var(--bc-muted); }
+
+    .casse-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+      border: 1px solid var(--bc-border-strong); background: var(--bc-surface); color: var(--bc-text);
+    }
+    .chip:hover { border-color: var(--bc-accent); color: var(--bc-accent); }
+    .chip.actif { background: var(--bc-accent-light); border-color: var(--bc-accent); color: var(--bc-accent); font-weight: 600; }
+
+    textarea.input { width: 100%; border-radius: 8px; padding: 8px 10px; resize: vertical; min-height: 72px; font-size: 14px; }
+    textarea.input:focus { border-color: var(--bc-accent); box-shadow: 0 0 0 3px var(--bc-accent-light); outline: none; }
+    textarea.input.invalide { border-color: var(--bc-red-bar); }
+    .casse-sous { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .compteur { font-size: 12px; color: var(--bc-muted); }
+
+    .field-error { display: flex; align-items: center; gap: 4px; }
+
+    .casse-perte {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--bc-red-bg); color: var(--bc-red-texte);
+      border-inline-start: 4px solid var(--bc-red-bar);
+    }
+    .casse-perte div { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .casse-perte strong { font-size: 18px; color: var(--bc-red); }
+
+    .btn-danger i { margin-inline-end: 6px; }
   `,
 })
 export class CasseDialogComponent {
@@ -80,6 +220,9 @@ export class CasseDialogComponent {
   readonly produitInitial = input<Produit | null>(null);
   readonly fermer = output<void>();
   readonly enregistre = output<MouvementStock>();
+
+  readonly motifsRapides = MOTIFS_RAPIDES;
+  readonly traduire = (texte: string): string => t(texte);
 
   /** Articles actifs en stock (seuls ceux-là peuvent être déclarés cassés). */
   readonly articles = signal<Produit[]>([]);
@@ -116,6 +259,13 @@ export class CasseDialogComponent {
 
   choisir(p: Produit): void {
     this.produit.set(p);
+  }
+
+  /** Boutons − / + : la quantité reste entre 1 et le stock disponible. */
+  ajuster(pas: number): void {
+    const max = this.produit()?.quantiteStock ?? Infinity;
+    const q = Math.floor(this.quantite() || 0) + pas;
+    this.quantite.set(Math.min(Math.max(1, q), Math.max(1, max)));
   }
 
   valider(): void {

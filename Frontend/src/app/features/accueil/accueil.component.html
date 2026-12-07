@@ -7,13 +7,25 @@
       </div>
       <h1>{{ salutation }}{{ "," | t }} {{ auth.utilisateur()?.prenom }}</h1>
       <p class="hero-message">{{ message() }}</p>
+      <!-- Deux boutons pour les gestes les plus fréquents -->
+      <div class="hero-cta">
+        <a class="hero-btn principal" routerLink="/ventes/nouvelle"><i class="bi bi-plus-lg"></i> {{ 'Nouvelle vente' | t }}</a>
+        @if (auth.estAdmin()) {
+          <a class="hero-btn" routerLink="/achats/nouveau"><i class="bi bi-bag-plus"></i> {{ 'Nouvel achat' | t }}</a>
+        }
+        <button type="button" class="hero-btn" (click)="rechercher()"><i class="bi bi-search"></i> {{ 'Rechercher' | t }} <kbd>Alt+Q</kbd></button>
+      </div>
     </div>
 
     <div class="hero-logo" aria-hidden="true">
       <span class="hero-orbite"></span>
       <span class="hero-onde"></span>
       <span class="hero-onde hero-onde-2"></span>
-      <dc-logo [taille]="78" />
+      <!-- Photo de l'utilisateur (avatar par défaut sinon), logo de l'application en petit badge -->
+      @if (auth.utilisateur(); as u) {
+        <dc-avatar class="hero-photo" [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.nomComplet" [taille]="124" />
+      }
+      <span class="hero-badge"><dc-logo [taille]="24" /></span>
     </div>
   </section>
 
@@ -24,8 +36,8 @@
   </header>
 
   <nav class="actions">
-    @for (a of actions(); track a.lien) {
-      <a class="action" [class]="'action ' + a.domaine" [routerLink]="a.lien">
+    @for (a of actions(); track a.lien; let i = $index) {
+      <a class="action" [class]="'action ' + a.domaine" [routerLink]="a.lien" [style.animation-delay.ms]="80 + i * 45">
         <span class="action-icone"><i class="bi" [class]="'bi ' + a.icone"></i></span>
         <span class="action-texte">
           <strong>{{ a.libelle }}</strong>
@@ -35,4 +47,56 @@
       </a>
     }
   </nav>
+
+  <!-- ================= Stock à surveiller et astuces ================= -->
+  <div class="bas">
+    <section class="carte surveiller">
+      <header class="carte-tete">
+        <span class="carte-icone stock"><i class="bi bi-exclamation-triangle"></i></span>
+        <div>
+          <h2>{{ 'À surveiller' | t }}</h2>
+          <p>{{ 'Articles en rupture ou sous le seuil' | t }}</p>
+        </div>
+        @if (alertes().length) { <span class="carte-compte">{{ alertes().length }}</span> }
+      </header>
+
+      @if (chargement()) {
+        @for (i of [1, 2, 3]; track i) { <div class="ligne-squelette"></div> }
+      } @else {
+        @for (p of alertes().slice(0, 5); track p.id) {
+          <a class="alerte-ligne" [class.rupture]="p.quantiteStock <= 0" routerLink="/produits" [queryParams]="{ q: p.sku }">
+            <span class="alerte-point"></span>
+            <span class="alerte-texte">
+              <strong>{{ p.designation }}</strong>
+              <small>{{ p.sku }}</small>
+            </span>
+            <span class="alerte-jauge" [title]="'Stock {stock} · seuil {seuil}' | t: { stock: p.quantiteStock, seuil: p.seuilQuantite }">
+              <span class="alerte-barre"><span [style.width.%]="remplissage(p)"></span></span>
+              <span class="alerte-valeur">{{ p.quantiteStock }} / {{ p.seuilQuantite }}</span>
+            </span>
+          </a>
+        } @empty {
+          <div class="vide"><i class="bi bi-check-circle"></i> {{ 'Tout est en stock : aucun article à commander.' | t }}</div>
+        }
+        @if (alertes().length) {
+          <a class="carte-pied" routerLink="/a-commander">{{ 'Voir la liste « À commander »' | t }} <i class="bi bi-arrow-right"></i></a>
+        }
+      }
+    </section>
+
+    <section class="carte astuces">
+      <header class="carte-tete">
+        <span class="carte-icone gestion"><i class="bi bi-lightbulb"></i></span>
+        <div>
+          <h2>{{ 'Astuces' | t }}</h2>
+          <p>{{ 'Pour aller plus vite au quotidien' | t }}</p>
+        </div>
+      </header>
+      <ul class="astuces-liste">
+        <li><span class="astuce-icone"><i class="bi bi-search"></i></span><span>{{ 'Recherche rapide : page, article ou n° de facture.' | t }} <kbd>Alt+Q</kbd> <kbd>Ctrl+K</kbd></span></li>
+        <li><span class="astuce-icone"><i class="bi bi-upc-scan"></i></span><span>{{ 'Dans une vente ou un achat, scannez le code-barres pour ajouter la ligne.' | t }}</span></li>
+        <li><span class="astuce-icone"><i class="bi bi-moon-stars"></i></span><span>{{ 'Langue, mode sombre et position du menu : cliquez sur votre photo en haut à droite.' | t }}</span></li>
+      </ul>
+    </section>
+  </div>
 </div>

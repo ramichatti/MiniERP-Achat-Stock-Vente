@@ -138,6 +138,61 @@
       </section>
     </div>
 
+    <!-- ================= Ventes par employé ================= -->
+    @let ve = ventesEmployes();
+    <section class="carte vente employes">
+      <header class="carte-tete">
+        <div class="carte-titre">
+          <span class="carte-icone"><i class="bi bi-people"></i></span>
+          <h2>{{ 'Ventes par employé' | t }} <span>· {{ '{n} vente(s)' | t: { n: ve.ventes } }} · {{ ve.total | tnd }}</span></h2>
+        </div>
+        <select class="periode" [value]="periodeEmploye()" (change)="periodeEmploye.set($any($event.target).value)" [attr.aria-label]="'Période' | t">
+          @for (p of periodesEmploye; track p.id) {
+            <option [value]="p.id">{{ p.libelle }}</option>
+          }
+        </select>
+      </header>
+      <table class="liste employes-liste">
+        @if (ve.lignes.length) {
+          <thead>
+            <tr>
+              <th>{{ 'Employé' | t }}</th>
+              <th class="num">{{ 'Ventes' | t }}</th>
+              <th class="num secondaire">{{ 'Panier moyen' | t }}</th>
+              <th class="secondaire">{{ 'Part du chiffre d’affaires' | t }}</th>
+              <th class="num">{{ 'Total TTC' | t }}</th>
+            </tr>
+          </thead>
+        }
+        <tbody>
+          @for (e of ve.lignes; track e.utilisateurId; let i = $index) {
+            <tr>
+              <td class="ellipsis">
+                <span class="employe">
+                  <dc-avatar class="avatar" [class.premier]="i === 0" [utilisateurId]="e.utilisateurId" [photoVersion]="e.photoVersion" [nom]="e.nom ?? ''" [taille]="32" />
+                  <span class="employe-nom">
+                    <strong>{{ e.nom }}</strong>
+                  </span>
+                  @if (i === 0 && ve.lignes.length > 1) { <i class="bi bi-trophy-fill trophee" [title]="'Meilleur vendeur' | t"></i> }
+                </span>
+              </td>
+              <td class="num">{{ e.nombreVentes }}</td>
+              <td class="num muted secondaire">{{ e.panier | tnd: false }}</td>
+              <td class="secondaire">
+                <span class="part">
+                  <span class="part-barre"><span [style.width.%]="e.barre"></span></span>
+                  <span class="part-pct">{{ pct(e.part) }} %</span>
+                </span>
+              </td>
+              <td class="num fort">{{ e.montant | tnd: false }}</td>
+            </tr>
+          } @empty {
+            <tr><td class="vide"><i class="bi bi-inbox"></i> {{ 'Aucune vente sur la période' | t }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
     <!-- ================= Listes ================= -->
     <header class="titre-section">
       <h2>{{ 'Activité récente' | t }}</h2>

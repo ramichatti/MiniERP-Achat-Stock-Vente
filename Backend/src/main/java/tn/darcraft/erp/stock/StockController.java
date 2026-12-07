@@ -3,7 +3,6 @@ package tn.darcraft.erp.stock;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,9 +29,8 @@ public class StockController {
 
     private final StockService service;
 
-    /** Journal des écritures de stock : réservé à l'administrateur. */
+    /** Journal des écritures de stock (administrateur et employé). */
     @GetMapping("/mouvements")
-    @PreAuthorize("hasRole('ADMIN')")
     public PageResponse<MouvementStockResponse> mouvements(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Long produitId,
@@ -51,10 +49,9 @@ public class StockController {
         return service.declarerCasse(request);
     }
 
-    /** Annule une casse déclarée par erreur : l'article revient en stock (administrateur). */
+    /** Annule une casse déclarée par erreur : l'article revient en stock (administrateur et employé). */
     @DeleteMapping("/casses/{mouvementId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasRole('ADMIN')")
     public void annulerCasse(@PathVariable Long mouvementId) {
         service.annulerCasse(mouvementId);
     }

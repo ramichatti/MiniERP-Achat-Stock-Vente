@@ -69,8 +69,7 @@
                 @for (s of d.salaires; track s.utilisateurId) {
                   <tr>
                     <td>
-                      {{ s.nomComplet }}
-                      @if (s.role === 'ADMIN') { <span class="badge badge-neutral">{{ 'Administrateur' | t }}</span> }
+                      <span class="cellule-user"><dc-avatar [utilisateurId]="s.utilisateurId" [photoVersion]="s.photoVersion" [nom]="s.nomComplet" [taille]="28" />{{ s.nomComplet }}</span>
                     </td>
                     <td class="num">
                       <input class="cell-input num taux" type="number" min="0" max="100" step="0.5" [value]="s.tauxCommission"
@@ -115,7 +114,7 @@
                     <td class="nowrap">{{ c.dateCharge | date: 'dd/MM/yyyy' }}</td>
                     <td><span class="type-charge"><i [class]="'bi ' + icone(c.type)"></i> {{ libelleType(c.type) }}</span></td>
                     <td>{{ c.libelle ?? '' }}</td>
-                    <td class="text-muted">{{ c.creePar ?? '' }}</td>
+                    <td class="text-muted">@if (c.creePar) { <span class="cellule-user"><dc-avatar [utilisateurId]="c.creeParId" [photoVersion]="c.creeParPhotoVersion" [nom]="c.creePar" [taille]="24" />{{ c.creePar }}</span> }</td>
                     <td class="num">{{ c.montant | tnd: false }}</td>
                   </tr>
                 } @empty {

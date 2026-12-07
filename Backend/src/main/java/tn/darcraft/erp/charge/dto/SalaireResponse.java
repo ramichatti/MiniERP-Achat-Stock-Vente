@@ -23,5 +23,7 @@ public record SalaireResponse(
         BigDecimal surplus,
         BigDecimal salaire,
         /* Commission et montant visibles par l'employé dans sa barre du haut. */
-        boolean afficherCommission) {
+        boolean afficherCommission,
+        /* Version de la photo de profil, null = avatar par défaut. */
+        Long photoVersion) {
 }

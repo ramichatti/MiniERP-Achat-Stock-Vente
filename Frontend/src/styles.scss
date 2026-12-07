@@ -1507,3 +1507,54 @@ html[lang='ar'] body {
 html[lang='ar'] body * {
   unicode-bidi: plaintext;
 }
+
+/* Nom d'utilisateur précédé de sa photo de profil (tableaux, fiches) */
+.cellule-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.cellule-user .systeme {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bc-bg-2);
+  color: var(--bc-muted);
+  font-size: 12px;
+}
+
+
+/* ==================================================================
+   Couleur de l'application partout (Paramètres de l'application)
+   ================================================================== */
+html {
+  /* Cases à cocher, boutons radio, curseurs, barres de progression */
+  accent-color: var(--bc-accent);
+}
+
+/* Texte sélectionné */
+::selection {
+  background: color-mix(in srgb, var(--bc-accent) 24%, transparent);
+  color: inherit;
+}
+
+/* Curseur de saisie */
+input,
+textarea,
+[contenteditable='true'] {
+  caret-color: var(--bc-accent);
+}
+
+/* Barres de défilement des pages et des tableaux */
+* {
+  scrollbar-color: color-mix(in srgb, var(--bc-accent) 35%, var(--bc-border-strong)) transparent;
+}
+
+progress {
+  accent-color: var(--bc-accent);
+}

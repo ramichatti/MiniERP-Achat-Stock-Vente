@@ -1,33 +1,112 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { RapportPowerBi } from '../../core/models';
+import { PowerBiService } from '../../core/services/powerbi.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
- * Power BI > Dashboard Achat / Dashboard Vente.
- * Pages vides pour l'instant : le cadre « powerbi » accueillera le rapport Power BI
- * (iframe « Publier sur le web » ou Power BI Embedded).
+ * Power BI > un tableau de bord ajouté dans Administration > Gestion Power BI.
+ * Le rapport s'affiche dans un cadre à partir de son lien Power BI Service ;
+ * un bouton l'ouvre aussi directement dans Power BI Service.
  */
 @Component({
   selector: 'dc-reporting',
-  imports: [TPipe],
+  imports: [TPipe, RouterLink],
   template: `
     <div class="bc-page">
       <div class="bc-head">
         <div class="bc-crumb">{{ 'Power BI' | t }}</div>
         <div class="bc-title">
-          <h1>{{ titre() | t }}</h1>
+          <h1>{{ rapport()?.nom ?? '' }}</h1>
+          @if (rapport()?.description; as d) { <span class="bc-count">{{ d }}</span> }
         </div>
       </div>
-      <div class="powerbi" [attr.data-rapport]="type()"></div>
+
+      @if (rapport(); as r) {
+        <div class="cmdbar">
+          <div class="cmd-groupe">
+            <a class="cmd" [href]="r.lien" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> {{ 'Ouvrir dans Power BI Service' | t }}</a>
+            <button class="cmd" type="button" (click)="pleinEcran()"><i class="bi bi-arrows-fullscreen"></i> {{ 'Plein écran' | t }}</button>
+            <button class="cmd" type="button" (click)="recharger()"><i class="bi bi-arrow-clockwise"></i> {{ 'Actualiser' | t }}</button>
+            <span class="cmd-sep"></span>
+            <a class="cmd" routerLink="/administration/powerbi"><i class="bi bi-gear"></i> {{ 'Gérer les tableaux' | t }}</a>
+          </div>
+        </div>
+      }
+
+      @if (chargement()) { <div class="loading-bar"></div> }
+
+      <div class="powerbi">
+        @if (url(); as u) {
+          <iframe #cadre [src]="u" [title]="rapport()?.nom ?? 'Power BI'" allowfullscreen></iframe>
+        } @else if (!chargement()) {
+          <div class="vide">
+            <i class="bi bi-bar-chart-line"></i>
+            <strong>{{ 'Tableau Power BI introuvable' | t }}</strong>
+            <a routerLink="/administration/powerbi">{{ 'Gérer les tableaux' | t }}</a>
+          </div>
+        }
+      </div>
     </div>
   `,
   styles: `
     .powerbi {
-      min-height: calc(100vh - 300px);
+      margin: 0 var(--bc-page-x, 24px) 24px;
+      height: calc(100vh - 230px);
+      min-height: 420px;
+      border: 1px solid var(--bc-border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bc-surface);
     }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .vide {
+      height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      color: var(--bc-muted);
+    }
+    .vide i { font-size: 32px; }
+    .vide strong { color: var(--bc-text); }
   `,
 })
 export class ReportingComponent {
-  /** Rapport affiché, fourni par la route (data: { type }). */
-  readonly type = input<'achats' | 'ventes'>('ventes');
-  readonly titre = computed(() => (this.type() === 'achats' ? 'Dashboard Achat' : 'Dashboard Vente'));
+  private readonly service = inject(PowerBiService);
+  private readonly sanitizer = inject(DomSanitizer);
+
+  /** Identifiant du tableau, fourni par la route /reporting/:id. */
+  readonly id = input.required<string>();
+  readonly rapport = signal<RapportPowerBi | null>(null);
+  readonly url = signal<SafeResourceUrl | null>(null);
+  readonly chargement = signal(true);
+
+  constructor() {
+    effect(() => this.charger(Number(this.id())));
+  }
+
+  private charger(id: number): void {
+    this.chargement.set(true);
+    this.rapport.set(null);
+    this.url.set(null);
+    this.service.lire(id).subscribe({
+      next: (r) => {
+        this.rapport.set(r);
+        // Lien saisi par l'administrateur, toujours en https (contrôlé par le serveur)
+        this.url.set(this.sanitizer.bypassSecurityTrustResourceUrl(r.lien));
+        this.chargement.set(false);
+      },
+      error: () => this.chargement.set(false),
+    });
+  }
+
+  recharger(): void {
+    const r = this.rapport();
+    if (!r) return;
+    // Nouvelle URL (même lien) : le cadre recharge le rapport
+    this.url.set(null);
+    setTimeout(() => this.url.set(this.sanitizer.bypassSecurityTrustResourceUrl(r.lien)));
+  }
+
+  pleinEcran(): void {
+    document.querySelector<HTMLIFrameElement>('.powerbi iframe')?.requestFullscreen?.();
+  }
 }

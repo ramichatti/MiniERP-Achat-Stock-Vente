@@ -38,6 +38,8 @@ export interface Utilisateur {
   createdAt: string;
   /** Taux de commission (%) : salaire = (prix de vente − prix vendeur) × taux. */
   tauxCommission: number;
+  /** Version de la photo de profil (null = avatar par défaut). */
+  photoVersion: number | null;
 }
 
 export interface UtilisateurRequest {
@@ -167,6 +169,8 @@ export interface MouvementStock {
   referenceDocument: string | null;
   motif: string | null;
   utilisateur: string;
+  utilisateurId: number | null;
+  utilisateurPhotoVersion: number | null;
 }
 
 /** Article cassé en magasin : la quantité sort du stock (écriture « Sortie casse »). */
@@ -261,6 +265,8 @@ export interface Vente {
   nombreArticles: number;
   nombreLignes: number;
   lignes: LigneVente[];
+  vendeurId: number | null;
+  vendeurPhotoVersion: number | null;
 }
 
 export interface VenteRequest {
@@ -285,6 +291,10 @@ export interface ApplicationConfig {
   couleur: string;
   /** Position des menus pour tous les utilisateurs (barre latérale par défaut). */
   navigation: Navigation;
+  /** Police du texte (SEGOE par défaut). */
+  police: string;
+  /** Style des icônes : CONTOUR (par défaut) ou PLEIN. */
+  icones: string;
 }
 
 /** Compte d'envoi des emails (code « mot de passe oublié ») : le mot de passe n'est jamais renvoyé. */
@@ -312,12 +322,24 @@ export interface ApplicationRequest {
   devise: string;
   couleur: string;
   navigation: Navigation;
+  police: string;
+  icones: string;
 }
 
 // ---------- Tableau de bord & paramètres ----------
 export interface Serie {
   label: string;
   valeur: number;
+}
+
+/** Ventes d'un employé sur une période (utilisateurId / nom null : vente sans vendeur). */
+export interface VenteEmploye {
+  utilisateurId: number | null;
+  nom: string | null;
+  role: Role | null;
+  nombreVentes: number;
+  montant: number;
+  photoVersion: number | null;
 }
 
 export interface TopProduit {
@@ -359,6 +381,9 @@ export interface Dashboard {
   alertesStock: Produit[];
   derniersAchats: CommandeAchat[];
   derniersMouvements: MouvementStock[];
+  /** Ventes par employé : mois en cours et année en cours. */
+  ventesParEmployeMois: VenteEmploye[];
+  ventesParEmployeAnnee: VenteEmploye[];
 }
 
 /** Coordonnées de la boutique imprimées sur les factures (Paramètres de l'application). */
@@ -387,6 +412,8 @@ export interface Charge {
   montant: number;
   dateCharge: string;
   creePar: string | null;
+  creeParId: number | null;
+  creeParPhotoVersion: number | null;
 }
 
 export interface ChargeRequest {
@@ -410,6 +437,7 @@ export interface Salaire {
   salaire: number;
   /** Commission et montant visibles par l'employé dans sa barre du haut (Paramètres). */
   afficherCommission: boolean;
+  photoVersion: number | null;
 }
 
 export interface ChargesMois {
@@ -424,4 +452,22 @@ export interface ChargesMois {
   total: number;
   /** Ventes − achats − salaires − charges. */
   resultat: number;
+}
+
+/** Tableau de bord Power BI du menu « Power BI » (Administration > Gestion Power BI). */
+export interface RapportPowerBi {
+  id: number;
+  nom: string;
+  description: string | null;
+  /** Lien Power BI Service (« Publier sur le web » ou lien d'intégration). */
+  lien: string;
+  actif: boolean;
+  createdAt: string;
+}
+
+export interface RapportPowerBiRequest {
+  nom: string;
+  description: string | null;
+  lien: string;
+  actif?: boolean;
 }

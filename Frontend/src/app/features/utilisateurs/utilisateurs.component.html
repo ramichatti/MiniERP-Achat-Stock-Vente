@@ -47,7 +47,7 @@
             @for (u of filtres(); track u.id) {
               <tr [class.selected]="selection()?.id === u.id" [class.inactive]="!u.actif" (click)="selection.set(u)" (dblclick)="ouvrir(u)">
                 <td><span class="link mono" (click)="ouvrir(u)">{{ u.username }}</span></td>
-                <td>{{ u.nomComplet }} @if (estMoi(u)) { <span class="badge badge-primary">{{ 'Vous' | t }}</span> }</td>
+                <td><span class="cellule-user"><dc-avatar [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.nomComplet" [taille]="28" />{{ u.nomComplet }}</span> @if (estMoi(u)) { <span class="badge badge-primary">{{ 'Vous' | t }}</span> }</td>
                 <td>{{ u.email }}</td>
                 <td>{{ u.telephone ?? '' }}</td>
                 <td>
@@ -72,7 +72,7 @@
       <dc-factbox titre="Détails de l’utilisateur">
         @if (selection(); as u) {
           <div class="flex gap-2" style="padding: 6px 0 10px">
-            <span class="avatar" style="width: 44px; height: 44px; font-size: 15px">{{ initiales(u.nomComplet) }}</span>
+            <dc-avatar [utilisateurId]="u.id" [photoVersion]="u.photoVersion" [nom]="u.prenom || u.nomComplet" [taille]="44" />
             <div>
               <div class="fw-600">{{ u.nomComplet }}</div>
               <div class="small text-muted">{{ u.email }}</div>
